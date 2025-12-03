@@ -12,12 +12,14 @@ from tau2.config import (
     DEFAULT_LLM_CACHE_TYPE,
     DEFAULT_MAX_RETRIES,
     LLM_CACHE_ENABLED,
+    LOCAL_MODEL_PRICING_RMB,
     REDIS_CACHE_TTL,
     REDIS_CACHE_VERSION,
     REDIS_HOST,
     REDIS_PASSWORD,
     REDIS_PORT,
     REDIS_PREFIX,
+    RMB_TO_USD_EXCHANGE_RATE,
     USE_LANGFUSE,
 )
 from tau2.data_model.message import (
@@ -29,6 +31,7 @@ from tau2.data_model.message import (
     UserMessage,
 )
 from tau2.environment.tool import Tool
+from tau2.utils.vllm_client import VLLMClient, is_local_model
 
 # litellm._turn_on_debug()
 
@@ -182,6 +185,7 @@ def generate(
     messages: list[Message],
     tools: Optional[list[Tool]] = None,
     tool_choice: Optional[str] = None,
+    role: Optional[str] = "agent",
     **kwargs: Any,
 ) -> UserMessage | AssistantMessage:
     """
@@ -196,6 +200,18 @@ def generate(
 
     Returns: A tuple containing the message and the cost.
     """
+    # Check if this is a local vLLM model
+    if is_local_model(model):
+        return _generate_with_vllm(
+            model=model,
+            messages=messages,
+            tools=tools,
+            tool_choice=tool_choice,
+            role=role,
+            **kwargs,
+        )
+
+    # Use litellm for remote models
     if kwargs.get("num_retries") is None:
         kwargs["num_retries"] = DEFAULT_MAX_RETRIES
 
@@ -248,6 +264,316 @@ def generate(
         cost=cost,
         usage=usage,
         raw_data=response.to_dict(),
+    )
+    return message
+
+
+def _compute_local_model_cost(model: str, prompt_tokens: int, completion_tokens: int) -> float:
+    """
+    Compute cost for local models based on token usage using RMB pricing.
+    """
+    pricing = LOCAL_MODEL_PRICING_RMB.get(model)
+    if pricing is None:
+        logger.warning(f"No pricing information for local model {model}. Defaulting cost to 0.")
+        return 0.0
+    prompt_rate_rmb = pricing.get("prompt", 0.0)
+    completion_rate_rmb = pricing.get("completion", 0.0)
+    cost_rmb = (prompt_tokens / 1000) * prompt_rate_rmb + (completion_tokens / 1000) * completion_rate_rmb
+    cost_usd = cost_rmb * RMB_TO_USD_EXCHANGE_RATE
+    return float(cost_usd)
+
+
+def _safe_json_loads_recursive(s: str, max_depth: int = 2):
+    """
+    尝试最多 max_depth 次 json.loads，处理类似
+    s = "{\"name\": \"...\", \"arguments\": {...}}"
+    这种“字符串里再包了一层 JSON”的情况。
+    """
+    text = s.strip()
+    for _ in range(max_depth):
+        try:
+            obj = json.loads(text)
+        except Exception:
+            return None
+
+        # 如果解出来还是字符串，并且长得像 JSON，就再解一层
+        if isinstance(obj, str):
+            stripped = obj.strip()
+            if stripped.startswith(("{", "[")):
+                text = stripped
+                continue
+        return obj
+    return obj
+
+
+def parse_tool_calls_from_content(content: str) -> Optional[list[ToolCall]]:
+    """
+    Parse tool calls from content.
+
+    兼容两类情况：
+
+    1) XML 格式：
+       <tool_call>
+       {"name": "get_reservation_details", "arguments": {"reservation_id": "B123456"}}
+       </tool_call>
+       （支持多个）
+
+    2) 纯 JSON / JSON 字符串：
+       {"name": "find_user_id_by_name_zip", "arguments": {...}}
+       或
+       [{"name": "...", "arguments": {...}}, {...}]
+       或这些形式再包一层字符串。
+
+    Args:
+        content: The content string that may contain tool calls
+
+    Returns:
+        List of ToolCall objects if found, None otherwise
+    """
+    if not content:
+        return None
+
+    text = content.strip()
+
+    # ------- Case 1: 先按你原来的 XML 格式来匹配 -------
+    pattern = r'<tool_call>\s*(.*?)\s*</tool_call>'
+    matches = re.findall(pattern, text, re.DOTALL | re.IGNORECASE)
+
+    if matches:
+        tool_calls: list[ToolCall] = []
+        for i, match in enumerate(matches):
+            inner = match.strip()
+            # 这里用递归 JSON 解析，兼容再包一层字符串的情况
+            tool_data = _safe_json_loads_recursive(inner)
+            if not isinstance(tool_data, dict):
+                # 也有可能是 list[dict]
+                if isinstance(tool_data, list):
+                    objs = tool_data
+                else:
+                    # 解析失败就跳过
+                    continue
+            else:
+                objs = [tool_data]
+
+            for j, obj in enumerate(objs):
+                if not isinstance(obj, dict):
+                    continue
+                if "name" not in obj:
+                    logger.warning(f"Tool call missing 'name' field: {str(obj)[:100]}")
+                    continue
+
+                arguments = obj.get("arguments", {})
+                # arguments 也可能是字符串，再解一层
+                import ast
+
+                if isinstance(arguments, str):
+                    # 先 JSON，再 ast 兜底
+                    args_obj = _safe_json_loads_recursive(arguments)
+                    if args_obj is None:
+                        try:
+                            args_obj = ast.literal_eval(arguments)
+                        except Exception:
+                            pass
+                    if isinstance(args_obj, dict):
+                        arguments = args_obj
+
+                tool_call = ToolCall(
+                    # 保留你原来的 ID 风格，便于兼容
+                    id=obj.get("id") or f"call_{i}_{abs(hash(match)) % 100000}",
+                    name=obj["name"],
+                    arguments=arguments,
+                )
+                tool_calls.append(tool_call)
+
+        return tool_calls if tool_calls else None
+
+    # ------- Case 2: 没有 XML 标签时，尝试当成纯 JSON 来解析 -------
+    obj = _safe_json_loads_recursive(text)
+    if obj is None:
+        return None
+
+    tool_calls: list[ToolCall] = []
+
+    # 统一成 list 处理
+    if isinstance(obj, dict):
+        objs = [obj]
+    elif isinstance(obj, list):
+        objs = obj
+    else:
+        return None
+
+    for i, o in enumerate(objs):
+        if not isinstance(o, dict):
+            continue
+        name = o.get("name")
+        if not name:
+            logger.warning(f"Tool call JSON missing 'name' field: {str(o)[:100]}")
+            continue
+
+        arguments = o.get("arguments", {})
+        if isinstance(arguments, str):
+            args_obj = _safe_json_loads_recursive(arguments)
+            if args_obj is not None:
+                arguments = args_obj
+
+        tool_call = ToolCall(
+            id=o.get("id") or f"call_json_{i}_{abs(hash(json.dumps(o, sort_keys=True))) % 100000}",
+            name=name,
+            arguments=arguments,
+        )
+        tool_calls.append(tool_call)
+
+    return tool_calls if tool_calls else None
+
+
+def _generate_with_vllm(
+    model: str,
+    messages: list[Message],
+    tools: Optional[list[Tool]] = None,
+    tool_choice: Optional[str] = None,
+    role: Optional[str] = "agent",
+    **kwargs: Any,
+) -> UserMessage | AssistantMessage:
+    """
+    Generate a response using vLLM for local models.
+
+    Args:
+        model: The model name (must be in LOCAL_MODEL_PATHS).
+        messages: The messages to send to the model.
+        tools: The tools to use.
+        tool_choice: The tool choice to use.
+        **kwargs: Additional arguments to pass to the model.
+
+    Returns:
+        An AssistantMessage with the response.
+    """
+    logger.info(f"Using vLLM for local model: {model}")
+    
+    # Initialize vLLM client
+    vllm_client = VLLMClient(model_name=model, role=role)
+    logger.info(
+        f"vLLM client for {model}: api_base={vllm_client.api_base}, "
+        f"model_id={vllm_client.vllm_model_id}"
+    )
+    
+    # Convert messages to OpenAI format
+    litellm_messages = to_litellm_messages(messages)
+    
+    # Convert tools to OpenAI format
+    openai_tools = [tool.openai_schema for tool in tools] if tools else None
+    if openai_tools and tool_choice is None:
+        tool_choice = "auto"
+    
+    # Extract common parameters
+    temperature = kwargs.get("temperature", 0.0)
+    max_tokens = kwargs.get("max_tokens")
+    
+    # Prepare kwargs for vLLM (remove litellm-specific and unsupported params)
+    # Note: seed is filtered out in vllm_client as vLLM may not support it
+    vllm_kwargs = {}
+    # max_tokens is passed directly to completion(), not in kwargs
+    
+    # Make the request
+    try:
+        response_dict = vllm_client.completion(
+            messages=litellm_messages,
+            tools=openai_tools,
+            tool_choice=tool_choice,
+            temperature=temperature,
+            **vllm_kwargs,
+        )
+    except Exception as e:
+        logger.error(f"vLLM request failed: {e}")
+        raise e
+    
+    # Extract response data (vLLM returns OpenAI-compatible format)
+    choice_data = response_dict["choices"][0]
+    message_data = choice_data["message"]
+    usage_data = response_dict.get("usage", {})
+    
+    # Extract usage info
+    usage = {
+        "completion_tokens": usage_data.get("completion_tokens", 0),
+        "prompt_tokens": usage_data.get("prompt_tokens", 0),
+    }
+    
+    # Estimate cost for local models using pricing config
+    cost = _compute_local_model_cost(
+        model=model,
+        prompt_tokens=usage["prompt_tokens"],
+        completion_tokens=usage["completion_tokens"],
+    )
+    
+    finish_reason = choice_data.get("finish_reason", "stop")
+    if finish_reason == "length":
+        logger.warning("Output might be incomplete due to token limit!")
+    
+    assert message_data.get("role") == "assistant", (
+        "The response should be an assistant message"
+    )
+    
+    content = message_data.get("content")
+    tool_calls = None
+    original_content = content  # Keep original for raw_data
+    
+    # Check if content is in ReAct format (Thought: ... Action: ...)
+    thought = None
+    action = None
+    if content:
+        thought_pattern = r'Thought\s*:\s*(.*?)(?=Action\s*:|$)'
+        action_pattern = r'Action\s*:\s*(.*?)$'
+        thought_match = re.search(thought_pattern, content, re.DOTALL | re.IGNORECASE)
+        action_match = re.search(action_pattern, content, re.DOTALL | re.IGNORECASE)
+        
+        if thought_match or action_match:
+            # ReAct format detected
+            thought = thought_match.group(1).strip() if thought_match else None
+            action = action_match.group(1).strip() if action_match else None
+            logger.debug(f"Detected ReAct format in response. Thought: {thought is not None}, Action: {action is not None}")
+            
+            # Use Action as the content to process
+            if action:
+                content = action
+            else:
+                logger.warning("ReAct format detected but no Action found. Using original content.")
+                content = original_content
+    
+    # First, try to get tool calls from standard format
+    if message_data.get("tool_calls"):
+        tool_calls = [
+            ToolCall(
+                id=tc.get("id", ""),
+                name=tc["function"]["name"],
+                arguments=json.loads(tc["function"]["arguments"]),
+            )
+            for tc in message_data["tool_calls"]
+        ]
+    
+    # If no standard tool calls, try to parse from content (XML format or Action from ReAct)
+    # This handles cases where vLLM doesn't support native tool calling
+    if not tool_calls and content:
+        parsed_tool_calls = parse_tool_calls_from_content(content)
+        if parsed_tool_calls:
+            tool_calls = parsed_tool_calls
+            # If we found tool calls in content, remove them from content
+            # and set content to None (tool calls should not have text content)
+            content = None
+            logger.debug(f"Parsed {len(tool_calls)} tool calls from content")
+    
+    # Prepare raw_data with ReAct information if applicable
+    raw_data = dict(choice_data)
+    if thought is not None or action is not None:
+        raw_data["react_thought"] = thought
+        raw_data["react_action"] = action
+        raw_data["original_content"] = original_content
+    
+    message = AssistantMessage(
+        role="assistant",
+        content=content,
+        tool_calls=tool_calls,
+        cost=cost,
+        usage=usage,
+        raw_data=raw_data,
     )
     return message
 

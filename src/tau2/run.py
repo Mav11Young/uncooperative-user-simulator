@@ -4,10 +4,10 @@ import random
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Optional
-
+import sys
 from loguru import logger
 
-from tau2.agent.llm_agent import LLMAgent, LLMGTAgent, LLMSoloAgent
+from tau2.agent.llm_agent import LLMAgent, LLMGTAgent, LLMReActAgent, LLMSoloAgent, LLMAAAgent
 from tau2.data_model.simulation import (
     AgentInfo,
     Info,
@@ -23,7 +23,7 @@ from tau2.gym.gym_agent import GymAgent
 from tau2.metrics.agent_metrics import compute_metrics
 from tau2.orchestrator.orchestrator import Orchestrator
 from tau2.registry import RegistryInfo, registry
-from tau2.user.user_simulator import DummyUser, get_global_user_sim_guidelines
+from tau2.user.user_simulator import DummyUser, UserSimulatorStateTracker, get_global_user_sim_guidelines
 from tau2.utils.display import ConsoleDisplay, Text
 from tau2.utils.pydantic_utils import get_pydantic_hash
 from tau2.utils.utils import DATA_DIR, get_commit_hash, get_now, show_dict_diff
@@ -223,6 +223,8 @@ def run_tasks(
     # Set log level from config
     logger.remove()
     logger.add(lambda msg: print(msg), level=log_level)
+    #logger.add(sys.stderr, level="DEBUG", filter=lambda record: record["level"].name == "DEBUG")
+
     if len(tasks) == 0:
         raise ValueError("No tasks to run")
     if num_trials <= 0:
@@ -265,19 +267,19 @@ def run_tasks(
     if save_to is not None:
         # If save_to already exists, check if the user wants to resume the run.
         if save_to.exists():
-            response = (
-                ConsoleDisplay.console.input(
-                    "[yellow]File [bold]{}[/bold] already exists. Do you want to resume the run? (y/n)[/yellow] ".format(
-                        save_to
-                    )
-                )
-                .lower()
-                .strip()
-            )
-            if response != "y":
-                raise FileExistsError(
-                    f"File {save_to} already exists. Please delete it or use a different save_to name."
-                )
+            # response = (
+            #     ConsoleDisplay.console.input(
+            #         "[yellow]File [bold]{}[/bold] already exists. Do you want to resume the run? (y/n)[/yellow] ".format(
+            #             save_to
+            #         )
+            #     )
+            #     .lower()
+            #     .strip()
+            # )
+            # if response != "y":
+            #     raise FileExistsError(
+            #         f"File {save_to} already exists. Please delete it or use a different save_to name."
+            #     )
             with open(save_to, "r") as fp:
                 prev_simulation_results = Results.model_validate_json(fp.read())
                 # Check if the run config has changed
@@ -289,21 +291,21 @@ def run_tasks(
                         simulation_results.info.model_dump(),
                     )
                     ConsoleDisplay.console.print(
-                        f"The run config has changed.\n\n{diff}\n\nDo you want to resume the run? (y/n)"
+                        f"The run config has changed.\n\n{diff}\n\nResuming the run"
                     )
-                    response = (
-                        ConsoleDisplay.console.input(
-                            "[yellow]File [bold]{}[/bold] already exists. Do you want to resume the run? (y/n)[/yellow] ".format(
-                                save_to
-                            )
-                        )
-                        .lower()
-                        .strip()
-                    )
-                    if response != "y":
-                        raise ValueError(
-                            "The run config has changed. Please delete the existing file or use a different save_to name."
-                        )
+                    # response = (
+                    #     ConsoleDisplay.console.input(
+                    #         "[yellow]File [bold]{}[/bold] already exists. Do you want to resume the run? (y/n)[/yellow] ".format(
+                    #             save_to
+                    #         )
+                    #     )
+                    #     .lower()
+                    #     .strip()
+                    # )
+                    # if response != "y":
+                    #     raise ValueError(
+                    #         "The run config has changed. Please delete the existing file or use a different save_to name."
+                    #     )
                 # Check if the task set has changed
                 if not all(
                     get_pydantic_hash(task) == get_pydantic_hash(prev_task)
@@ -458,6 +460,13 @@ def run_task(
             llm=llm_agent,
             llm_args=llm_args_agent,
         )
+    elif issubclass(AgentConstructor, LLMReActAgent):
+        agent = AgentConstructor(
+            tools=environment.get_tools(),
+            domain_policy=environment.get_policy(),
+            llm=llm_agent,
+            llm_args=llm_args_agent,
+        )
     elif issubclass(AgentConstructor, LLMGTAgent):
         agent = AgentConstructor(
             tools=environment.get_tools(),
@@ -472,6 +481,14 @@ def run_task(
         user_tools = environment.get_user_tools() if environment.user_tools else []
         agent = AgentConstructor(
             tools=environment.get_tools() + user_tools,
+            domain_policy=environment.get_policy(),
+            llm=llm_agent,
+            llm_args=llm_args_agent,
+            task=task,
+        )
+    elif issubclass(AgentConstructor, LLMAAAgent):
+        agent = AgentConstructor(
+            tools=environment.get_tools(),
             domain_policy=environment.get_policy(),
             llm=llm_agent,
             llm_args=llm_args_agent,
@@ -496,13 +513,22 @@ def run_task(
         assert isinstance(
             agent, LLMSoloAgent
         ), "Dummy user can only be used with solo agent"
-
-    user = UserConstructor(
-        tools=user_tools,
-        instructions=str(task.user_scenario),
-        llm=llm_user,
-        llm_args=llm_args_user,
-    )
+    elif issubclass(UserConstructor, UserSimulatorStateTracker):
+        user = UserConstructor(
+            tools=user_tools,
+            instructions=str(task.user_scenario),
+            user_llm=llm_user,
+            user_llm_args=llm_args_user,
+            state_llm=llm_user,
+            state_llm_args=llm_args_user,
+        ) 
+    else:       
+        user = UserConstructor(
+            tools=user_tools,
+            instructions=str(task.user_scenario),
+            llm=llm_user,
+            llm_args=llm_args_user,
+        )
 
     orchestrator = Orchestrator(
         domain=domain,

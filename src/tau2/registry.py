@@ -5,7 +5,7 @@ from loguru import logger
 from pydantic import BaseModel
 
 from tau2.agent.base import BaseAgent
-from tau2.agent.llm_agent import LLMAgent, LLMGTAgent, LLMSoloAgent
+from tau2.agent.llm_agent import LLMAgent, LLMGTAgent, LLMReActAgent, LLMSoloAgent, LLMAAAgent
 from tau2.data_model.tasks import Task
 from tau2.domains.airline.environment import (
     get_environment as airline_domain_get_environment,
@@ -41,7 +41,7 @@ from tau2.domains.telecom.environment import (
 )
 from tau2.environment.environment import Environment
 from tau2.user.base import BaseUser
-from tau2.user.user_simulator import DummyUser, UserSimulator
+from tau2.user.user_simulator import DummyUser, UserSimulator, UserSimulatorStateTracker
 
 
 class RegistryInfo(BaseModel):
@@ -205,10 +205,13 @@ try:
     registry = Registry()
     logger.debug("Registering default components...")
     registry.register_user(UserSimulator, "user_simulator")
+    registry.register_user(UserSimulatorStateTracker, "user_simulator_state_tracker")
     registry.register_user(DummyUser, "dummy_user")
     registry.register_agent(LLMAgent, "llm_agent")
     registry.register_agent(LLMGTAgent, "llm_agent_gt")
     registry.register_agent(LLMSoloAgent, "llm_agent_solo")
+    registry.register_agent(LLMReActAgent, "llm_agent_react")
+    registry.register_agent(LLMAAAgent, "llm_agent_aa")
 
     registry.register_domain(mock_domain_get_environment, "mock")
     registry.register_tasks(mock_domain_get_tasks, "mock")

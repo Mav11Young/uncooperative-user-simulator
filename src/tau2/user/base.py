@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from copy import deepcopy
-from typing import Optional
+from typing import Optional, Dict, Any, List
 
 from loguru import logger
 from pydantic import BaseModel
@@ -45,6 +45,7 @@ class UserState(BaseModel):
 
     system_messages: list[SystemMessage]
     messages: list[APICompatibleMessage]
+    user_state_dict: Optional[Dict[str, Any]] = None
 
     def flip_roles(self) -> list[APICompatibleMessage]:
         """

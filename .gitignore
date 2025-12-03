@@ -8,6 +8,8 @@ dumps/
 dump.rdb
 *.rdg
 logs/
+data/backup/
+data/baseline/
 data/simulations/
 data/exp/
 data/datasets/
