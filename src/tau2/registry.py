@@ -23,6 +23,13 @@ from tau2.domains.retail.environment import get_tasks as retail_domain_get_tasks
 from tau2.domains.retail.environment import (
     get_tasks_split as retail_domain_get_tasks_split,
 )
+from tau2.domains.retail_train.environment import (
+    get_environment as retail_train_domain_get_environment,
+)
+from tau2.domains.retail_train.environment import get_tasks as retail_train_domain_get_tasks
+from tau2.domains.retail_train.environment import (
+    get_tasks_split as retail_train_domain_get_tasks_split,
+)
 from tau2.domains.telecom.environment import (
     get_environment_manual_policy as telecom_domain_get_environment_manual_policy,
 )
@@ -228,6 +235,13 @@ try:
         retail_domain_get_tasks,
         "retail",
         get_task_splits=retail_domain_get_tasks_split,
+    )
+    
+    registry.register_domain(retail_train_domain_get_environment, "retail_train")
+    registry.register_tasks(
+        retail_train_domain_get_tasks,
+        "retail_train",
+        get_task_splits=retail_train_domain_get_tasks_split,
     )
 
     registry.register_domain(telecom_domain_get_environment_manual_policy, "telecom")

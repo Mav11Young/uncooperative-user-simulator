@@ -124,6 +124,8 @@ def run_domain(config: RunConfig) -> Results:
         task_ids=config.task_ids,
         num_tasks=config.num_tasks,
     )
+    logger.info(f"Loaded {len(tasks)} tasks for domain {config.domain}")
+    
     if "gt" in config.agent:
         total_num_tasks = len(tasks)
         tasks = [task for task in tasks if LLMGTAgent.check_valid_task(task)]
