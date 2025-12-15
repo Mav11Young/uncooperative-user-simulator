@@ -31,7 +31,7 @@ def dump_json(obj, path, line_by_line=False):
             print(line)
             exit()
             
-text_user_profiles = load_json("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau-bench/pred_results/OpenAI/GPT4.1-mini/user_profile/retail/test.pred", line_by_line=True)
+text_user_profiles = load_json("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau-bench/pred_results/OpenAI/GPT4.1-mini/user_profile/retail_train/test.pred", line_by_line=True)
 train_datas = []
 for i in range(len(text_user_profiles)):
     text = text_user_profiles[i]["text"]
@@ -39,4 +39,4 @@ for i in range(len(text_user_profiles)):
     text_user_profile = text.split("Refined User Profile:")[-1].strip()
     prompt_filled = prompt.replace("{{input_text_profile}}", str(text_user_profile))
     train_datas.append({"input": prompt_filled, "output": ""})
-dump_json(train_datas, "data/tau2/train_datas/retail/structure_user_profile/train.jsonl", line_by_line=True)
+dump_json(train_datas, "data/tau2/train_datas/retail/structure_user_profile/data_for_extraction/retail_train/test.jsonl", line_by_line=True)

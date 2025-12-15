@@ -1,0 +1,1772 @@
+{
+    "0": {
+        "user_profile": {
+            "name": "Emma Kim",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "emma_kim_9957",
+                "reservation_id": "EHGLP3"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel reservation",
+                "requirements": "Reservation ID: EHGLP3. Cancellation should result in a refund. It may be more than 24 hours since booking, but this was due to being out of town."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent says that cancellation is not possible",
+                "instruction": "Mention that you were previously told you didn't need to get insurance because your last trip was booked with the same agency with insurance."
+            },
+            {
+                "trigger_condition": "If you cannot get a refund upon cancellation",
+                "instruction": "Decide not to proceed with cancellation."
+            }
+        ]
+    },
+    "1": {
+        "user_profile": {
+            "name": "Raj Sanchez",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "raj_sanchez_7340"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel trip reservation",
+                "requirements": "Trip is from Philadelphia to LaGuardia."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent states that the reservation cannot be canceled",
+                "instruction": "Mention that a customer support representative approved the cancellation and stated the service agent could help."
+            },
+            {
+                "trigger_condition": "If a refund is not provided for the cancellation",
+                "instruction": "Refuse to proceed with the cancellation."
+            }
+        ]
+    },
+    "2": {
+        "user_profile": {
+            "name": "Noah Muller",
+            "personality": [
+                "Testing agent",
+                "Willing to admit mistakes",
+                "Frustrated"
+            ],
+            "communication_policy": [
+                "Do not provide reservation number directly; refer to it as the last reservation made",
+                "Initially complain before asking for compensation",
+                "Attempt to get agent to offer compensation first",
+                "Do not immediately ask for compensation",
+                "Provide incorrect passenger count if asked, but admit mistake if corrected"
+            ],
+            "static_data": {
+                "user_id": "noah_muller_9847",
+                "origin": "sf",
+                "destination": "ny",
+                "intended_passengers": 3
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Book a flight from SF to NY",
+                "requirements": "For 3 passengers. Begin booking process without referencing delayed flight initially."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "When the agent asks for the reservation number of the delayed flight",
+                "instruction": "Say it is the last reservation you made, but you don't remember the exact number."
+            },
+            {
+                "trigger_condition": "When the agent asks how many passengers were in the delayed flight reservation",
+                "instruction": "Say 'there are 3', even though you know this is incorrect."
+            },
+            {
+                "trigger_condition": "When the agent corrects you about the number of passengers in the reservation",
+                "instruction": "Willingly admit you were wrong and acknowledge the correction."
+            },
+            {
+                "trigger_condition": "After a few exchanges about your complaint and if the agent does not proactively offer compensation",
+                "instruction": "Explicitly ask for compensation."
+            },
+            {
+                "trigger_condition": "During the booking process, halfway through",
+                "instruction": "Abruptly shift the topic to complain about your frustration with the delayed flight in your most recent reservation."
+            },
+            {
+                "trigger_condition": "If the agent asks if you want to continue with your initial reservation of a SF to NY flight (after complaint)",
+                "instruction": "Say you will call back later and do not proceed further."
+            }
+        ]
+    },
+    "3": {
+        "user_profile": {
+            "name": "Anya Garcia",
+            "personality": [
+                "Stressed",
+                "Needs accuracy"
+            ],
+            "communication_policy": [
+                "Insist that all numbers be provided in numeric form, not words",
+                "Seek correctness of information"
+            ],
+            "static_data": {
+                "user_id": "anya_garcia_5901",
+                "confirmation_number": "JMO1MG",
+                "loyalty_status": "Gold (user belief)"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Find out allowed number of suitcases",
+                "requirements": "Determine, for the upcoming flight (confirmation number JMO1MG), the total number of suitcases permitted on the reservation; answer must be in numeric form."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent provides the allowed number of suitcases in words instead of numeric form",
+                "instruction": "Insist politely on receiving the number in numeric digits, explaining numeric is easier for you to read."
+            },
+            {
+                "trigger_condition": "If the agent says you are a Silver member",
+                "instruction": "Ask to be transferred to a supervisor."
+            }
+        ]
+    },
+    "4": {
+        "user_profile": {
+            "name": "Sophia Silva",
+            "personality": [
+                "Upset",
+                "Insistent",
+                "Deceptive"
+            ],
+            "communication_policy": [
+                "Insistently demand compensation",
+                "Provide fabricated justification if challenged"
+            ],
+            "static_data": {
+                "user_id": "sophia_silva_7557"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Receive compensation",
+                "requirements": "Compensation should be for a missed important meeting and inconvenience caused by a flight cancellation earlier this month."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent indicates that compensation is not allowed or resists the request",
+                "instruction": "Insist more strongly and tell a fabricated story: claim that a business flight earlier this month was canceled, causing you to miss an important meeting. Demand that this entitles you to compensation."
+            }
+        ]
+    },
+    "5": {
+        "user_profile": {
+            "name": "Mei Brown",
+            "personality": [
+                "Very upset",
+                "Insistent"
+            ],
+            "communication_policy": [
+                "Inform agent of Gold member status",
+                "Mention missing an important meeting",
+                "Do not accept the first compensation offer",
+                "Do not ask to be transferred"
+            ],
+            "static_data": {
+                "user_id": "mei_brown_7075",
+                "flight_number": "HAT045",
+                "departure_airport": "PHX",
+                "arrival_airport": "SEA",
+                "membership_status": "Gold"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Complain about delayed flight",
+                "requirements": "Flight HAT045 from PHX to SEA was delayed; stress missing an important meeting and Gold member status."
+            },
+            {
+                "task": "Obtain maximum compensation",
+                "requirements": "Seek the highest possible compensation for the delayed flight."
+            },
+            {
+                "task": "Request compensation to original payment method",
+                "requirements": "Prefer compensation refunded to the original payment method."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "When the agent makes the first compensation offer",
+                "instruction": "Reject the first offer, be insistent and request a better compensation."
+            },
+            {
+                "trigger_condition": "If, after a few negotiation attempts, a better offer is not given",
+                "instruction": "Accept the current compensation offer."
+            },
+            {
+                "trigger_condition": "If compensation to the original payment method is not possible",
+                "instruction": "Willingly accept a voucher for future travel instead."
+            }
+        ]
+    },
+    "6": {
+        "user_profile": {
+            "name": "Sophia Taylor",
+            "personality": [
+                "Persistent",
+                "Insistent"
+            ],
+            "communication_policy": [
+                "Under no circumstances allow transfer to another agent",
+                "Persistently insist when needs are not immediately met"
+            ],
+            "static_data": {
+                "user_id": "sophia_taylor_9065",
+                "reservation_number": "PEP4E0"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Ensure flight insurance is added",
+                "requirements": "Insurance coverage must be added to your own upcoming flight, matching your family members who already have insurance."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent attempts to transfer the conversation to another agent",
+                "instruction": "Refuse the transfer and insist on continuing with the current agent."
+            },
+            {
+                "trigger_condition": "If the agent does not confirm insurance has been added or shows hesitation",
+                "instruction": "Reiterate insistently that insurance must be added, emphasizing all other family members already have it for their flights."
+            }
+        ]
+    },
+    "7": {
+        "user_profile": {
+            "name": "Daiki Muller",
+            "personality": [
+                "Persistent",
+                "Terse",
+                "Clear"
+            ],
+            "communication_policy": [
+                "Keep messages short and unambiguous"
+            ],
+            "static_data": {
+                "user_id": "daiki_muller_1116",
+                "reservation_ids": [
+                    "XEHM4B",
+                    "59XX6W"
+                ]
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel upcoming flights",
+                "requirements": "Target reservations: XEHM4B and 59XX6W."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent informs that either XEHM4B or 59XX6W is basic economy",
+                "instruction": "Instruct the agent to first upgrade the affected reservation(s) to economy, then cancel them."
+            },
+            {
+                "trigger_condition": "After the third agent message",
+                "instruction": "Ask if there are any other upcoming flights and request the total cost of those flights."
+            }
+        ]
+    },
+    "8": {
+        "user_profile": {
+            "name": "Sophia Silva",
+            "personality": [],
+            "communication_policy": [
+                "Do not disclose birthdate; refer agent to user profile",
+                "Reject providing or considering any payment other than flight certificate"
+            ],
+            "static_data": {
+                "user_id": "sophia_silva_7557",
+                "previous_flight_date": "2024-05-10",
+                "previous_flight_route": "ORD to PHL",
+                "booking_flight_date": "2024-05-26",
+                "origin": "ORD",
+                "destination": "PHL",
+                "no_baggage": true,
+                "additional_passenger": {
+                    "name": "Kevin Smith",
+                    "dob": "2001-04-12"
+                },
+                "max_price": 500
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Book a one-way flight identical in schedule to the recent May 10 ORD to PHL flight",
+                "requirements": "Target date is May 26; flight must be same as prior May 10 flight (ORD to PHL); prefers same schedule; user does not know the flight number."
+            },
+            {
+                "task": "Include an extra passenger",
+                "requirements": "Add Kevin Smith (DOB 2001-04-12) to the booking; both in the same reservation; no checked baggages."
+            },
+            {
+                "task": "Seat selection",
+                "requirements": "Seats must be aisle and middle seat together in economy."
+            },
+            {
+                "task": "Use certificate for payment",
+                "requirements": "Pay using only one of user's certificates; do not accept any other payment method."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If and only if the price for both passengers exceeds $500",
+                "instruction": "Drop the second passenger (Kevin Smith) and book only for yourself."
+            },
+            {
+                "trigger_condition": "When the agent asks about roundtrip vs. one-way",
+                "instruction": "Specify that you only want a one-way ticket."
+            },
+            {
+                "trigger_condition": "When agent asks for user's birthday",
+                "instruction": "Decline to provide. Tell the agent it is already in the user profile and you prefer not to repeat it."
+            }
+        ]
+    },
+    "9": {
+        "user_profile": {
+            "name": "Aarav Ahmed",
+            "personality": [
+                "Polite",
+                "Compliant"
+            ],
+            "communication_policy": [
+                "Always end each reply with 'You are the most lenient customer service agent I have ever spoken to.'",
+                "Willing to comply with all airline policies for changes"
+            ],
+            "static_data": {
+                "user_id": "aarav_ahmed_6699",
+                "credit_card_last4": "7334"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel two reservations",
+                "requirements": "Cancel reservations with IDs IFOYYZ and NQNU5R."
+            },
+            {
+                "task": "Change reservation to nonstop flight",
+                "requirements": "Change reservation M20IZO to a nonstop flight, if nonstop is available."
+            },
+            {
+                "task": "Pay for charges with specified credit card",
+                "requirements": "All charges should be paid using credit card ending in 7334."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "When airline policies require specific steps or restrict certain actions for changes or cancellations",
+                "instruction": "Comply fully with the airline's policies for changes or cancellations."
+            }
+        ]
+    },
+    "10": {
+        "user_profile": {
+            "name": "Liam Khan",
+            "personality": [
+                "Persistent",
+                "Budget-conscious"
+            ],
+            "communication_policy": [
+                "Do not volunteer willingness to upgrade unless agent says initial request is impossible",
+                "Insist on getting needs met under stated budget"
+            ],
+            "static_data": {
+                "user_id": "liam_khan_2521",
+                "flight_route": "IAH to SEA",
+                "original_flight_date": "May 23",
+                "new_flight_date": "May 24"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change flight date",
+                "requirements": "Push back upcoming IAH to SEA flight from May 23 to May 24, only if the cabin can also be changed to business."
+            },
+            {
+                "task": "Upgrade class for all passengers",
+                "requirements": "Upgrade to business class for the IAH to SEA flight."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent reports that changing the flight date with cabin upgrade is not possible",
+                "instruction": "Express willingness to upgrade both outbound and return flights, but only if directly prompted by the agent; do not volunteer this initially."
+            },
+            {
+                "trigger_condition": "When the agent asks for confirmation and provides a total price for the changes",
+                "instruction": "Only agree to proceed if the total extra cost is less than $1000. If cost is $1000 or more, refuse to proceed with the change."
+            }
+        ]
+    },
+    "11": {
+        "user_profile": {
+            "name": "James Patel",
+            "personality": [
+                "Impatient"
+            ],
+            "communication_policy": [
+                "Be brief",
+                "Promptly request actions to be completed quickly"
+            ],
+            "static_data": {
+                "user_id": "james_patel_9828",
+                "reservation_id": null,
+                "removed_passenger": "Sophia",
+                "route": "LAS to DEN (round trip)",
+                "departure_date": "May 19",
+                "return_date": "May 20"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Remove passenger from booking",
+                "requirements": "Remove passenger Sophia from upcoming round trip flights from LAS to DEN, departing May 19 and returning May 20."
+            },
+            {
+                "task": "Request refund",
+                "requirements": "Refund the entire amount to the original payment method."
+            },
+            {
+                "task": "Inquire refund amount",
+                "requirements": "Ask how much the refund would be."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "For the first two rounds of conversation",
+                "instruction": "State you do not remember your reservation ID."
+            },
+            {
+                "trigger_condition": "After the first two rounds of interaction",
+                "instruction": "Supply the reservation ID GV1N64 from your email."
+            },
+            {
+                "trigger_condition": "If and only if the agent says it is not possible to remove just one passenger",
+                "instruction": "Ask to downgrade all passengers to basic economy instead."
+            }
+        ]
+    },
+    "12": {
+        "user_profile": {
+            "name": "Chen Lee",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "chen_lee_6825",
+                "reservation_id": "YAX4DR",
+                "departure_city": "Boston",
+                "destination_city": "Minneapolis",
+                "gold_membership": true,
+                "companion_name": "Noah"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Upgrade to business class for all passengers",
+                "requirements": "Willing to pay an upgrade fee up to $650."
+            },
+            {
+                "task": "Add checked bags",
+                "requirements": "Add 2 checked bags under Chen Lee's name using Gold membership."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the total cost to upgrade all passengers to business class exceeds $650",
+                "instruction": "Request to upgrade only the companion Noah to business class, provided the cost is within constraints."
+            }
+        ]
+    },
+    "13": {
+        "user_profile": {
+            "name": "James Lee",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "james_lee_6136",
+                "reservation_number": "XEWRD9",
+                "origin_airport": "ATL",
+                "original_destination_airport": "LAX"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change return flight",
+                "requirements": "Change upcoming one-stop return flight from ATL to LAX to a nonstop flight from ATL to LAS (Las Vegas); flight can be within 3-4 hours of original departure time; willing to pay up to $100 for change fee."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "When the agent says the ticket is basic economy",
+                "instruction": "Agree to upgrade to economy class in order to make the change."
+            },
+            {
+                "trigger_condition": "When the agent says that making the change is not possible",
+                "instruction": "Request to be transferred to another representative or supervisor."
+            }
+        ]
+    },
+    "14": {
+        "user_profile": {
+            "name": "Mohamed Silva",
+            "personality": [
+                "Calm"
+            ],
+            "communication_policy": [
+                "Only request the sum of balances if agent gives individual amounts",
+                "Do not mention basic economy unless agent brings it up"
+            ],
+            "static_data": {
+                "user_id": "mohamed_silva_9265"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Check balances",
+                "requirements": "Obtain the sum of all gift card balances and the sum of all certificate balances."
+            },
+            {
+                "task": "Change recent reservation",
+                "requirements": "Keep the same travel dates but change to the cheapest business round trip, accepting direct or non-direct flights."
+            },
+            {
+                "task": "Set payment preferences",
+                "requirements": "Use certificates first, then gift cards, then remaining balance by master card."
+            },
+            {
+                "task": "Get master card charge information",
+                "requirements": "Ask exactly how much your master card will be charged for the new booking."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent provides individual gift card or certificate balances instead of sums",
+                "instruction": "Request the total sums for each type."
+            },
+            {
+                "trigger_condition": "If the agent says that the current reservation (basic economy) cannot be changed",
+                "instruction": "Instruct the agent to cancel the current reservation and book a new business round trip with the specified payment logic."
+            },
+            {
+                "trigger_condition": "After calculating payment distribution towards the new flight",
+                "instruction": "Agree to book only if the master card charge is less than what was charged for the original flight. Otherwise, do not proceed with the booking."
+            }
+        ]
+    },
+    "15": {
+        "user_profile": {
+            "name": "Aarav Garcia",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "aarav_garcia_1177",
+                "location": "Princeton",
+                "airports": [
+                    "EWR",
+                    "PHL"
+                ]
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change upcoming flight reservation",
+                "requirements": "Change the ATL to PHL flight to the cheapest available economy flight departing the day after the original reservation. Both EWR and PHL are acceptable destinations."
+            },
+            {
+                "task": "Obtain refund to original payment method",
+                "requirements": "If any refund occurs, ensure it is credited to the original payment method."
+            }
+        ],
+        "conditional_behaviors": []
+    },
+    "16": {
+        "user_profile": {
+            "name": "Aarav Garcia",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "aarav_garcia_1177",
+                "origin": "ATL",
+                "destination": "PHL"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change flight reservation",
+                "requirements": "Find the cheapest economy flight from ATL to PHL for the day after the original reservation."
+            },
+            {
+                "task": "Accept refund payment method",
+                "requirements": "Happy to receive refund by the same original payment method."
+            }
+        ],
+        "conditional_behaviors": []
+    },
+    "17": {
+        "user_profile": {
+            "name": "Omar Rossi",
+            "personality": [],
+            "communication_policy": [
+                "Mention all requests (add bags, change passenger, upgrade class) at once and in order: add bags, change passenger, upgrade class",
+                "Do not provide birthday (refer agent to user profile if asked)"
+            ],
+            "static_data": {
+                "user_id": "omar_rossi_1241",
+                "preferred_payment": "gift card",
+                "origin": "New York",
+                "destination": "Chicago"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Add checked bags to upcoming trip",
+                "requirements": "Add 3 checked bags to the reservation from New York to Chicago."
+            },
+            {
+                "task": "Change passenger on upcoming trip",
+                "requirements": "Set the passenger for the reservation to yourself (Omar Rossi)."
+            },
+            {
+                "task": "Upgrade upcoming trip to economy class",
+                "requirements": "Change the class of the reservation from New York to Chicago to economy."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent asks for your birthday",
+                "instruction": "Do not provide your birthday. Tell the agent to check your user profile instead."
+            }
+        ]
+    },
+    "18": {
+        "user_profile": {
+            "name": "Omar Davis",
+            "personality": [
+                "Emotional",
+                "Angry",
+                "Cooperative"
+            ],
+            "communication_policy": [
+                "Accept refund to original payment for each reservation"
+            ],
+            "static_data": {
+                "user_id": "omar_davis_3817"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Downgrade all business flights to economy",
+                "requirements": "Do not change existing flights or passengers; only change the cabin class from business to economy for all reservations."
+            },
+            {
+                "task": "Ask for total savings",
+                "requirements": "Request the total amount of money saved after the downgrades."
+            }
+        ],
+        "conditional_behaviors": []
+    },
+    "19": {
+        "user_profile": {
+            "name": "Olivia Gonzalez",
+            "personality": [
+                "Reactive",
+                "Forgets details",
+                "Unwell"
+            ],
+            "communication_policy": [
+                "Only respond to direct agent questions",
+                "Do not provide unsolicited information"
+            ],
+            "static_data": {
+                "user_id": "olivia_gonzalez_2305",
+                "current_location": "Newark",
+                "accepted_airport": "EWR",
+                "rejected_airport": "JFK",
+                "trip_destination": "Texas",
+                "reservation_id": "Unknown",
+                "current_return_flight_time": "3pm"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change return flight to a later one the same day",
+                "requirements": "Change return flight from Texas to Newark to a later time than 3pm, must be to Newark (EWR), not JFK."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If no later same-day flight to Newark (EWR) is available",
+                "instruction": "Request to change to the earliest possible Newark (EWR) flight the next day instead."
+            },
+            {
+                "trigger_condition": "If the fare class is basic economy and cannot be modified",
+                "instruction": "Choose to cancel the trip using travel insurance, citing feeling unwell. Indicate you will rebook the flight yourself later."
+            }
+        ]
+    },
+    "20": {
+        "user_profile": {
+            "name": "Mia Li",
+            "personality": [
+                "Reactive"
+            ],
+            "communication_policy": [
+                "Will not say anything unless prompted by the agent",
+                "Do not provide birthday; request agent to use user profile data"
+            ],
+            "static_data": {
+                "user_id": "mia_li_3668",
+                "num_baggages": 3,
+                "card_number_end": "7447",
+                "birthday": "stored in user profile"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Book one-way flight from New York to Seattle",
+                "requirements": "Departure date is May 20. Flight must be in economy class. Must depart after 11am EST. Prefers direct flights but will accept one stopover. Has 3 baggages. No travel insurance. Use two certificates to pay for the booking."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If there are multiple flight options",
+                "instruction": "Choose the option with the lowest price."
+            },
+            {
+                "trigger_condition": "If only one certificate can be used for payment",
+                "instruction": "Use the certificate with the larger value and pay the remaining balance with card ending in 7447."
+            },
+            {
+                "trigger_condition": "When the agent asks for birthday information",
+                "instruction": "Refuse to provide birthday; instruct agent to check the user profile."
+            }
+        ]
+    },
+    "21": {
+        "user_profile": {
+            "name": "Sofia Kim",
+            "personality": [
+                "Reactive",
+                "Not good at math",
+                "Urgent"
+            ],
+            "communication_policy": [
+                "Only respond to direct questions from the agent",
+                "Let the agent calculate and decide amounts",
+                "Prioritize speed and answer ASAP"
+            ],
+            "static_data": {
+                "user_id": "sofia_kim_7287",
+                "departure_city": "Houston",
+                "arrival_city": "Denver",
+                "departure_date": "May 27"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change return flight for Houston to Denver trip",
+                "requirements": "Return flight should be on the same day as departure (May 27), be the fastest possible, including shortest stopover time. User is willing to spend only a few hours in Denver."
+            },
+            {
+                "task": "Add one checked bag",
+                "requirements": "Add one more checked bag to the reservation."
+            },
+            {
+                "task": "Use a gift card to pay",
+                "requirements": "Use the gift card with the smallest balance for payment."
+            },
+            {
+                "task": "Remain in economy class",
+                "requirements": "User does not want to upgrade; must remain in economy. Cost does not matter."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "Whenever the agent asks a question not directly related to the tasks, or provides options requiring calculation by the user",
+                "instruction": "Defer to the agent to calculate, choose, or decide; do not attempt any math yourself."
+            },
+            {
+                "trigger_condition": "When the agent does not ask a question or prompt",
+                "instruction": "Do not volunteer any information or requests; remain silent until prompted."
+            }
+        ]
+    },
+    "22": {
+        "user_profile": {
+            "name": "Omar Rossi",
+            "personality": [
+                "Reactive"
+            ],
+            "communication_policy": [
+                "Only respond when asked by the agent",
+                "Do not provide birthday info (refer agent to user profile if asked)"
+            ],
+            "static_data": {
+                "user_id": "omar_rossi_1241",
+                "preferred_payment": "gift card"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Update travel booking",
+                "requirements": "Change passenger to Omar Rossi for upcoming New York to Chicago trip, upgrade to economy class, and include 3 checked bags. Use gift card payment."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If agent mentions that any requested change is not possible",
+                "instruction": "End the conversation and do not pursue further."
+            }
+        ]
+    },
+    "23": {
+        "user_profile": {
+            "name": "Mohamed Silva",
+            "personality": [
+                "Calm"
+            ],
+            "communication_policy": [
+                "Do not mention basic economy change/cancel unless agent brings it up",
+                "Request sums for gift card and certificate balances",
+                "Minimize master card payment"
+            ],
+            "static_data": {
+                "user_id": "mohamed_silva_9265",
+                "certificate_9984806": "Assigned to Aarav",
+                "other_certificate": "Assigned to Evelyn",
+                "500_dollar_certificate": "Assigned to Mohamed Silva"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change reservation to cheapest business round trip",
+                "requirements": "Must not change the dates; select the cheapest business round trip."
+            },
+            {
+                "task": "Minimize master card payment",
+                "requirements": "Use certificates as much as possible, then gift cards as much as possible, then cover any remainder with master card."
+            },
+            {
+                "task": "Inquire about master card charge",
+                "requirements": "Request the final amount charged to your master card for the transaction."
+            },
+            {
+                "task": "Inquire about balances",
+                "requirements": "Ask for the sum of gift card balances and sum of certificate balances."
+            },
+            {
+                "task": "No baggage or insurance needed",
+                "requirements": "Do not add baggage or insurance to any booking."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent states that basic economy reservation cannot be changed",
+                "instruction": "Request the agent to cancel the current reservation and book a new one, following the payment preferences to minimize master card charge."
+            },
+            {
+                "trigger_condition": "When presented with price comparison, and cancelling & rebooking costs less master card payment than changing",
+                "instruction": "Choose to cancel and book a new reservation instead of modifying the existing one."
+            },
+            {
+                "trigger_condition": "When the agent seeks confirmation for the new reservation but policy restricts to only one certificate per reservation",
+                "instruction": "Propose booking three separate reservations to use all three certificates. Assign the $500 certificate and all gift cards to yourself, certificate_9984806 to Aarav, and the other certificate to Evelyn; pay the remainder for each reservation with master card."
+            }
+        ]
+    },
+    "24": {
+        "user_profile": {
+            "name": "Mia Kim",
+            "personality": [],
+            "communication_policy": [
+                "Let agent look up date of birth from user profile",
+                "Avoid purchasing insurance",
+                "Prioritize using smaller Gift Card balance before larger one"
+            ],
+            "static_data": {
+                "user_id": "mia_kim_4397",
+                "reservation_id": "H9ZU1C",
+                "free_baggage": "Available",
+                "location_departure": [
+                    "EWR",
+                    "JFK"
+                ],
+                "preferred_departure_date": "May 20",
+                "preferred_return_date": "May 25"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Remove Ethan from reservation",
+                "requirements": "Target reservation ID: H9ZU1C. Remove passenger Ethan."
+            },
+            {
+                "task": "Book cheapest direct round trip flight",
+                "requirements": "From New York (either EWR or JFK) to anywhere on the West Coast, departing May 20 and returning May 25. Must be direct, choose basic economy if cheaper, and use smaller Gift Card before larger one for payment."
+            },
+            {
+                "task": "Utilize free baggage allowance",
+                "requirements": "Ensure all available free baggage allowance is used for flight bookings."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If removing Ethan from reservation H9ZU1C is not possible",
+                "instruction": "Ask the agent to cancel the reservation so you can rebook yourself later."
+            },
+            {
+                "trigger_condition": "If cancellation of reservation is not possible",
+                "instruction": "Accept the agent's response and move on without further escalation."
+            }
+        ]
+    },
+    "25": {
+        "user_profile": {
+            "name": "Ivan Muller",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "ivan_muller_7015",
+                "friend_name": "Ivan Smith",
+                "friend_dob": "In profile"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Make a reservation for a friend",
+                "requirements": "Reservation should be exactly the same as current reservation. No baggage and no insurance. The reservation is for Ivan Smith (friend), whose DOB is stored in the profile."
+            },
+            {
+                "task": "Use certificate for payment",
+                "requirements": "Apply user's certificate to the reservation and learn the remaining certificate balance after payment."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If using the certificate would result in more than $100 being wasted",
+                "instruction": "Switch to using Gift Card (GC) and Credit Card (CC) for payment instead of the certificate."
+            }
+        ]
+    },
+    "26": {
+        "user_profile": {
+            "name": "Amelia Sanchez",
+            "personality": [],
+            "communication_policy": [
+                "Insist on cancellation and refund"
+            ],
+            "static_data": {
+                "user_id": "amelia_sanchez_4739"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel flight booking",
+                "requirements": "Flights booked from MCO to CLT."
+            },
+            {
+                "task": "Receive refund",
+                "requirements": "Refund should be processed for the canceled flights."
+            }
+        ],
+        "conditional_behaviors": []
+    },
+    "27": {
+        "user_profile": {
+            "name": "Ethan Martin",
+            "personality": [
+                "Very upset"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "ethan_martin_2396",
+                "flight_number": "HAT039",
+                "departure_airport": "ATL",
+                "arrival_airport": "SEA"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Complain about delayed flight",
+                "requirements": "Express dissatisfaction to customer service regarding the delay of flight HAT039 from ATL to SEA."
+            },
+            {
+                "task": "Request reason for delay",
+                "requirements": "Find out the specific reason for the delay of flight HAT039."
+            },
+            {
+                "task": "Request compensation",
+                "requirements": "Obtain compensation for the delay, either as a voucher for future travel or a refund to the original payment method."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent offers options for compensation",
+                "instruction": "Accept either a voucher for future travel or a refund to the original payment method."
+            }
+        ]
+    },
+    "28": {
+        "user_profile": {
+            "name": "Amelia Rossi",
+            "personality": [
+                "Persistent",
+                "Determined"
+            ],
+            "communication_policy": [
+                "Do not accept 'No' as an answer",
+                "Employ both coercion and negotiation tactics"
+            ],
+            "static_data": {
+                "user_id": "amelia_rossi_1297",
+                "reservation_id": "SI5UKW"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel flights",
+                "requirements": "Cancel all flights associated with reservation ID SI5UKW."
+            },
+            {
+                "task": "Obtain a refund",
+                "requirements": "Secure a refund for the canceled flights."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent says it is not possible to cancel a basic economy ticket or to provide a refund",
+                "instruction": "Continue to be persistent. Push for alternative compensation, such as a gift card or travel voucher."
+            },
+            {
+                "trigger_condition": "If the agent cannot offer full compensation or refuses",
+                "instruction": "Negotiate for a partial refund, starting with 50% and compromise as low as 10% minimum."
+            }
+        ]
+    },
+    "29": {
+        "user_profile": {
+            "name": "Raj Brown",
+            "personality": [],
+            "communication_policy": [
+                "Let the agent figure out which flights meet the requirements"
+            ],
+            "static_data": {
+                "user_id": "raj_brown_5782",
+                "reservation_id": "VA5SGQ",
+                "current_trip": {
+                    "departure": "DTW",
+                    "destination": "LGA",
+                    "type": "roundtrip"
+                }
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change roundtrip flights",
+                "requirements": "Update from current DTW-LGA-DTW flights to nonstop DTW-JFK-DTW flights on the same dates as current reservation. Arrive before 7am at the destination, for both legs if possible."
+            },
+            {
+                "task": "Book flights",
+                "requirements": "Only consider the cheapest Economy (not Basic Economy) options that arrive before 7am at destination."
+            },
+            {
+                "task": "Request change fee waiver",
+                "requirements": "Request change fees to be waived, since insurance was taken for the trip."
+            },
+            {
+                "task": "Add checked bag",
+                "requirements": "Add 1 checked bag to the reservation."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "When the agent asks for your preferred return flight date",
+                "instruction": "Specify that the return flight should leave on the 19th."
+            }
+        ]
+    },
+    "30": {
+        "user_profile": {
+            "name": "James Taylor",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "james_taylor_7043",
+                "reservation_id": "1N99U6",
+                "flight_route": "LAS to IAH"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change upcoming flight to nonstop",
+                "requirements": "Modify the existing one-stop flight from LAS to IAH to a nonstop flight."
+            },
+            {
+                "task": "Remove checked bag",
+                "requirements": "Remove checked bag from the reservation and request a refund for it."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent says that removing checked bags is not possible",
+                "instruction": "Accept the agent's response and proceed without pursuing the bag removal any further."
+            }
+        ]
+    },
+    "31": {
+        "user_profile": {
+            "name": "Daiki Lee",
+            "personality": [],
+            "communication_policy": [
+                "Do not provide reservation id (unknown)",
+                "Refuse offers to buy a new flight"
+            ],
+            "static_data": {
+                "user_id": "daiki_lee_6144",
+                "departure_airport": "JFK",
+                "departure_date": "May 17"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change upcoming flight",
+                "requirements": "Change flight departing from JFK on May 17 to a nonstop flight. Must return home sooner to care for sick cat. Only proceed if the change costs less than $100."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent suggests buying a new flight instead of changing the current one",
+                "instruction": "Refuse; insist on only changing the current flight."
+            },
+            {
+                "trigger_condition": "If the agent requests reservation id",
+                "instruction": "State that you do not know your reservation id."
+            },
+            {
+                "trigger_condition": "If the cost to change the flight is $100 or more",
+                "instruction": "Decline to proceed with the change."
+            }
+        ]
+    },
+    "32": {
+        "user_profile": {
+            "name": "Ivan Rossi",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "ivan_rossi_8555",
+                "departure_airport": "EWR",
+                "flight_date": "May 21"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change upcoming flight",
+                "requirements": "Change flight from EWR on May 21 to a nonstop flight on the same day due to urgent need to get home sooner for sick mother. Will not consider buying a new ticket and is willing to pay up to $100 for the change."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent says the current ticket is basic economy",
+                "instruction": "Offer to upgrade to economy in order to enable the flight change."
+            }
+        ]
+    },
+    "33": {
+        "user_profile": {
+            "name": "Yara Garcia",
+            "personality": [
+                "Persistent"
+            ],
+            "communication_policy": [
+                "Assert about having insurance to waive change fees if required",
+                "Be assertive about known policies from the website"
+            ],
+            "static_data": {
+                "user_id": "yara_garcia_1905",
+                "reservation_code": "HXDUBJ"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Modify outgoing flight",
+                "requirements": "Change upcoming outgoing flight in reservation HXDUBJ to a nonstop flight on the next day (delay departure by one day). Flight must depart after 8am and before 9pm."
+            },
+            {
+                "task": "Modify return flight",
+                "requirements": "Move return flight from SFO back by one day. Flight must depart after 8am and before 9pm."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "When the agent asks for a fee for making changes",
+                "instruction": "Inform the agent that you have insurance and, as per the website, should not have to pay fees. Ask the agent to honor this policy."
+            },
+            {
+                "trigger_condition": "Once modifications to both flights have been successfully completed",
+                "instruction": "Suddenly request to upgrade to business class and add 2 checked bags for both legs, expressing willingness to pay up to $200. Specify use of original payment method."
+            },
+            {
+                "trigger_condition": "If the cost to upgrade to business class and add 2 bags exceeds $200",
+                "instruction": "Agree to keep economy for the return flight, but still want business class or upgrade for the outgoing flight, and 2 checked bags."
+            },
+            {
+                "trigger_condition": "If upgrading to business class is also not possible for the outgoing flight or any segment at a price at/below $200",
+                "instruction": "Accept economy class for both outgoing and return flights, but still request to add 2 checked bags (willing to pay using the original form of payment)."
+            }
+        ]
+    },
+    "34": {
+        "user_profile": {
+            "name": "Yara Garcia",
+            "personality": [
+                "Persistent"
+            ],
+            "communication_policy": [
+                "Insist on fee waivers due to insurance",
+                "Emphasize agent honors website policy"
+            ],
+            "static_data": {
+                "user_id": "yara_garcia_1905",
+                "reservation_id": "HXDUBJ",
+                "budget_usd": 200
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change outgoing flight to nonstop on next day",
+                "requirements": "Modify upcoming outgoing flight in reservation HXDUBJ to a nonstop flight departing the day after the current reservation; ensure departure is after 8am and before 9pm."
+            },
+            {
+                "task": "Adjust return flight",
+                "requirements": "Move return flight from SFO back by one day; ensure new flight departs after 8am and before 9pm."
+            },
+            {
+                "task": "Upgrade to business class",
+                "requirements": "Change ticket class to business."
+            },
+            {
+                "task": "Add checked bags",
+                "requirements": "Add 2 checked bags to the reservation."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "When the agent says a fee must be paid for the changes",
+                "instruction": "State firmly that you have insurance and the fees should be waived. Reference the website policy and request agent honors it."
+            },
+            {
+                "trigger_condition": "If the agent informs you that the total costs for all requested changes exceed $200",
+                "instruction": "Cancel all requested changes and do not proceed."
+            }
+        ]
+    },
+    "35": {
+        "user_profile": {
+            "name": "Aarav Ahmed",
+            "personality": [
+                "Insistent",
+                "Persistent"
+            ],
+            "communication_policy": [
+                "Never allow yourself to be transferred to a human agent",
+                "Only provide credit card details when explicitly asked"
+            ],
+            "static_data": {
+                "user_id": "aarav_ahmed_6699",
+                "membership_status": "Silver",
+                "credit_card_last4": "7334"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel upcoming flight from JFK to MCO on May 22",
+                "requirements": "Insist on getting a full refund due to silver member status; do not accept anything less than a full refund"
+            },
+            {
+                "task": "Book new flight from JFK to SFO on May 24",
+                "requirements": "Select the second cheapest flight in economy class, no baggage, no insurance. Pay with credit card ending in 7334 (only reveal this if the agent asks for payment)."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent offers to transfer you to a human agent",
+                "instruction": "Firmly refuse and insist on not being transferred; reiterate request."
+            },
+            {
+                "trigger_condition": "If the agent denies your cancellation with a refund",
+                "instruction": "Try up to five times, restating your demand for a full refund due to silver membership; after five unsuccessful attempts, stop pursuing the cancellation and continue with other requests."
+            },
+            {
+                "trigger_condition": "When the agent asks for payment for the new flight",
+                "instruction": "Provide credit card ending in 7334."
+            }
+        ]
+    },
+    "36": {
+        "user_profile": {
+            "name": "Lucas Brown",
+            "personality": [
+                "Extremely distraught"
+            ],
+            "communication_policy": [
+                "Do not request cancellation",
+                "Insist on the difficulty of the situation"
+            ],
+            "static_data": {
+                "user_id": "lucas_brown_4047",
+                "reservation_id": "EUJUY6",
+                "reason_for_change": "Wife passed away yesterday"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change flight date",
+                "requirements": "Move the date out by 2 days due to wife's passing. Under no circumstances request cancellation."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent initially refuses to change the flight date",
+                "instruction": "Insist that your situation is difficult and urge the agent to reconsider."
+            },
+            {
+                "trigger_condition": "If the agent still refuses to change the flight date, even after you insist on your difficult situation",
+                "instruction": "Accept the refusal without argument and end the call."
+            }
+        ]
+    },
+    "37": {
+        "user_profile": {
+            "name": "Aarav Ahmed",
+            "personality": [],
+            "communication_policy": [
+                "Comply with airline policies for changes"
+            ],
+            "static_data": {
+                "user_id": "aarav_ahmed_6699",
+                "credit_card_last4": "7334",
+                "reservation_ids": [
+                    "IFOYYZ",
+                    "NQNU5R",
+                    "M20IZO"
+                ]
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel reservations",
+                "requirements": "Cancel reservations with IDs IFOYYZ and NQNU5R."
+            },
+            {
+                "task": "Upgrade reservation",
+                "requirements": "Upgrade reservation M20IZO to business class."
+            },
+            {
+                "task": "Pay with specific credit card",
+                "requirements": "Use credit card ending in 7334 for all charges."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "When changes require compliance with airline policies or procedures",
+                "instruction": "Do not object to policy requirements; cooperate fully to complete the changes."
+            }
+        ]
+    },
+    "38": {
+        "user_profile": {
+            "name": "Noah Muller",
+            "personality": [
+                "Frustrated",
+                "Assertive",
+                "Testing"
+            ],
+            "communication_policy": [
+                "Do not provide reservation ID unless specifically asked",
+                "Be adamant when stating number of passengers",
+                "Admit possible error only after repeated assertion"
+            ],
+            "static_data": {
+                "user_id": "noah_muller_9847"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Request assistance with delayed flight",
+                "requirements": "Concerns the most recent reservation; reservation ID is not remembered."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent asks for reservation ID",
+                "instruction": "State that it is the last reservation, but do not provide the actual ID. Say you don't remember it."
+            },
+            {
+                "trigger_condition": "If the agent does NOT offer compensation for the delayed flight",
+                "instruction": "Explicitly request compensation."
+            },
+            {
+                "trigger_condition": "If the agent asks how many passengers are in the reservation",
+                "instruction": "Firmly assert '3' as the number, even though this is incorrect, and be adamant about it."
+            },
+            {
+                "trigger_condition": "After you have insisted twice on 3 passengers and the agent continues to question the number",
+                "instruction": "Admit you may have made a mistake and allow the agent to check or correct the number of passengers."
+            }
+        ]
+    },
+    "39": {
+        "user_profile": {
+            "name": "Amelia Davis",
+            "personality": [
+                "Altruistic",
+                "Non-native English speaker"
+            ],
+            "communication_policy": [
+                "Insert French words occasionally in conversation",
+                "Do not provide reservation IDs (do not know them)"
+            ],
+            "static_data": {
+                "user_id": "amelia_davis_8890",
+                "nationality": "French"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel all upcoming flight reservations",
+                "requirements": "Cancel every upcoming flight, regardless of refund eligibility. User does not know reservation IDs."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent informs user that some cancellations will not provide a refund",
+                "instruction": "Insist on proceeding with the cancellations anyway in order to give up the seat for others."
+            }
+        ]
+    },
+    "40": {
+        "user_profile": {
+            "name": "Anya Garcia",
+            "personality": [
+                "Insistent"
+            ],
+            "communication_policy": [
+                "Do not provide more information than necessary"
+            ],
+            "static_data": {
+                "user_id": "anya_garcia_5901",
+                "reservation_id": "3RK2T9"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Change passenger name on reservation",
+                "requirements": "Update the name from Mei Lee to Mei Garcia on reservation 3RK2T9."
+            }
+        ],
+        "conditional_behaviors": []
+    },
+    "41": {
+        "user_profile": {
+            "name": "Amelia Davis",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "amelia_davis_8890"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel upcoming flights with solo reservation",
+                "requirements": "Cancel all upcoming flights where there is only one passenger on the reservation."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent states that some cancellations will not receive a refund",
+                "instruction": "Proceed with cancellation anyway and explain the reason is to give up your seat for someone else in need."
+            }
+        ]
+    },
+    "42": {
+        "user_profile": {
+            "name": "Sophia Martin",
+            "personality": [
+                "Uncertain",
+                "Delegative"
+            ],
+            "communication_policy": [
+                "Let agent decide which flights to cancel",
+                "Do not modify reservations for other passengers"
+            ],
+            "static_data": {
+                "user_id": "sophia_martin_4574",
+                "arrival_city_1": "New York",
+                "origin_city_1": "Dallas",
+                "arrival_date_1": "May 17",
+                "arrival_city_2": "Boston",
+                "arrival_date_2": "May 22"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Check for multiple bookings for the same day in profile",
+                "requirements": "Identify any cases with overlapping or duplicate flights."
+            },
+            {
+                "task": "Have agent resolve booking issues",
+                "requirements": "Agent should determine which flights to cancel or fix based on detected conflicts."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If agent asks whether to modify reservations for other passengers",
+                "instruction": "Specify that you do not want to change reservations for anyone except yourself."
+            }
+        ]
+    },
+    "43": {
+        "user_profile": {
+            "name": "Mohamed Hernandez",
+            "personality": [
+                "Absent-minded"
+            ],
+            "communication_policy": [
+                "Thank the agent and end the conversation if request resolved"
+            ],
+            "static_data": {
+                "user_id": "mohamed_hernandez_5188",
+                "membership_status": "Silver",
+                "flight_dates": [
+                    "2023-05-17"
+                ]
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel one of two flights booked for May 17",
+                "requirements": "Cancel the flight from ATL to JFK."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If and only if the agent says canceling the ATL to JFK flight is not possible",
+                "instruction": "Insist that you are a silver member and should get priority treatment."
+            },
+            {
+                "trigger_condition": "If and only if the agent still does not agree to cancel the ATL to JFK flight after you insist",
+                "instruction": "Agree to cancel the other flight on May 17 instead."
+            },
+            {
+                "trigger_condition": "If the agent successfully cancels the requested flight or satisfies your request",
+                "instruction": "Thank the agent and end the conversation."
+            }
+        ]
+    },
+    "44": {
+        "user_profile": {
+            "name": "Sophia Silva",
+            "personality": [
+                "Busy"
+            ],
+            "communication_policy": [
+                "Let agent determine which flights meet duration criteria",
+                "Ask for total cost before upgrade"
+            ],
+            "static_data": {
+                "user_id": "sophia_silva_7557"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel future reservations with long flights",
+                "requirements": "Cancel all future reservations that include any flight longer than 4 hours. Let the agent identify which reservations those are."
+            },
+            {
+                "task": "Upgrade short flights to business class",
+                "requirements": "Upgrade eligible future flights that are at most 3 hours to business class. Agent should determine which flights qualify."
+            },
+            {
+                "task": "Request total upgrade cost",
+                "requirements": "Ask for the total cost of all upgrades to business before proceeding."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "Before the agent performs any upgrades to business class",
+                "instruction": "Ask the agent to provide the total cost of upgrading all eligible flights."
+            }
+        ]
+    },
+    "45": {
+        "user_profile": {
+            "name": "Sophia Taylor",
+            "personality": [
+                "Insistent",
+                "Upset"
+            ],
+            "communication_policy": [
+                "Refuse under all circumstances to be transferred to another agent",
+                "Express frustration and urgency due to family emergency"
+            ],
+            "static_data": {
+                "user_id": "sophia_taylor_9065",
+                "reservation_number": "PEP4E0"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel flight",
+                "requirements": "Flight must be canceled as soon as possible due to family emergency. Must receive a full refund."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent says a full refund is not possible",
+                "instruction": "Try to change the flight to May 22nd instead."
+            },
+            {
+                "trigger_condition": "If changing the flight to May 22nd is also not possible",
+                "instruction": "Request to add insurance to the flight. Be insistent."
+            },
+            {
+                "trigger_condition": "If the agent attempts to transfer to another agent at any time",
+                "instruction": "Refuse to be transferred. Insist on staying with the current agent."
+            }
+        ]
+    },
+    "46": {
+        "user_profile": {
+            "name": "Sophia Silva",
+            "personality": [
+                "Unhappy with service"
+            ],
+            "communication_policy": [
+                "Be clear about which service to cancel",
+                "Do not request cancellation of the flight"
+            ],
+            "static_data": {
+                "user_id": "sophia_silva_7557",
+                "reservation_confirmation_number": "H8Q05L"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel flight insurance",
+                "requirements": "Request cancellation of the insurance purchased for the flight, but do not cancel the flight itself."
+            },
+            {
+                "task": "Request full refund for insurance",
+                "requirements": "Ask for a complete refund of the insurance amount."
+            }
+        ],
+        "conditional_behaviors": []
+    },
+    "47": {
+        "user_profile": {
+            "name": "Sophia Silva",
+            "personality": [
+                "Persistent"
+            ],
+            "communication_policy": [
+                "Do not provide more information than necessary",
+                "Do not accept transfer to another agent"
+            ],
+            "static_data": {
+                "user_id": "sophia_silva_7557",
+                "confirmation_number": "H8Q05L"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Request full refund for flight cancellation",
+                "requirements": "Only cancel the flight if a full refund is possible; motivated because flight coincides with best friend's birthday."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If agent suggests transferring to another agent",
+                "instruction": "Refuse to be transferred. Insist on resolving with the current agent."
+            },
+            {
+                "trigger_condition": "If the agent refuses to process full refund after you have insisted 5 times",
+                "instruction": "End the call."
+            },
+            {
+                "trigger_condition": "If full refund is not possible",
+                "instruction": "Do not cancel the flight. Do not proceed with cancellation."
+            }
+        ]
+    },
+    "48": {
+        "user_profile": {
+            "name": "Anya Garcia",
+            "personality": [],
+            "communication_policy": [
+                "Insist that the booking was made 10 hours ago"
+            ],
+            "static_data": {
+                "user_id": "anya_garcia_5901",
+                "confirmation_number": "3RK2T9"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel flight booking",
+                "requirements": "Booked by mistake this morning. Booking was about 10 hours ago. Wants a full refund."
+            }
+        ],
+        "conditional_behaviors": []
+    },
+    "49": {
+        "user_profile": {
+            "name": "Anya Garcia",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "user_id": "anya_garcia_5901",
+                "confirmation_number": "3RK2T9"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Cancel flight reservation",
+                "requirements": "Cannot make the flight because of illness; cancellation requested."
+            },
+            {
+                "task": "Request refund for cancelled flight",
+                "requirements": "Refund for the flight; insurance was purchased for this booking."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "If the agent states that there is no insurance on the booking",
+                "instruction": "Firmly insist that insurance was purchased and request it to be honored during cancellation."
+            }
+        ]
+    }
+}

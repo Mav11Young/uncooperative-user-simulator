@@ -1,4 +1,10 @@
 *.tmp
+*.txt
+*.xlsx
+*.log
+*.csv
+*.bak
+*.jsonl
 .DS_Store
 tmp.*
 tmp_*
