@@ -14,6 +14,7 @@ from tau2.config import (
     VLLM_MODEL_NAMES,
     VLLM_TIMEOUT,
 )
+import os
 
 
 class VLLMClient:
@@ -32,9 +33,13 @@ class VLLMClient:
         """
         self.model_name = model_name
         if role == "user":
-            self.api_base = VLLM_API_BASE_USER
+            env_api_base = os.getenv("VLLM_API_BASE_USER")
+            self.api_base = env_api_base if env_api_base else VLLM_API_BASE_USER
         else:
-            self.api_base = VLLM_API_BASE_AGENT
+            env_api_base = os.getenv("VLLM_API_BASE_AGENT")
+            self.api_base = env_api_base if env_api_base else VLLM_API_BASE_AGENT
+        logger.info(f"Using vLLM API base URL: {self.api_base}")
+        
         self.model_path = LOCAL_MODEL_PATHS.get(model_name)
         if self.model_path is None:
             raise ValueError(
@@ -102,7 +107,7 @@ class VLLMClient:
 
         url = f"{self.api_base}/chat/completions"
         last_error: Optional[Exception] = None
-        max_retries = 3
+        max_retries = 5
 
         for attempt in range(1, max_retries + 1):
             try:

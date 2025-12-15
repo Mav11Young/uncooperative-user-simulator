@@ -49,7 +49,7 @@ from tau2.domains.telecom.environment import (
 from tau2.environment.environment import Environment
 from tau2.user.base import BaseUser
 from tau2.user.user_simulator import DummyUser, UserSimulator, UserSimulatorStateTracker
-
+from src.tau2.user.prompt_stack_user_simulator import PromptStackUserSimulator
 
 class RegistryInfo(BaseModel):
     """Options for the registry"""
@@ -214,6 +214,7 @@ try:
     registry.register_user(UserSimulator, "user_simulator")
     registry.register_user(UserSimulatorStateTracker, "user_simulator_state_tracker")
     registry.register_user(DummyUser, "dummy_user")
+    registry.register_user(PromptStackUserSimulator, "prompt_stack_user_simulator")
     registry.register_agent(LLMAgent, "llm_agent")
     registry.register_agent(LLMGTAgent, "llm_agent_gt")
     registry.register_agent(LLMSoloAgent, "llm_agent_solo")

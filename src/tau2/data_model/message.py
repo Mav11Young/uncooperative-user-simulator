@@ -172,6 +172,12 @@ class UserMessage(ParticipantMessageBase):
     """
 
     role: UserRole = Field(description="The role of the message sender.")
+    stack_operations: Optional[dict] = Field(
+        description="The stack operations performed by the user.", default=None
+    )
+    response_generation: Optional[dict] = Field(
+        description="The response generation details.", default=None
+    )
 
 
 class ToolMessage(BaseModel):

@@ -25,14 +25,14 @@ USER_TAU_NAME="qwen-2.5-32b"   # 你在 tau2 里面给 user_simulator 起的名�
 
 # 作为 agent 轮流跑的模型
 AGENT_MODEL_PATHS=(
-  #"/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-72B-Instruct"
+  "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-72B-Instruct"
   "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-32B-Instruct"
   "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-14B-Instruct"
   "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-7B-Instruct"
 )
 
 AGENT_TAU_NAMES=(
-  #"qwen-2.5-72b"
+  "qwen-2.5-72b"
   "qwen-2.5-32b"
   "qwen-2.5-14b"
   "qwen-2.5-7b"
@@ -40,7 +40,7 @@ AGENT_TAU_NAMES=(
 
 # 为简单起见，所有 agent 都用 TP=2, 跑在 GPU 0,1 上
 AGENT_TP_SIZES=(
-  #2  # 72B
+  2  # 72B
   2  # 32B
   2  # 14B
   2  # 7B

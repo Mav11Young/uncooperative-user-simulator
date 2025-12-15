@@ -86,5 +86,5 @@ RMB_TO_USD_EXCHANGE_RATE = 0.14
 
 # VLLM server configuration
 VLLM_API_BASE_AGENT = "http://localhost:8000/v1"  # Default vLLM OpenAI-compatible API endpoint
-VLLM_API_BASE_USER = "http://localhost:8000/v1"  # Default vLLM OpenAI-compatible API endpoint
+VLLM_API_BASE_USER = "http://localhost:8007/v1"  # Default vLLM OpenAI-compatible API endpoint
 VLLM_TIMEOUT = 60  # Timeout in seconds for vLLM requests

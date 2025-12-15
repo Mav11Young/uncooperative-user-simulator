@@ -4,7 +4,7 @@ import json
 import textwrap
 import uuid
 from enum import Enum
-from typing import Optional
+from typing import Optional, Dict, Any, Union
 
 from pydantic import BaseModel, Field
 from typing_extensions import Annotated
@@ -65,6 +65,13 @@ class UserScenario(BaseModel):
         UserInstructions,
         Field(
             description="Instructions for the User. This information defines the specific situation the user is in and the tasks they are trying to complete."
+        ),
+    ]
+    user_goal_state: Annotated[
+        Union[str, Dict, None],
+        Field(
+            description="Extracted user goal state json by GPT4.1.",
+            default=None,
         ),
     ]
 

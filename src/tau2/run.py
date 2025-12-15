@@ -24,6 +24,7 @@ from tau2.metrics.agent_metrics import compute_metrics
 from tau2.orchestrator.orchestrator import Orchestrator
 from tau2.registry import RegistryInfo, registry
 from tau2.user.user_simulator import DummyUser, UserSimulatorStateTracker, get_global_user_sim_guidelines
+from src.tau2.user.prompt_stack_user_simulator import PromptStackUserSimulator
 from tau2.utils.display import ConsoleDisplay, Text
 from tau2.utils.pydantic_utils import get_pydantic_hash
 from tau2.utils.utils import DATA_DIR, get_commit_hash, get_now, show_dict_diff
@@ -524,6 +525,14 @@ def run_task(
             state_llm=llm_user,
             state_llm_args=llm_args_user,
         ) 
+    elif issubclass(UserConstructor, PromptStackUserSimulator):
+        user = UserConstructor(
+            tools=user_tools,
+            instructions=str(task.user_scenario),
+            user_goal_state=task.user_scenario.user_goal_state,
+            user_llm=llm_user,
+            user_llm_args=llm_args_user
+        )
     else:       
         user = UserConstructor(
             tools=user_tools,

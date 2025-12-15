@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 from typing import Optional
+from loguru import logger
+import os
 
 from tau2.data_model.tasks import Task
 from tau2.domains.retail.data_model import RetailDB
@@ -10,6 +12,7 @@ from tau2.domains.retail.utils import (
     RETAIL_DB_PATH,
     RETAIL_POLICY_PATH,
     RETAIL_TASK_SET_PATH,
+    RETAIL_USER_GOALS_PATH
 )
 from tau2.environment.environment import Environment
 from tau2.utils import load_file
@@ -35,7 +38,21 @@ def get_environment(
 
 def get_tasks(task_split_name: Optional[str] = "base") -> list[Task]:
     tasks = load_file(RETAIL_TASK_SET_PATH)
+    logger.info(f"Total tasks loaded from {RETAIL_TASK_SET_PATH}: {len(tasks)}")
     tasks = [Task.model_validate(task) for task in tasks]
+    
+    if os.path.exists(RETAIL_USER_GOALS_PATH):
+        tasks_user_goals = load_file(RETAIL_USER_GOALS_PATH)
+        logger.info(f"Total user goals loaded from {RETAIL_USER_GOALS_PATH}: {len(tasks_user_goals)}")
+        for task in tasks:
+            if task.id in tasks_user_goals:
+                task.user_scenario.user_goal_state = tasks_user_goals[task.id]
+            else:
+                raise Exception(f"User goal for task id {task.id} not found in {RETAIL_USER_GOALS_PATH}")
+    else:
+        logger.warning(f"User goals file {RETAIL_USER_GOALS_PATH} does not exist. Skipping user goal assignment.")
+
+    logger.info(f"Total tasks after validation: {len(tasks)}")
     if task_split_name is None:
         return tasks
     task_splits = get_tasks_split()
