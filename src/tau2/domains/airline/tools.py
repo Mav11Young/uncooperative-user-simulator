@@ -528,21 +528,21 @@ class AirlineTools(ToolKitBase):  # Tools
     #     """
     #     return ""
 
-    @is_tool(ToolType.GENERIC)
-    def transfer_to_human_agents(self, summary: str) -> str:
-        """
-        Transfer the user to a human agent, with a summary of the user's issue.
-        Only transfer if
-         -  the user explicitly asks for a human agent
-         -  given the policy and the available tools, you cannot solve the user's issue.
+    # @is_tool(ToolType.GENERIC)
+    # def transfer_to_human_agents(self, summary: str) -> str:
+    #     """
+    #     Transfer the user to a human agent, with a summary of the user's issue.
+    #     Only transfer if
+    #      -  the user explicitly asks for a human agent
+    #      -  given the policy and the available tools, you cannot solve the user's issue.
 
-        Args:
-            summary: A summary of the user's issue.
+    #     Args:
+    #         summary: A summary of the user's issue.
 
-        Returns:
-            A message indicating the user has been transferred to a human agent.
-        """
-        return "Transfer successful"
+    #     Returns:
+    #         A message indicating the user has been transferred to a human agent.
+    #     """
+    #     return "Transfer successful"
 
     @is_tool(ToolType.WRITE)
     def update_reservation_baggages(
