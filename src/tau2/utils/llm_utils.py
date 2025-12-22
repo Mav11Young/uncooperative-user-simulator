@@ -306,36 +306,33 @@ def _safe_json_loads_recursive(s: str, max_depth: int = 2):
     return obj
 
 
-def parse_tool_calls_from_content(content: str) -> Optional[list[ToolCall]]:
+import re
+import json
+import logging
+import ast
+from typing import Optional, Tuple
+
+# 假设 ToolCall, _safe_json_loads_recursive, logger 已经在你的上下文中定义
+# 此处仅展示核心修改后的 parse 函数
+
+def parse_tool_calls_from_content(content: str) -> Tuple[str, Optional[list[ToolCall]]]:
     """
-    Parse tool calls from content.
-
-    兼容两类情况：
-
-    1) XML 格式：
-       <tool_call>
-       {"name": "get_reservation_details", "arguments": {"reservation_id": "B123456"}}
-       </tool_call>
-       （支持多个）
-
-    2) 纯 JSON / JSON 字符串：
-       {"name": "find_user_id_by_name_zip", "arguments": {...}}
-       或
-       [{"name": "...", "arguments": {...}}, {...}]
-       或这些形式再包一层字符串。
+    Parse tool calls from content and return the remaining text content.
 
     Args:
         content: The content string that may contain tool calls
 
     Returns:
-        List of ToolCall objects if found, None otherwise
+        A tuple containing:
+        1. The text content (content with tool calls removed/stripped).
+        2. List of ToolCall objects if found, None otherwise.
     """
     if not content:
-        return None
+        return "", None
 
     text = content.strip()
 
-    # ------- Case 1: 先按你原来的 XML 格式来匹配 -------
+    # ------- Case 1: XML 格式 (<tool_call>...</tool_call>) -------
     pattern = r'<tool_call>\s*(.*?)\s*</tool_call>'
     matches = re.findall(pattern, text, re.DOTALL | re.IGNORECASE)
 
@@ -343,19 +340,18 @@ def parse_tool_calls_from_content(content: str) -> Optional[list[ToolCall]]:
         tool_calls: list[ToolCall] = []
         for i, match in enumerate(matches):
             inner = match.strip()
-            # 这里用递归 JSON 解析，兼容再包一层字符串的情况
+            # 递归 JSON 解析
             tool_data = _safe_json_loads_recursive(inner)
-            if not isinstance(tool_data, dict):
-                # 也有可能是 list[dict]
-                if isinstance(tool_data, list):
-                    objs = tool_data
-                else:
-                    # 解析失败就跳过
-                    continue
-            else:
+            
+            # 统一转为 list[dict] 处理
+            if isinstance(tool_data, dict):
                 objs = [tool_data]
+            elif isinstance(tool_data, list):
+                objs = tool_data
+            else:
+                continue # 解析失败跳过
 
-            for j, obj in enumerate(objs):
+            for obj in objs:
                 if not isinstance(obj, dict):
                     continue
                 if "name" not in obj:
@@ -363,11 +359,9 @@ def parse_tool_calls_from_content(content: str) -> Optional[list[ToolCall]]:
                     continue
 
                 arguments = obj.get("arguments", {})
-                # arguments 也可能是字符串，再解一层
-                import ast
-
+                
+                # 处理 arguments 可能是字符串的情况
                 if isinstance(arguments, str):
-                    # 先 JSON，再 ast 兜底
                     args_obj = _safe_json_loads_recursive(arguments)
                     if args_obj is None:
                         try:
@@ -378,52 +372,64 @@ def parse_tool_calls_from_content(content: str) -> Optional[list[ToolCall]]:
                         arguments = args_obj
 
                 tool_call = ToolCall(
-                    # 保留你原来的 ID 风格，便于兼容
                     id=obj.get("id") or f"call_{i}_{abs(hash(match)) % 100000}",
                     name=obj["name"],
                     arguments=arguments,
                 )
                 tool_calls.append(tool_call)
 
-        return tool_calls if tool_calls else None
+        if tool_calls:
+            # 关键修改：将匹配到的 <tool_call>... 部分替换为空，得到纯文本内容
+            text_content = re.sub(pattern, "", text, flags=re.DOTALL | re.IGNORECASE).strip()
+            return text_content, tool_calls
 
-    # ------- Case 2: 没有 XML 标签时，尝试当成纯 JSON 来解析 -------
+    # ------- Case 2: 纯 JSON / JSON 字符串 -------
+    # 如果 XML 没匹配到，或者匹配了但没解析出有效工具，尝试作为纯 JSON 处理
     obj = _safe_json_loads_recursive(text)
-    if obj is None:
-        return None
+    
+    if obj is not None:
+        tool_calls: list[ToolCall] = []
 
-    tool_calls: list[ToolCall] = []
+        # 统一成 list 处理
+        if isinstance(obj, dict):
+            objs = [obj]
+        elif isinstance(obj, list):
+            objs = obj
+        else:
+            # 解析出来的既不是 dict 也不是 list，说明可能只是普通文本（虽然被误判为 JSON 基础类型），原样返回
+            return text, None
 
-    # 统一成 list 处理
-    if isinstance(obj, dict):
-        objs = [obj]
-    elif isinstance(obj, list):
-        objs = obj
-    else:
-        return None
+        valid_json_tools = False
+        for i, o in enumerate(objs):
+            if not isinstance(o, dict):
+                continue
+            
+            # 只有当含有 name 字段时，才认为是 ToolCall，否则可能是普通 JSON 数据
+            name = o.get("name")
+            if not name:
+                continue
+            
+            valid_json_tools = True
+            arguments = o.get("arguments", {})
+            if isinstance(arguments, str):
+                args_obj = _safe_json_loads_recursive(arguments)
+                if args_obj is not None:
+                    arguments = args_obj
 
-    for i, o in enumerate(objs):
-        if not isinstance(o, dict):
-            continue
-        name = o.get("name")
-        if not name:
-            logger.warning(f"Tool call JSON missing 'name' field: {str(o)[:100]}")
-            continue
+            tool_call = ToolCall(
+                id=o.get("id") or f"call_json_{i}_{abs(hash(json.dumps(o, sort_keys=True))) % 100000}",
+                name=name,
+                arguments=arguments,
+            )
+            tool_calls.append(tool_call)
 
-        arguments = o.get("arguments", {})
-        if isinstance(arguments, str):
-            args_obj = _safe_json_loads_recursive(arguments)
-            if args_obj is not None:
-                arguments = args_obj
+        if valid_json_tools and tool_calls:
+            # 如果全是 JSON 结构且成功解析为工具，说明没有“文本思考”，文本返回空字符串
+            return "", tool_calls
 
-        tool_call = ToolCall(
-            id=o.get("id") or f"call_json_{i}_{abs(hash(json.dumps(o, sort_keys=True))) % 100000}",
-            name=name,
-            arguments=arguments,
-        )
-        tool_calls.append(tool_call)
-
-    return tool_calls if tool_calls else None
+    # ------- Case 3: 既没有 XML 也没有解析出 JSON 工具 -------
+    # 将原始内容作为文本返回，工具列表为 None
+    return text, None
 
 
 def _generate_with_vllm(
@@ -516,30 +522,74 @@ def _generate_with_vllm(
     tool_calls = None
     original_content = content  # Keep original for raw_data
     
-    # Check if content is in ReAct format (Thought: ... Action: ...)
-    thought = None
-    action = None
-    if content:
-        thought_pattern = r'Thought\s*:\s*(.*?)(?=Action\s*:|$)'
-        action_pattern = r'Action\s*:\s*(.*?)$'
-        thought_match = re.search(thought_pattern, content, re.DOTALL | re.IGNORECASE)
-        action_match = re.search(action_pattern, content, re.DOTALL | re.IGNORECASE)
-        
-        if thought_match or action_match:
-            # ReAct format detected
-            thought = thought_match.group(1).strip() if thought_match else None
-            action = action_match.group(1).strip() if action_match else None
-            logger.debug(f"Detected ReAct format in response. Thought: {thought is not None}, Action: {action is not None}")
-            
-            # Use Action as the content to process
-            if action:
-                content = action
-            else:
-                logger.warning("ReAct format detected but no Action found. Using original content.")
-                content = original_content
+# ----------------------------------------------------------------------
+    # 1. Initialize variables
+    # ----------------------------------------------------------------------
+    reasoning_content = None  # 用于存储 <think> 内部的内容
     
-    # First, try to get tool calls from standard format
-    if message_data.get("tool_calls"):
+    # ----------------------------------------------------------------------
+    # 2. Parse <think> and <tool_call> from content
+    # ----------------------------------------------------------------------
+    if content:
+        # Pattern to match <think>...</think> content (dotall to match newlines)
+        think_pattern = r'<think>(.*?)</think>'
+        # Pattern to match <tool_call>...</tool_call> content
+        tool_call_pattern = r'<tool_call>(.*?)</tool_call>'
+        # [新增] Pattern to match <message>...</message> content
+        message_pattern = r'<message>(.*?)</message>'
+        
+        # --- Extract Reasoning/Thought ---
+        think_match = re.search(think_pattern, content, re.DOTALL)
+        if think_match:
+            reasoning_content = think_match.group(1).strip()
+            # Remove the <think> block from the main content
+            content = re.sub(think_pattern, '', content, flags=re.DOTALL).strip()
+
+        # --- [新增] Extract Message Content ---
+        # 如果存在 <message> 标签，则提取其中的内容作为最终的 content
+        message_match = re.search(message_pattern, content, re.DOTALL)
+        if message_match:
+            content = message_match.group(1).strip()
+        
+        # --- Extract Tool Calls ---
+        # Find all tool_call blocks (in case there are multiple)
+        tool_call_matches = re.finditer(tool_call_pattern, content, re.DOTALL)
+        parsed_tool_calls_from_tags = []
+        
+        for match in tool_call_matches:
+            json_str = match.group(1).strip()
+            try:
+                # Parse the JSON string: {"name": "func", "arguments": {...}}
+                tool_payload = json.loads(json_str)
+                
+                # Construct ToolCall object
+                # Note: Adjust fields based on your actual ToolCall class definition
+                parsed_tool_calls_from_tags.append(
+                    ToolCall(
+                        id="",  # ID usually not provided in this format, leave empty or generate UUID
+                        name=tool_payload.get("name"),
+                        arguments=tool_payload.get("arguments", {})
+                    )
+                )
+            except json.JSONDecodeError as e:
+                logger.error(f"Failed to decode JSON from tool_call tag: {e}")
+            except Exception as e:
+                logger.error(f"Error creating ToolCall object: {e}")
+
+        if parsed_tool_calls_from_tags:
+            # If tool calls were found in tags, remove them from visible content
+            content = re.sub(tool_call_pattern, '', content, flags=re.DOTALL).strip()
+            
+            # If standard tool_calls list is empty, initialize it
+            if tool_calls is None:
+                tool_calls = []
+            tool_calls.extend(parsed_tool_calls_from_tags)
+
+    # ----------------------------------------------------------------------
+    # 3. Handle Standard Tool Calls (Native API)
+    # ----------------------------------------------------------------------
+    # Keep this logic to support native tool calling if the model returns it in message_data
+    if message_data.get("tool_calls") and not tool_calls:
         tool_calls = [
             ToolCall(
                 id=tc.get("id", ""),
@@ -548,28 +598,32 @@ def _generate_with_vllm(
             )
             for tc in message_data["tool_calls"]
         ]
-    
-    # If no standard tool calls, try to parse from content (XML format or Action from ReAct)
-    # This handles cases where vLLM doesn't support native tool calling
-    if not tool_calls and content:
-        parsed_tool_calls = parse_tool_calls_from_content(content)
-        if parsed_tool_calls:
-            tool_calls = parsed_tool_calls
-            # If we found tool calls in content, remove them from content
-            # and set content to None (tool calls should not have text content)
-            content = None
-            logger.debug(f"Parsed {len(tool_calls)} tool calls from content")
-    
-    # Prepare raw_data with ReAct information if applicable
+
+    # ----------------------------------------------------------------------
+    # 4. Finalize Content
+    # ----------------------------------------------------------------------
+    # If content is empty after stripping tags (meaning the message was purely thought+tool),
+    # set it to None so the system knows it's a function call message, not a text message.
+    if not content and tool_calls:
+        content = None
+
+    # ----------------------------------------------------------------------
+    # 5. Prepare raw_data
+    # ----------------------------------------------------------------------
     raw_data = dict(choice_data)
-    if thought is not None or action is not None:
-        raw_data["react_thought"] = thought
-        raw_data["react_action"] = action
-        raw_data["original_content"] = original_content
+    # Store the extracted reasoning content into raw_data for logging/debugging
+    # if reasoning_content:
+    #     raw_data["reasoning_content"] = reasoning_content 
+
     
+    # raw_data["original_content"] = original_content
+
+    # ----------------------------------------------------------------------
+    # 6. Construct Message
+    # ----------------------------------------------------------------------
     message = AssistantMessage(
         role="assistant",
-        content=content,
+        content=content,  # This is now cleaned (no tags)
         tool_calls=tool_calls,
         cost=cost,
         usage=usage,
