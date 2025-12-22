@@ -21,6 +21,7 @@ data/exp/
 data/datasets/
 data/models/
 data/analyses/
+data/tau2/results/
 src/experiments/model_serving/vllm_serving/.*
 data_synthesis/data/
 .ruff_cache
