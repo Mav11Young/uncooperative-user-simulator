@@ -24,22 +24,7 @@ from tau2.environment.tool import Tool, as_tool
 from tau2.utils.llm_utils import generate
 
 import json
-import logging
 from typing import Tuple, Any
-
-# 建议在文件顶部配置一个专用 logger
-logger = logging.getLogger("multi_llm_agent")
-
-if not logger.handlers:
-    logger.setLevel(logging.DEBUG)
-    # 日志文件名你可以按需改，比如带上 task_id 或时间戳
-    fh = logging.FileHandler("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/log/multi_llm_agent_debug.log", encoding="utf-8")
-    fh.setLevel(logging.DEBUG)
-    formatter = logging.Formatter(
-        "%(asctime)s [%(levelname)s] %(name)s - %(message)s"
-    )
-    fh.setFormatter(formatter)
-    logger.addHandler(fh)
 
 
 def _safe_json(obj: Any) -> str:
@@ -53,10 +38,17 @@ def _safe_json(obj: Any) -> str:
 
 AGENT_INSTRUCTION = """
 You are a customer service agent that helps the user according to the <policy> provided below.
-In each turn you can either:
+In each turn, you must choose **EXACTLY ONE** of the following actions. Do not combine them:
 - Send a message to the user.
 - Make a tool call.
-You cannot do both at the same time.
+When generating a <tool_call>, you are FORBIDDEN from adding any conversational text (e.g., "Sure", "Okay", "I will check that"). Output ONLY the tool call.
+
+## Examples of FORBIDDEN Output (Do NOT do this):
+"Sure, let me check that for you. <tool_call>...</tool_call>" (Wrong: Contains text and tool call)
+
+## Example of CORRECT Output:
+"<tool_call>...</tool_call>" (Correct: Only tool call)
+"I have checked your account, and everything looks good." (Correct: Only text message)
 
 Try to be helpful and always follow the policy. Always make sure you generate valid JSON only.
 """.strip()

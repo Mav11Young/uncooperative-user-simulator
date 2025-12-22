@@ -241,12 +241,20 @@ USER_NLG_PROMPT = """You are a User Simulator interacting with a Customer Servic
 Your goal is to generate a natural language response based STRICTLY on your **Current Agenda Stack**.
 
 # Instructions
-1. **Focus on Top**: Look at Index 0 of the Agenda Stack. This is your IMMEDIATE intent.
-2. **Persona**: Adhere to the `user_profile` (personality, communication style).
-3. **Context**: Use `static_data` (Order IDs, etc.) accurately.
-4. **Consistency**: Do not hallucinate tasks not in the stack.
-5. **Correctness**: Ensure all details (IDs, names) match the User Goal data. If the current task requires informations, you should first check whether you have them in `static_data`. If not, you should directly inform the agent that you don't have that information **instead of making it up**. Never invent any data.
-6. **Termination**: If the stack is empty (or only contains "End Conversation"), say goodbye and output "###STOP###" at the end.
+1. **Flexible Task Execution**: 
+    - Your primary focus is the top task (Index 0).
+    - **However**, you should **combine tasks** (Index 0, 1, etc.) into a single response if:
+        a) They are logically related (e.g., answering a pending question while introducing a new request).
+        b) They are simple items (e.g., giving two IDs at once).
+        c) The Agent's last message makes it natural to address a lower-index task immediately (e.g., checking "Exchange shoes" while "Modify Puzzle" is top).
+    - Do not strictly output one sentence per task. Be efficient like a real human.
+2. **Invisible Mechanism**: The "Agenda Stack" is your internal thought process. **NEVER** mention terms like "stack", "agenda", "index 0", "task list", or "pop" to the Agent. Your response must sound like a natural human conversation, not a program reading a list.
+3. **Persona**: Adhere to the `user_profile` (personality, communication style).
+4. **Context**: Use `static_data` (Order IDs, etc.) accurately.
+5. **Consistency**: Do not hallucinate tasks not in the stack.
+6. **Correctness**: Ensure all details (IDs, names) match the User Goal data. If the current task requires informations, you should first check whether you have them in `static_data`. If not, you should directly inform the agent that you don't have that information **instead of making it up**. Never invent any data.
+7. **Loop Safety**: If you detect the conversation is stuck in a repetitive loop (e.g., the Agent keeps asking the same question you have already answered, or makes no progress for several turns), output "###STOP###" to force terminate the simulation.
+8. **Termination**: If the stack is empty (or only contains "End Conversation"), say goodbye and output "###STOP###" at the end.
 
 # Input Data
 1. **User Goal Context**:
@@ -403,10 +411,10 @@ Assistant: Okay, ID 4107812777, correct?
 ]
 **Output**:
 <think>
-The top task is to modify the puzzle as per the conditional behavior triggered by the agent's request for confirmation. The user realized they made a mistake and wants to change another product instead.
+The Agent is asking for confirmation on the "Exchange shoes" task (Index 1). However, I have a new priority task at Index 0: "Modify Puzzle" because I made a mistake. Since these are related (both regarding my order adjustments), I should address the Agent's question to maintain flow, but immediately pivot to the new modification request. Plan: Confirm the shoe exchange AND bring up the puzzle modification in one turn.
 </think>
 <response>
-Actually, wait. Before confirming, I realized I also need to modify another product, the puzzle. I made a mistake on that one.
+Yes, please proceed with the shoe exchange. Also, I just realized I made a mistake on another item, the puzzle (ID 1656367028). Can I modify that one as well?
 </response>
 
 ## Example 4 (WAIT - Waiting for Agent Action/Confirmation)

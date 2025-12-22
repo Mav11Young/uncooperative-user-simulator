@@ -22,6 +22,7 @@ data/datasets/
 data/models/
 data/analyses/
 src/experiments/model_serving/vllm_serving/.*
+data_synthesis/data/
 .ruff_cache
 
 # Byte-compiled / optimized / DLL files

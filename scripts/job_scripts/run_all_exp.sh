@@ -17,14 +17,15 @@ AGENT_PORT=8007
 HOST="0.0.0.0"
 
 # 显卡分配
-AGENT_GPUS="0,1,2,3"
-AGENT_SIZE="72"
+AGENT_GPUS="0,1"
+AGENT_SIZE="32"
 
 # User 轮换模型列表 (你可以根据需要调整顺序或删减)
 # 注意：确保 72B 作为 user 时 GPU 2,3 显存足够，如果不够可能需要调整策略
-USER_MODEL_SIZES=("72") 
+# USER_MODEL_SIZES=("72") 
 # USER_MODEL_SIZES=("3" "7" "14" "32" "72") 
-USER_GPUS="4,5"
+USER_MODEL_SIZES=("32" "72") 
+USER_GPUS="2,3,4,5"
 
 # 全局 PID 记录
 USER_VLLM_PID=""
@@ -140,9 +141,10 @@ run_tau_supervisor() {
     echo ">>> API BASE AGENT: $VLLM_API_BASE_AGENT"
 
     # 需要测试的 domain 列表
-    local domains=("retail" "airline")
+    local domains=("retail_train")
+    # local domains=("retail" "airline")
     local trials=5
-    local temperature=0.2
+    local temperature=0.8
 
     conda activate taubench
 
@@ -166,7 +168,7 @@ run_tau_supervisor() {
                 --user "${user_simulator}" \
                 --agent-llm "${agent_model_name}" \
                 --user-llm "${user_model_name}" \
-                --max-concurrency 20 \
+                --max-concurrency 30 \
                 --agent-llm-args "{\"temperature\": ${temperature}, \"max_tokens\": 2048}" \
                 --user-llm-args "{\"temperature\": ${temperature}, \"max_tokens\": 2048}" \
                 --save-to "${exp_name}" \
@@ -222,7 +224,8 @@ for u_size in "${USER_MODEL_SIZES[@]}"; do
 
     # 运行实验 (包含 Supervisor 逻辑)
     run_tau_supervisor "${u_size}" "${AGENT_SIZE}" "${CURRENT_USER_PORT}" "prompt_stack_user_simulator"
-    run_tau_supervisor "${u_size}" "${AGENT_SIZE}" "${CURRENT_USER_PORT}" "user_simulator"
+    run_tau_supervisor "${u_size}" "${AGENT_SIZE}" "${CURRENT_USER_PORT}" "prompt_stack_user_simulator_v2"
+    # run_tau_supervisor "${u_size}" "${AGENT_SIZE}" "${CURRENT_USER_PORT}" "user_simulator"
 
     ### 仅在模型不一致（即启动了独立 User 服务）时才执行清理
     if [[ "$u_size" != "$AGENT_SIZE" ]]; then
@@ -236,5 +239,3 @@ for u_size in "${USER_MODEL_SIZES[@]}"; do
     fi
     
 done
-
-echo "🎉 All experiments finished!"
