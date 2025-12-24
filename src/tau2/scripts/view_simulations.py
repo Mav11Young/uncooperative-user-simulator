@@ -7,12 +7,10 @@ from typing import Optional
 
 from rich.prompt import IntPrompt, Prompt
 from rich.text import Text
-import re
-from rich.console import Console
-from rich.panel import Panel
+
 from tau2.data_model.simulation import Results
-from tau2.metrics.agent_metrics import compute_metrics, is_successful,is_abstained
-from tau2.utils.display import ConsoleDisplay, MarkdownDisplay
+from tau2.metrics.agent_metrics import compute_metrics, is_successful
+from tau2.utils.display import ConsoleDisplay
 from tau2.utils.utils import DATA_DIR
 
 
@@ -27,49 +25,6 @@ def get_available_simulations(sim_dir: Optional[Path] = None):
     return sorted([f for f in sim_dir.glob("*.json")])
 
 
-# def display_simulation_list(
-#     results: Results, only_show_failed: bool = False, only_show_all_failed: bool = False
-# ):
-#     """Display a numbered list of simulations with basic info."""
-#     ConsoleDisplay.console.print("\n[bold blue]Available Simulations:[/]")
-
-#     # calculate number of successful and total trials for each task
-#     num_success = defaultdict(int)
-#     for sim in results.simulations:
-#         if is_successful(sim.reward_info.reward):
-#             num_success[sim.task_id] += 1
-
-#     for i, sim in enumerate(results.simulations, 1):
-#         reward = sim.reward_info.reward if sim.reward_info else None
-
-#         # filter out simulations based on the flags
-#         if only_show_failed:
-#             if is_successful(reward):
-#                 continue
-#         if only_show_all_failed:
-#             if num_success[sim.task_id] > 0:
-#                 continue
-
-#         reward_str = "✅" if is_successful(reward) else "❌"
-#         db_match = "N/A"
-#         if sim.reward_info and sim.reward_info.db_check:
-#             db_match = "YES" if sim.reward_info.db_check.db_match else "NO"
-
-#         # Create text with task ID
-#         task_text = Text()
-#         task_text.append(f"{i}.", style="cyan")
-#         task_text.append(" Task: ")
-#         task_text.append(sim.task_id)  # This will display square brackets correctly
-#         task_text.append(
-#             f" | Trial: {sim.trial} | Reward: {reward_str} | Duration: {sim.duration:.2f}s | DB Match: {db_match} | "
-#         )
-
-#         ConsoleDisplay.console.print(task_text)
-
-#     if only_show_all_failed:
-#         num_all_failed = len([1 for v in num_success.values() if v == 0])
-#         ConsoleDisplay.console.print(f"Total number of failed trials: {num_all_failed}")
-
 def display_simulation_list(
     results: Results, only_show_failed: bool = False, only_show_all_failed: bool = False
 ):
@@ -78,12 +33,9 @@ def display_simulation_list(
 
     # calculate number of successful and total trials for each task
     num_success = defaultdict(int)
-    num_abstained = defaultdict(int)
     for sim in results.simulations:
         if is_successful(sim.reward_info.reward):
             num_success[sim.task_id] += 1
-        elif is_abstained(sim.termination_reason):
-            num_abstained[sim.task_id] += 1
 
     for i, sim in enumerate(results.simulations, 1):
         reward = sim.reward_info.reward if sim.reward_info else None
@@ -95,12 +47,8 @@ def display_simulation_list(
         if only_show_all_failed:
             if num_success[sim.task_id] > 0:
                 continue
-        if is_successful(reward):
-            reward_str = "✅"
-        elif is_abstained(sim.termination_reason):
-            reward_str = "⛔️"
-        else:
-            reward_str = "❌"
+
+        reward_str = "✅" if is_successful(reward) else "❌"
         db_match = "N/A"
         if sim.reward_info and sim.reward_info.db_check:
             db_match = "YES" if sim.reward_info.db_check.db_match else "NO"
@@ -111,7 +59,7 @@ def display_simulation_list(
         task_text.append(" Task: ")
         task_text.append(sim.task_id)  # This will display square brackets correctly
         task_text.append(
-            f" | Trial: {sim.trial} | Reward: {reward_str} | Duration: {sim.duration:.2f}s | Turns: {len(sim.messages)} rounds |Cost: ${sim.agent_cost:.4f} | DB Match: {db_match} | "
+            f" | Trial: {sim.trial} | Reward: {reward_str} | Duration: {sim.duration:.2f}s | DB Match: {db_match} | "
         )
 
         ConsoleDisplay.console.print(task_text)
@@ -119,137 +67,6 @@ def display_simulation_list(
     if only_show_all_failed:
         num_all_failed = len([1 for v in num_success.values() if v == 0])
         ConsoleDisplay.console.print(f"Total number of failed trials: {num_all_failed}")
-
-
-
-
-import re
-
-def _parse_sim_filename(path):
-    """
-    解析 tau-bench 的 simulation 文件名成结构化字段。
-
-    兼容形式（示例）：
-    - ReAct_retail_trial_5_llm_agent_react_qwen2.5-14b_user_simulator_qwen2.5-14b_temperature1.json
-    - User_accuracy_airline_trial_5_llm_agent_gt_qwen-2.5-14b_user_simulator_qwen-2.5-14b_temperature1.json
-    - User_state_retail_trial_5_llm_agent_gt_qwen-2.5-32b_user_simulator_state_tracker_qwen-2.5-7b_temperature1.json
-    - baseline_retail_trial_5_llm_agent_qwen-2.5-32b_user_simulator_qwen-2.5-32b_temperature1.json
-    - baseline_telecom_trial_5_llm_agent_qwen-2.5-7b_user_simulator_qwen-2.5-7b_temperature1.json
-    """
-    fname = path.name
-
-    # 从后往前匹配 tail：trial + agent + user + model + temp
-    tail_pattern = re.compile(
-        r"^(?P<prefix>.+)_trial_(?P<trial>\d+)_"          # prefix + trial
-        r"(?P<agent_cat>llm_agent(?:_[^_]+)*)_"           # llm_agent / llm_agent_gt / llm_agent_react / ...
-        r"(?P<agent_model>qwen[^_]+)_"                    # qwen-2.5-32b 或 qwen2.5-14b
-        r"(?P<user_cat>user_.+?)_"                        # user_simulator / user_simulator_state_tracker / ...
-        r"(?P<user_model>qwen[^_]+)_"                     # qwen-2.5-7b 等
-        r"temperature(?P<temp>[\d\.]+)\.json$"            # temperature1 / temperature0.7 等
-    )
-
-    m = tail_pattern.match(fname)
-    if not m:
-        return None
-
-    d = m.groupdict()
-
-    # prefix 一般是： ReAct_retail / User_accuracy_airline / baseline_retail / User_state_retail ...
-    prefix = d["prefix"]
-    if "_" in prefix:
-        category, task = prefix.rsplit("_", 1)
-    else:
-        category, task = prefix, "unknown"
-
-    d["category"] = category            # ReAct / User_accuracy / baseline / User_state / ...
-    d["task"] = task                    # retail / airline / telecom / ...
-    return d
-
-
-
-# -------------------------------------------------------
-# 美观打印
-# -------------------------------------------------------
-def display_pass1_for_all_files(sim_files):
-    """Display Pass^1 for each simulation results file with beautiful formatting."""
-    console = ConsoleDisplay.console
-
-    console.print()
-    console.print(Panel.fit(
-        "[bold blue]Pass^1 for All Simulation Files[/]\n"
-        "[dim]Pass^1 is computed independently for each simulation file (k=1).[/]",
-        border_style="blue"
-    ))
-
-    for sim_path in sim_files:
-        fname = sim_path.name
-        info = _parse_sim_filename(sim_path)
-
-        if info is None:
-            # 解析失败就回退成一行简单输出+N/A，但不中断
-            line = Text()
-            line.append("• ", style="cyan")
-            line.append(fname, style="bold")
-            line.append("  ")
-            line.append("(unrecognized filename pattern)", style="red")
-            console.print(line)
-
-            # 仍然尝试算一下 Pass^1
-            try:
-                results = Results.load(sim_path)
-                metrics = compute_metrics(results)
-                pass1 = metrics.pass_hat_ks.get(1)
-            except Exception as e:
-                console.print(f"   [red]Error computing Pass^1:[/] {e}")
-                pass1 = None
-
-            if pass1 is None:
-                console.print("   Pass^1: [bold red]N/A[/]")
-            else:
-                console.print(f"   Pass^1: [bold green]{pass1:.3f}[/] ✓")
-            continue
-
-        # ====== 漂亮的头部信息 ======
-        task  = f"[bold cyan]{info['task']}[/]"
-        trial = f"[green]{info['trial']}[/]"
-
-        # category 示例: ReAct / User_accuracy / baseline / User_state
-        category = info["category"]
-
-        agent = f"[red]{info['agent_cat']}[/] ({info['agent_model']})"
-        user  = f"[magenta]{info['user_cat']}[/] ({info['user_model']})"
-        temp  = f"[yellow]{info['temp']}[/]"
-
-        header = (
-            f"[bold]{category}[/] | "
-            f"task={task} | "
-            f"trial={trial} | "
-            f"agent: {agent} | "
-            f"user: {user} | "
-            f"temp={temp}"
-        )
-
-
-        # ====== 计算 Pass^1 ======
-        try:
-            results = Results.load(sim_path)
-            metrics = compute_metrics(results)
-            pass1 = metrics.pass_hat_ks.get(1)
-        except Exception as e:
-            console.print(f"   [red]Error computing Pass^1:[/] {e}")
-            pass1 = None
-
-        if pass1 is None:
-            console.print("   Pass^1: [bold red]N/A[/]")
-        else:
-            val = f"{pass1:.3f}"
-            if pass1 >= 0.6:
-                color = "green"
-            elif pass1 >= 0.3:
-                color = "yellow"
-            else:
-                color = "red"
-            console.print(header  + f"   Pass^1: [bold {color}]{val}[/] ✓")
 
 
 def display_available_files(files):
@@ -269,9 +86,8 @@ def display_simulation_with_task(
 
     ConsoleDisplay.console.print("\n" + "=" * 80)  # Separator
     ConsoleDisplay.console.print("[bold blue]Simulation Details:[/]")
-    # ConsoleDisplay.display_simulation(simulation, show_details=show_details)
-    ConsoleDisplay.console.print(MarkdownDisplay.display_task(task))  # Separator
-    ConsoleDisplay.console.print(MarkdownDisplay.display_simulation(simulation))
+    ConsoleDisplay.display_simulation(simulation, show_details=show_details)
+
     # Prompt for notes
     ConsoleDisplay.console.print("\n" + "=" * 80)  # Separator
     ConsoleDisplay.console.print("[bold blue]Add Notes:[/]")
@@ -382,16 +198,10 @@ def main(
             choices = ["1", "2", "3", "4", "5"]
             default_choice = "3"
         else:
-
-            ConsoleDisplay.console.print("2. View Pass^1 for all simulation files")
-            ConsoleDisplay.console.print(
-                "   [dim]Compute Pass^1 (k=1) for each results file in this directory[/]"
-            )
-            ConsoleDisplay.console.print("3. Exit")
+            ConsoleDisplay.console.print("2. Exit")
             ConsoleDisplay.console.print("   [dim]Close the simulation viewer[/]")
-            choices = ["1", "2", "3"]
+            choices = ["1", "2"]
             default_choice = "1"
-
 
         choice = Prompt.ask(
             "\nWhat would you like to do?", choices=choices, default=default_choice
@@ -422,14 +232,7 @@ def main(
             else:
                 ConsoleDisplay.console.print("[red]Invalid file number[/]")
 
-        elif not results and choice == "2":
-            # NEW: 查看所有 simulation file 的 Pass^1
-            ConsoleDisplay.console.clear()
-            display_pass1_for_all_files(sim_files)
-            continue
-
-        elif not results and choice == "3":
-            # 没有 results 时选择 3 -> 退出
+        elif choice == "2" and not results:
             break
 
         elif results and choice == "2":
@@ -496,4 +299,3 @@ def main(
 
 if __name__ == "__main__":
     main()
-

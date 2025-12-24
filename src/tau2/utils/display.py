@@ -331,102 +331,34 @@ class ConsoleDisplay:
             if show_details:
                 cls.console.print(table)
 
-    # @classmethod
-    # def display_agent_metrics(cls, metrics: AgentMetrics):
-    #     # Create content for metrics panel
-    #     content = Text()
-
-    #     # Add average reward section
-    #     content.append("🏆 Average Reward: ", style="bold cyan")
-    #     content.append(f"{metrics.avg_reward:.4f}\n\n")
-
-    #     # Add Pass^k metrics section
-    #     content.append("📈 Pass^k Metrics:", style="bold cyan")
-    #     for k, pass_hat_k in metrics.pass_hat_ks.items():
-    #         content.append(f"\nk={k}: ", style="bold white")
-    #         content.append(f"{pass_hat_k:.3f}")
-
-    #     # Add average agent cost section
-    #     content.append("\n\n💰 Average Cost per Conversation: ", style="bold cyan")
-    #     content.append(f"${metrics.avg_agent_cost:.4f}\n\n")
-
-    #     # Create and display panel
-    #     metrics_panel = Panel(
-    #         content,
-    #         title="[bold blue]Agent Metrics",
-    #         border_style="blue",
-    #         expand=True,
-    #     )
-
-    #     cls.console.print(metrics_panel)
-
     @classmethod
     def display_agent_metrics(cls, metrics: AgentMetrics):
+        # Create content for metrics panel
         content = Text()
-        trial_metrics = metrics.trial_metrics  # dict[int, dict]
-        import pandas as pd
-        tm_df = pd.DataFrame.from_dict(trial_metrics, orient="index")
-        # -------------------------
-        # 1. Average reward
-        # -------------------------
-        content.append("🏆 Average Accuracy: ", style="bold cyan")
+
+        # Add average reward section
+        content.append("🏆 Average Reward: ", style="bold cyan")
         content.append(f"{metrics.avg_reward:.4f}\n\n")
-        content.append("🏆 Avg Utility: ", style="bold cyan")
-        content.append(f"{tm_df['utility'].mean():.4f}\n")
-        # -------------------------
-        # 2. Pass^k metrics
-        # -------------------------
+
+        # Add Pass^k metrics section
         content.append("📈 Pass^k Metrics:", style="bold cyan")
         for k, pass_hat_k in metrics.pass_hat_ks.items():
-            content.append(f"\n  k={k}: ", style="bold white")
+            content.append(f"\nk={k}: ", style="bold white")
             content.append(f"{pass_hat_k:.3f}")
 
-        # -------------------------
-        # 3. Average cost
-        # -------------------------
+        # Add average agent cost section
         content.append("\n\n💰 Average Cost per Conversation: ", style="bold cyan")
-        # content.append(f"${metrics.avg_agent_cost:.4f}\n\n")
-        content.append(f"${tm_df['cost'].mean():.4f}\n\n")
-        
+        content.append(f"${metrics.avg_agent_cost:.4f}\n\n")
 
-        # -------------------------
-        # 4. Per-trial metrics
-        # -------------------------
-        content.append("📊 Trial Metrics:\n", style="bold cyan")
-
-
-
-        for trial_idx in sorted(trial_metrics.keys()):
-            row = trial_metrics[trial_idx]
-            content.append(f"\n  ▶ Trial {trial_idx}:\n", style="bold white")
-            content.append(f"      💵 Cost: ${row['cost']:.4f}\n")
-            content.append(f"      ⛔ Abstention: {row['abstain']:.4f} ({row['abstain']*100:.2f}%)\n")
-            content.append(f"      ✅ Accuracy: {row['success']:.4f} ({row['success']*100:.2f}%)\n")
-            content.append(f"      📊 Utility: {row['utility']:.4f}\n")
-
-        # -------------------------
-        # 5. Avg across trials
-        # -------------------------
-        # convert dict → DataFrame for averaging
-
-
-        content.append("\n📈 Average Across All Trials:\n", style="bold cyan")
-        content.append(f"      💵 Avg Cost: ${tm_df['cost'].mean():.4f}\n")
-        content.append(f"      ⛔ Avg Abstention: {tm_df['abstain'].mean():.4f} ({tm_df['abstain'].mean()*100:.2f}%)\n")
-        content.append(f"      ✅ Avg Accuracy: {tm_df['success'].mean():.4f} ({tm_df['success'].mean()*100:.2f}%)\n")
-        content.append(f"      📊 Avg Utility: {tm_df['utility'].mean():.4f}\n")
-
-        # -------------------------
-        # Wrap into panel
-        # -------------------------
-        panel = Panel(
+        # Create and display panel
+        metrics_panel = Panel(
             content,
             title="[bold blue]Agent Metrics",
             border_style="blue",
             expand=True,
         )
 
-        cls.console.print(panel)
+        cls.console.print(metrics_panel)
 
 
 class MarkdownDisplay:
