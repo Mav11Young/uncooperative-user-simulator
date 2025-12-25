@@ -2,6 +2,8 @@ import json
 import random
 from typing import Dict, List, Optional, Tuple
 
+random.seed(42)
+
 class RetailWorld:
     """
     世界模型 (World Model) - Enhanced Version
@@ -77,12 +79,12 @@ class RetailWorld:
                 for value in options.values():
                     tags.add(str(value).lower())
                 
-                # B. 价格属性
-                if not is_flat_pricing:
-                    if item['price'] == min_price:
-                        tags.add("cheapest")
-                    if item['price'] == max_price:
-                        tags.add("most expensive")
+                # # B. 价格属性
+                # if not is_flat_pricing:
+                #     if item['price'] == min_price:
+                #         tags.add("cheapest")
+                #     if item['price'] == max_price:
+                #         tags.add("most expensive")
                 
                 self.item_metadata[iid] = list(tags)
 
@@ -141,6 +143,62 @@ class RetailWorld:
     def get_item_tags(self, item_id: str) -> List[str]:
         """获取某个商品的标签列表"""
         return self.item_metadata.get(item_id, [])
+    
+    def get_payment_method_info(self, user_id: str, payment_id: str) -> Optional[Dict]:
+        """[Req 1] 获取特定支付方式的详情，用于检查余额"""
+        user = self.db['users'].get(user_id)
+        if not user: return None
+        return user.get('payment_methods', {}).get(payment_id)
+
+    def check_order_uniqueness(self, user_id: str, product_name: str, options: List[str]) -> int:
+        """
+        通用唯一性检查器
+        统计该用户的订单中，有多少个订单包含：指定名称且包含所有指定选项的商品。
+        """
+        user = self.db['users'].get(user_id)
+        if not user: return 0
+        
+        matches = 0
+        target_p_name = product_name.lower()
+        target_opts = [o.lower() for o in options]
+        
+        for oid in user['orders']:
+            order = self.db['orders'].get(oid)
+            if not order: continue
+            
+            # 检查该订单中是否有任意一个 Item 满足所有条件
+            order_match = False
+            for item in order['items']:
+                # 1. 检查名称
+                if target_p_name not in item['name'].lower():
+                    continue
+                
+                # 2. 检查选项 (必须包含 target_opts 中的所有项)
+                # item options values: ["blue", "M", "cotton"]
+                item_opt_values = [str(v).lower() for v in item.get('options', {}).values()]
+                
+                # 判断 target_opts 是否是 item_opt_values 的子集
+                if all(req_opt in item_opt_values for req_opt in target_opts):
+                    order_match = True
+                    break
+            
+            if order_match:
+                matches += 1
+                
+        return matches
+    
+    def get_payment_readable_name(self, payment_method) -> str:
+        """
+        获取支付方式的可读名称。
+        """
+        if payment_method['source'] == 'credit_card':
+            return f"{payment_method['brand'].title()} (ending in {payment_method['last_four']})"
+        elif payment_method['source'] == 'paypal':
+            return "PayPal"
+        elif payment_method['source'] == 'gift_card':
+            return "Gift Card"
+        else:
+            return payment_method['source'].title()
 
     def find_items_by_criteria(self, product_id: str, criteria: List[str], must_be_available: bool = True) -> List[Dict]:
         """
@@ -156,8 +214,8 @@ class RetailWorld:
         normalized_criteria = [c.lower() for c in criteria]
         
         filter_tags = [t for t in normalized_criteria if t not in ["cheapest", "most expensive"]]
-        require_cheapest = "cheapest" in normalized_criteria
-        require_expensive = "most expensive" in normalized_criteria
+        # require_cheapest = "cheapest" in normalized_criteria
+        # require_expensive = "most expensive" in normalized_criteria
         
         candidates = []
         
@@ -174,12 +232,12 @@ class RetailWorld:
         if not candidates:
             return []
             
-        # 3. 价格筛选
-        if require_cheapest:
-            min_p = min(c['price'] for c in candidates)
-            candidates = [c for c in candidates if c['price'] == min_p]
-        elif require_expensive:
-            max_p = max(c['price'] for c in candidates)
-            candidates = [c for c in candidates if c['price'] == max_p]
+        # # 3. 价格筛选
+        # if require_cheapest:
+        #     min_p = min(c['price'] for c in candidates)
+        #     candidates = [c for c in candidates if c['price'] == min_p]
+        # elif require_expensive:
+        #     max_p = max(c['price'] for c in candidates)
+        #     candidates = [c for c in candidates if c['price'] == max_p]
             
         return candidates

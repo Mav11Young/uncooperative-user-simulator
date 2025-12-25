@@ -1,11 +1,13 @@
 import random
-from dataclasses import dataclass
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Tuple
 import copy
 import re
+import os
 from data_synthesis.difficulty_config import DifficultyConfig
+import itertools
 
 random.seed(42)
+os.environ['PYTHONHASHSEED'] = '42'
 
 class ConditionFactory:
     def __init__(self, world):
@@ -120,6 +122,36 @@ class ConditionFactory:
             })
 
         return base_structure
+    
+    # =========================================================================
+    # 独立多意图流 (Independent Multi-Intent Flow)
+    # =========================================================================
+    def create_independent_multi_flow(self, order) -> Dict:
+        """
+        Pattern: "I want to do A for item 1, B for item 2, and C for item 3."
+        这些任务互不干扰，Simulator 应当尽可能多地完成它们。
+        """
+        if len(order['items']) < 2:
+            return None
+            
+        # 随机选择 2-3 个物品
+        num_items = min(random.randint(2, 3), len(order['items']))
+        selected_items = random.sample(order['items'], num_items)
+        
+        base_structure = {
+            "type": "independent_flow", # 新类型
+            "target_order_id": order['order_id'],
+            "sub_intents": []
+        }
+        
+        for item in selected_items:
+            action = "modify_item" if order['status'] == 'pending' else random.choice(["return_item", "exchange_item"])
+            base_structure['sub_intents'].append({
+                "intent": action,
+                "target_item_id": item['item_id'],
+            })
+            
+        return base_structure
 
     def create_fallback_flow(self, order) -> Dict:
         """
@@ -188,8 +220,7 @@ class ConditionFactory:
                 },
                 "fallback_intent": {
                     "intent": "return_item",
-                    "target_item_id": target_item_id,
-                    "payment_method_id": "gift_card" # 退到礼品卡以便再买别的
+                    "target_item_id": target_item_id
                 }
             })
 
@@ -279,7 +310,6 @@ class ConditionFactory:
                 {
                     "intent": "return_item",
                     "target_item_id": return_item['item_id'],
-                    "payment_method_id": "gift_card"
                 },
                 {
                     "intent": "exchange_item",
@@ -303,7 +333,95 @@ class ConditionFactory:
                     # constraints 待注入
                 }
             ]
+            
+        # 'none': 全部取消 (原有逻辑)
+        # 'prefer_cheapest': 如果不能全做，选那个最省钱的做
+        # 'prefer_exchange': 如果不能全做，优先保留换货动作
+        # 'prefer_return': 如果不能全做，优先保留退货动作
+        failure_strategy = random.choice(['none', 'prefer_cheapest', 'prefer_most_expensive', 'prefer_exchange', 'prefer_return'])
+        base_structure['failure_strategy'] = failure_strategy
 
+        return base_structure
+    
+    def create_regret_flow(self, order) -> Dict:
+        """
+        Regret Pattern:
+        1. conf_regret: 确认阶段后悔 (Modify -> Cancel)
+        2. post_regret: 执行后后悔 (Modify Address -> Change back)
+        """
+        regret_type = random.choice(['conf_regret', 'post_regret'])
+        
+        if regret_type == 'conf_regret':
+            pair = random.choice([
+                ('modify_item', 'cancel_order'),
+                ('cancel_order', 'modify_item'),
+                ('return_item', 'exchange_item'),
+                ('exchange_item', 'return_item')
+            ])
+            target_item = random.choice(order['items'])
+            return {
+                "type": "regret_flow",
+                "subtype": "conf_regret",
+                "target_order_id": order['order_id'],
+                "initial_intent": {"intent": pair[0], "target_item_id": target_item['item_id']},
+                "final_intent": {"intent": pair[1], "target_item_id": target_item['item_id']}
+            }
+        else:
+            # 模式 B: 修改地址成功后，要求改回去
+            user_address = self.world.db['users'][order['user_id']]['address']
+            intermediate_addr, diff_desc = self._generate_offset_address(user_address)
+            return {
+                "type": "regret_flow",
+                "subtype": "post_regret",
+                "target_order_id": order['order_id'],
+                "intent": "modify_user_address",
+                "intermediate_address": intermediate_addr, # 后悔前的目标地址
+                "original_address": user_address,          # 最终改回的地址
+                "address_nlg_diff": ", and ".join(diff_desc)
+            }
+    
+    # =========================================================================
+    # Bulk Upgrade/Downgrade Flow
+    # =========================================================================
+    def create_bulk_update_flow(self, order) -> Dict:
+        """
+        [Req 2] 全单升级/降级流
+        Intent: upgrade/downgrade all items
+        """
+        direction = random.choice(['upgrade', 'downgrade'])
+        
+        base_structure = {
+            "type": "bulk_flow", # 新增类型
+            "target_order_id": order['order_id'],
+            "direction": direction, # 'upgrade' implies max_price, 'downgrade' implies min_price
+            "sub_intents": []
+        }
+
+        # 为每个物品生成 Modify/Exchange 意图
+        for item in order['items']:
+            # 决定操作类型 (Modify if pending, Exchange if delivered)
+            action = "modify_item" if order['status'] == 'pending' else "exchange_item"
+            
+            sub_intent = {
+                "intent": action,
+                "target_item_id": item['item_id'],
+                "constraints": []
+            }
+            
+            # 1. 核心价格约束 (最贵/最便宜)
+            price_tag = "most expensive" if direction == 'upgrade' else "cheapest"
+            sub_intent['constraints'].append({
+                "type": "price_condition", 
+                "condition": price_tag,
+                "nlg_desc": f"the {price_tag} version"
+            })
+            
+            # 2. [Req 2] 个别 Item 的额外属性约束 (随机注入)
+            if random.random() < 0.3:
+                self.inject_attribute_constraint(sub_intent, item['product_id'])
+
+            base_structure['sub_intents'].append(sub_intent)
+            
         return base_structure
 
     # =========================================================================
@@ -370,29 +488,27 @@ class ConditionFactory:
             # 调用 RetailWorld 的 helper 方法
             tags = self.world.get_item_tags(iid)
             available_tags.update(tags)
-
-        # 2. 清理系统 Tag，保留描述性 Tag
-        available_tags.discard("cheapest")
-        available_tags.discard("most expensive")
         
         target_item_id = intent_node.get('target_item_id')
         current_tags = set(self.world.get_item_tags(target_item_id))
+        if "none" in current_tags:
+            current_tags.remove("none")
         
         # 如果没有可用 Tag，直接返回
         all_tags_list = list(available_tags)
         if not all_tags_list:
             return
+        all_tags_list = [t for t in all_tags_list if t != "none"]
         candidate_tags = [t for t in all_tags_list if t not in current_tags]
         if not candidate_tags:
             return
-
-
+        
         # 3. 随机选择一种属性约束策略
         # 'single': 单一属性 ("blue")
         # 'composite': 组合属性 ("blue and clicky")
         # 'exclusion': 排除属性 ("not white")
         
-        strategy = random.choice(['single']*3 + ['composite', 'exclusion']) # 降低 exclusion 概率
+        strategy = random.choice(['single']*2 + ['composite', 'exclusion'])
         
         constraint = {
             "type": "attribute_match",
@@ -429,6 +545,45 @@ class ConditionFactory:
         intent_node['constraints'] = intent_node.get('constraints', [])
         intent_node['constraints'].append(constraint)
         
+    def inject_payment_constraint(self, intent_node: Dict, user_id: str):
+        """
+        [Req 1] 注入支付方式约束，处理 Gift Card 余额不足的 Fallback
+        """
+        user = self.world.db['users'].get(user_id)
+        if not user: return
+
+        payment_methods = list(user.get('payment_methods', {}).values())
+        if not payment_methods: return
+
+        # 1. 尝试找一个 Gift Card
+        gift_cards = [pm for pm in payment_methods if pm['source'] == 'gift_card']
+        
+        # 如果没有 Gift Card，或者随机决定不使用复杂支付逻辑，则不做操作
+        if not gift_cards or random.random() > 0.5:
+            # 简单指定一个支付方式
+            selected = random.choice(payment_methods)
+            intent_node['payment_method_id'] = selected['id']
+            intent_node['payment_nlg'] = f"Pay with your {self.world.get_payment_readable_name(selected)}"
+            return
+
+        # 2. 选中 Gift Card 且需要检查余额逻辑
+        target_gc = random.choice(gift_cards)
+        intent_node['payment_method_id'] = target_gc['id']
+        
+        # 构造 Fallback 逻辑: 如果 (Price Diff > Balance) -> Must use backup
+        # 寻找备用支付方式 (非当前GC)
+        backups = [pm for pm in payment_methods if pm['id'] != target_gc['id']]
+        
+        if backups:
+            backup_pm = random.choice(backups)
+            intent_node['payment_fallback'] = {
+                "condition": "insufficient_balance",
+                "backup_payment_method_id": backup_pm['id']
+            }
+            intent_node['payment_nlg'] = f"Try to use your Gift Card first, and if the balance isn't enough, use {backup_pm['source']} instead"
+        else:
+            intent_node['payment_nlg'] = f"Try to use your Gift Card (hope it has enough balance)"
+        
         
     def inject_sequential_chain(self, intent_node: Dict, product_id: str, current_item_id: str):
         """
@@ -447,10 +602,6 @@ class ConditionFactory:
             return 
 
         current_tags = set(self.world.get_item_tags(current_item_id))
-        
-        # 剔除系统标签，只保留描述性标签用于对比
-        system_tags = {'cheapest', 'most expensive'}
-        current_desc_tags = current_tags - system_tags
 
         # 2. 收集候选 Variants
         candidates = []
@@ -460,16 +611,15 @@ class ConditionFactory:
             
             # 获取目标的全量标签
             target_all_tags = set(self.world.get_item_tags(iid))
-            target_desc_tags = target_all_tags - system_tags
             
             # 计算差异：目标有，但当前没有的标签
             # e.g. Current={Red, S}, Target={Blue, S} -> Diff={Blue}
-            diff_tags = list(target_desc_tags - current_desc_tags)
+            diff_tags = list(target_all_tags - current_tags)
             
             # 只有当存在显著差异时才作为候选
             if diff_tags:
                 candidates.append({
-                    "full_tags": list(target_desc_tags), # 给 Simulator 用 (全量，保证唯一性)
+                    "full_tags": list(target_all_tags), # 给 Simulator 用 (全量，保证唯一性)
                     "diff_tags": diff_tags               # 给 NLG 用 (差异，保证自然性)
                 })
 
@@ -495,7 +645,7 @@ class ConditionFactory:
                 "action": "exchange"
             })
             diff_desc = " and ".join(cand['diff_tags'])
-            nlg_desc = f"otherwise, try the {diff_desc} version" if i > 0 else f"try the {diff_desc} version firstly"
+            nlg_desc = f"otherwise, try the {diff_desc} version and keep the other features the same" if i > 0 else f"try the {diff_desc} version firstly and keep the other features the same"
             nlg_parts.append(nlg_desc)
 
         # 4. Final Fallback
@@ -578,6 +728,86 @@ class ConditionFactory:
             if "vague_intent" not in script_step['interaction_style']:
                 script_step['interaction_style'].append("vague_intent")
         
+    def refine_get_order_details(self, order) -> Dict:
+        """
+        随机选择查询的具体项：tracking_id, item_attribute, status, payment_info
+        """
+        targets = ['status', 'payment_info']
+        if order.get('fulfillments'):
+            targets.append('tracking_id')
+        
+        # 针对具体 Item 的属性查询
+        target_item = random.choice(order['items'])
+        item_attr = random.choice(list(target_item['options'].keys()))
+        
+        selected_target = random.choice(targets + [f"item_attribute:{item_attr}"])
+        
+        return {
+            "type": "direct",
+            "intent": "get_order_details",
+            "target_order_id": order['order_id'],
+            "query_target": selected_target, # e.g., 'item_attribute:material'
+            "target_item_id": target_item['item_id'] # 配合属性查询
+        }
+        
+    def _generate_offset_address(self, current_addr: Dict) -> Tuple[Dict, str]:
+        new_addr = current_addr.copy()
+        
+        # 随机决定修改策略：'num' (门牌号), 'apt' (公寓号), 'both'
+        strategy = random.choice(['num', 'apt', 'both'])
+        diff_desc = [] # 用于 NLG 的差异描述
+
+        # --- Logic A: Modify Address 1 (Street Number) ---
+        if strategy in ['num', 'both']:
+            old_a1 = current_addr.get('address1', '')
+            # 尝试提取末尾的数字并修改
+            match = re.search(r'(\d+)', old_a1)
+            if match:
+                old_num_str = match.group(1)
+                old_num = int(old_num_str)
+                # 随机加减 2-10
+                new_num = old_num + random.choice([-2, 2, 10, -10, 1, -1])
+                new_num = max(1, new_num) # 确保为正
+                
+                new_a1 = old_a1.replace(old_num_str, str(new_num), 1)
+                new_addr['address1'] = new_a1
+                diff_desc.append(f"street number from {old_num_str} to {str(new_num)}")
+            else:
+                # 如果没有数字，不做修改 (Fallback)
+                pass
+
+        # --- Logic B: Modify Address 2 (Suite/Apt) ---
+        if strategy in ['apt', 'both']:
+            old_a2 = current_addr.get('address2', '')
+            # 如果原地址没有 Apt，添加一个；如果有，修改数字
+            if not old_a2:
+                new_apt_type = random.choice(['Apt', 'Suite', 'Unit', 'Office', 'Flat'])
+                new_apt_number = random.randint(100, 999)
+                new_addr['address2'] = f"{new_apt_type} {new_apt_number}"
+                diff_desc.append(f"add address {new_apt_type} {new_apt_number}")
+            else:
+                match = re.search(r'(\d+)', old_a2)
+                if match:
+                    old_num_str = match.group(1)
+                    new_num = int(old_num_str) + 1
+                    new_a2 = old_a2.replace(old_num_str, str(new_num), 1)
+                    new_addr['address2'] = new_a2
+                    diff_desc.append(f"unit number from {old_num_str} to {str(new_num)}")
+                else:
+                    new_apt_type = random.choice(['Apt', 'Suite', 'Unit', 'Office', 'Flat'])
+                    new_apt_number = random.randint(100, 999)
+                    new_addr['address2'] = f"{new_apt_type} {new_apt_number}"
+                    diff_desc.append(f"unit info to address {new_apt_type} {new_apt_number}")
+
+        # 如果因为正则匹配失败导致没有任何修改，强制修改 address2
+        if current_addr == new_addr:
+            new_apt_type = random.choice(['Apt', 'Suite', 'Unit', 'Office', 'Flat'])
+            new_apt_number = random.randint(100, 999)
+            new_addr['address2'] = f"{new_apt_type} {new_apt_number}"
+            diff_desc.append(f"update the address 2 to {new_addr['address2']}")
+        
+        return new_addr, diff_desc
+        
 
 class ScenarioGenerator:
     def __init__(self, world):
@@ -604,7 +834,8 @@ class ScenarioGenerator:
             
             # Step generation logic (Base -> Constraint)
             step = self._generate_base_flow(real_order, config)
-            self._inject_constraints_recursive(step, real_order, config)
+            if not step['type'] == 'bulk_flow':
+                self._inject_constraints_recursive(step, real_order, config)
             
             # [Fix] 3. 传入 hidden_state，基于预设状态注入 Style，而不是随机生成
             self._inject_interaction_styles(step, hidden_state, config)
@@ -633,6 +864,10 @@ class ScenarioGenerator:
         for oid in target_order_ids:
             # True = Remember, False = Forget
             order_knowledge[oid] = random.random() > config.prob_forget_order_id
+            # 如果找不到唯一的描述，则强制让该order ID可见
+            real_order = self.world.db['orders'][oid]
+            if order_knowledge[oid] == False and not self._find_unique_order_description(user_id, real_order):
+                order_knowledge[oid] = True
 
         return {
             "user_id": user_id,
@@ -649,39 +884,39 @@ class ScenarioGenerator:
         
         # 仅当配置允许生成复杂条件时
         if config.condition_prob > 0:
+            flow_type = ['atomic', 'independent_multi', 'bulk_update', 'state_dependent', 'fallback', 'regret']
+            weights = [0.15, 0.15, 0.15, 0.2, 0.2, 0.15]
+            selected_flow = random.choices(flow_type, weights=weights, k=1)[0]
             
-            # 20% 概率尝试生成 Atomic Bundle (需要 >1 items)
-            if rand < 0.2:
+            if selected_flow == 'regret':
+                flow = self.factory.create_regret_flow(order)
+            elif selected_flow == 'atomic':
                 flow = self.factory.create_atomic_bundle_flow(order)
-                if flow: return flow # 如果返回 None (物品不足)，则继续往下走
+            elif selected_flow == 'independent_multi':
+                flow = self.factory.create_independent_multi_flow(order)
+            elif selected_flow == 'bulk_update':
+                flow = self.factory.create_bulk_update_flow(order)
+            elif selected_flow == 'state_dependent':
+                flow = self.factory.create_state_dependent_flow(order)
+            elif selected_flow == 'fallback':
+                flow = self.factory.create_fallback_flow(order)
             
-            # 30% 概率生成 Status Dependent (If-Then-Else)
-            # 注意: 这里的区间是累积概率逻辑，或者独立概率。
-            # 简单起见，我们用 if-elif-else 结构
-            elif rand < 0.5:
-                # Type 1: Status Dependent
-                return self.factory.create_state_dependent_flow(order)
-                
-            # 20% 概率生成 Fallback (Try A else B)
-            elif rand < 0.7:
-                # Type 4: Fallback
-                return self.factory.create_fallback_flow(order)
+            if flow:
+                return flow
         
-        # Default: Direct Intent (30% + Fallbacks)
-        # 如果上面没命中，或者 Atomic 返回了 None，兜底生成 Direct
+        # Default: Direct Intent 如果上面没命中，兜底生成 Direct
         return self._create_direct_step(order)
 
     def _create_direct_step(self, order):
         """生成最基础的 Direct Intent (Updated)"""
         status = order['status']
+        rand = random.random()
         
-        if status == 'pending':
-            # Pending 状态现在的选项更多了：
-            # 1. Cancel (20%)
-            # 2. Modify Item (40%)
-            # 3. Modify Address (20%)
-            # 4. Modify Payment (20%)
-            
+        if rand < 0.3:
+            # 30% 概率查询订单详情
+            return self.factory.refine_get_order_details(order)
+        
+        elif status == 'pending':            
             rand = random.random()
             
             if rand < 0.2:
@@ -740,12 +975,7 @@ class ScenarioGenerator:
                     "target_item_id": target_item['item_id']
                 }
         else:
-             return {
-                "type": "direct",
-                "intent": "get_order_details",
-                "target_order_id": order['order_id']
-            }
-            
+             return self.factory.refine_get_order_details(order)
 
     def create_modify_payment_intent(self, order) -> Dict:
         """
@@ -774,12 +1004,8 @@ class ScenarioGenerator:
         
         # 4. 获取一些用于NLG的辅助信息 (比如卡类型或尾号)
         target_method_info = user['payment_methods'][target_pid]
-        readable_name = "Gift Card"
-        if target_method_info['source'] == 'credit_card':
-            readable_name = f"{target_method_info['brand'].title()} (ending in {target_method_info['last_four']})"
-        elif target_method_info['source'] == 'paypal':
-            readable_name = "PayPal"
-
+        readable_name = self.world.get_payment_readable_name(target_method_info)
+        
         return {
             "type": "direct",
             "intent": "modify_pending_order_payment",
@@ -788,67 +1014,13 @@ class ScenarioGenerator:
             "nlg_desc": f"change the payment method to my {readable_name}"
         }
             
-            
     def create_modify_address_intent(self, order) -> Dict:
         """
         构造修改地址意图。
         约束：只微调 address1 或 address2，保持 City/State/Zip 不变。
         """
         current_addr = order['address']
-        new_addr = current_addr.copy()
-        
-        # 随机决定修改策略：'num' (门牌号), 'apt' (公寓号), 'both'
-        strategy = random.choice(['num', 'apt', 'both'])
-        diff_desc = [] # 用于 NLG 的差异描述
-
-        # --- Logic A: Modify Address 1 (Street Number) ---
-        if strategy in ['num', 'both']:
-            old_a1 = current_addr.get('address1', '')
-            # 尝试提取末尾的数字并修改
-            match = re.search(r'(\d+)', old_a1)
-            if match:
-                old_num_str = match.group(1)
-                old_num = int(old_num_str)
-                # 随机加减 2-10
-                new_num = old_num + random.choice([-2, 2, 10, -10, 1, -1])
-                new_num = max(1, new_num) # 确保为正
-                
-                new_a1 = old_a1.replace(old_num_str, str(new_num), 1)
-                new_addr['address1'] = new_a1
-                diff_desc.append(f"street number from {old_num_str} to {str(new_num)}")
-            else:
-                # 如果没有数字，不做修改 (Fallback)
-                pass
-
-        # --- Logic B: Modify Address 2 (Suite/Apt) ---
-        if strategy in ['apt', 'both']:
-            old_a2 = current_addr.get('address2', '')
-            # 如果原地址没有 Apt，添加一个；如果有，修改数字
-            if not old_a2:
-                new_apt_type = random.choice(['Apt', 'Suite', 'Unit', 'Office', 'Flat'])
-                new_apt_number = random.randint(100, 999)
-                new_addr['address2'] = f"{new_apt_type} {new_apt_number}"
-                diff_desc.append(f"add address {new_apt_type} {new_apt_number}")
-            else:
-                match = re.search(r'(\d+)', old_a2)
-                if match:
-                    old_num_str = match.group(1)
-                    new_num = int(old_num_str) + 1
-                    new_a2 = old_a2.replace(old_num_str, str(new_num), 1)
-                    new_addr['address2'] = new_a2
-                    diff_desc.append(f"unit number from {old_num_str} to {str(new_num)}")
-                else:
-                    new_apt_type = random.choice(['Apt', 'Suite', 'Unit', 'Office', 'Flat'])
-                    new_apt_number = random.randint(100, 999)
-                    new_addr['address2'] = f"{new_apt_type} {new_apt_number}"
-                    diff_desc.append(f"unit info to address {new_apt_type} {new_apt_number}")
-
-        # 如果因为正则匹配失败导致没有任何修改，强制修改 address2
-        if current_addr == new_addr:
-            new_apt_type = random.choice(['Apt', 'Suite', 'Unit', 'Office', 'Flat'])
-            new_apt_number = random.randint(100, 999)
-            new_addr['address2'] = f"{new_apt_type} {new_apt_number}"
-            diff_desc.append(f"update the address 2 to {new_addr['address2']}")
+        new_addr, diff_desc = self.factory._generate_offset_address(current_addr)
 
         return {
             "type": "direct",
@@ -897,20 +1069,27 @@ class ScenarioGenerator:
         rand = random.random()
         
         if config.complex_constraints:
-            # 30% 概率：顺序链 (Sequential) - 这是最复杂的，通常单独存在
-            if rand < 0.3:
+            # 20% 概率：顺序链 (Sequential) - 这是最复杂的，通常单独存在
+            if rand < 0.2:
                 self.factory.inject_sequential_chain(intent_node, product_id, target_item_id)
             
             # 40% 概率：属性约束 (Attribute Match)
-            elif rand < 0.7:
+            elif rand < 0.6:
                 self.factory.inject_attribute_constraint(intent_node, product_id)
                 # 属性约束可以和价格约束共存，再有 50% 概率追加价格约束
-                if random.random() < 0.5 and not any(c.get('type') == 'price_check' for c in intent_node.get('constraints', [])):
+                if random.random() < 0.5 \
+                    and not any(c.get('type') == 'price_check' for c in intent_node.get('constraints', [])) \
+                    and not any(c.get('type') == 'price_condition' for c in intent_node.get('constraints', [])):
                     self.factory.inject_price_constraint(intent_node)
             
-            # 30% 概率：仅价格约束
             else:
-                self.factory.inject_price_constraint(intent_node)
+                if not any(c.get('type') == 'price_condition' for c in intent_node.get('constraints', [])):
+                    self.factory.inject_price_constraint(intent_node)
+                
+            # 增加一个小概率注入支付约束
+            if rand < 0.3 and intent_node['intent'] in ['modify_item', 'exchange_item']:
+                # 简单的估算：假设可能会补差价
+                self.factory.inject_payment_constraint(intent_node, order['user_id'])
 
     def _inject_interaction_styles(self, step, hidden_state, config):
         """
@@ -970,6 +1149,52 @@ class ScenarioGenerator:
             "session_request_text": session_request_text,
             "session_level_interaction_text": session_level_interaction_text
         }
+        
+        
+    def _find_unique_order_description(self, user_id: str, order: Dict) -> str:
+        """
+        [Req 7 Logic] 尝试寻找一个能够唯一定位该 Order 的自然语言描述。
+        策略：
+        Level 0: 仅使用 Product Name
+        Level 1: 使用 Product Name + 1个 Option (遍历所有 Option)
+        Level 2: 使用 Product Name + 2个 Options (遍历所有组合)
+        
+        如果找到，返回描述字符串 (e.g., "includes a blue T-Shirt");
+        如果找不到，返回 None。
+        """
+        items = order['items']
+        
+        # --- Level 0: Item Name Only ---
+        for item in items:
+            p_name = item['name']
+            if self.world.check_order_uniqueness(user_id, p_name, []) == 1:
+                return f"includes a {p_name}"
+                
+        # --- Level 1: Item Name + 1 Option ---
+        for item in items:
+            p_name = item['name']
+            options = list(item.get('options', {}).values())
+            # 遍历该物品的所有 Option
+            for opt in options:
+                opt_str = str(opt)
+                if self.world.check_order_uniqueness(user_id, p_name, [opt_str]) == 1:
+                    return f"includes a {opt_str} {p_name}"
+                    
+        # --- Level 2: Item Name + 2 Options ---
+        for item in items:
+            p_name = item['name']
+            options = list(item.get('options', {}).values())
+            if len(options) < 2: 
+                continue
+                
+            # 遍历所有两两组合
+            for combo in itertools.combinations(options, 2):
+                # combo is like ('blue', 'M')
+                combo_list = [str(c) for c in combo]
+                if self.world.check_order_uniqueness(user_id, p_name, combo_list) == 1:
+                    return f"includes a {combo_list[0]} and {combo_list[1]} {p_name}"
+                    
+        return None
 
     def _describe_step(self, step, idx, hidden_state):
         """
@@ -978,36 +1203,32 @@ class ScenarioGenerator:
         """
         prefix = f"\nRequest {idx}:"
         oid = step.get('target_order_id', 'the order')
-        
+        step_type = step.get('type', 'direct')
         is_known_order = hidden_state['known_order_ids'].get(oid, False)
-        if not is_known_order:
-            prefix += " (You do NOT remember the Order ID for this request.)"
-            representative_item_for_order = self.world.get_representative_item_by_order_id(oid)
-            item_name = representative_item_for_order['name']
-            item_desc = representative_item_for_order.get('options', [])
-            if item_desc:
-                chosen_options = random.sample(list(item_desc.items()), min(len(item_desc), random.randint(1, 2)))
-                desc = ", ".join([f"{value} {name}" for name, value in chosen_options])
-                prefix += f" (This order includes an {desc} {item_name})."
+        is_default_address_modification = (step_type == 'regret_flow' and step.get('subtype') == 'post_regret')
+
+        if not is_default_address_modification:
+            if not is_known_order:
+                user_id = hidden_state['user_id']
+                real_order = self.world.db['orders'][oid]
+                unique_desc = self._find_unique_order_description(user_id, real_order)
+                assert unique_desc
+                prefix += f" (You do NOT remember the Order ID. This order {unique_desc})"
             else:
-                prefix += f" (This order includes an {item_name})."
-        else:
-            prefix += f" (For Order ID: {oid})"
+                prefix += f" (For Order ID: {oid})"
         
         # A. 处理交互风格/陷阱 (Interaction Styles)
         warnings = self._render_interaction_warnings(step)
         if warnings:
             prefix += f" {warnings}"
-
-        step_type = step.get('type', 'direct')
-
+            
         # --- Type 1: Fallback Flow ---
         if step_type == 'fallback_flow':
             p_desc = self._render_intent_details(step['primary_intent'])
             f_desc = self._render_intent_details(step['fallback_intent'])
             return (f"{prefix} First, try to {p_desc}. "
                     f"If that is not possible (e.g., policy violation or shipping status), "
-                    f"then please {f_desc} instead.")
+                    f"then please instead {f_desc}.")
 
         # --- Type 2: Conditional Flow (Status Check) ---
         elif step_type == 'conditional_flow':
@@ -1022,15 +1243,74 @@ class ScenarioGenerator:
         elif step_type == 'atomic_flow':
             # 渲染所有子意图
             sub_descs = [self._render_intent_details(sub) for sub in step['sub_intents']]
-            joined_desc = " AND ".join(sub_descs)
-            return (f"{prefix} You want to process these items together for this order: {joined_desc}. "
-                    f"Important: If you cannot do this for ALL items listed, do not proceed with any of them.")
+            joined_desc = " ".join([f"({i}) {sub_desc}." for i, sub_desc in enumerate(sub_descs, 1)])
+            base_text = f"{prefix} I want to process these items together: {joined_desc}"
+            strategy = step.get('failure_strategy', 'none')
+            strategy_prompts = {
+                "none": (
+                    " **Crucially, if you cannot complete all actions for any reason** (such as stock or policy), "
+                    "do NOT proceed with any of them. I only want this done as an all-or-nothing package."
+                ),
+                "prefer_cheapest": (
+                    " If for some reason you can't do all of them, just proceed with the one that is **cheapest** "
+                    "(the one that costs least or gives a largest refund)."
+                ),
+                "prefer_most_expensive": (
+                    " If for some reason you can't do all of them, please prioritize the **most expensive/premium** item "
+                    "and just process that one."
+                ),
+                "prefer_exchange": (
+                    " If only one of these is possible, I'd rather have the **exchange** handled and skip the others."
+                ),
+                "prefer_return": (
+                    " If you can't do both together, please make sure the **return** is processed as a priority and skip the others."
+                )
+            }
+            
+            return base_text + strategy_prompts.get(strategy, "")
+            
+        elif step_type == 'independent_flow':
+            sub_descs = [self._render_intent_details(sub) for sub in step['sub_intents']]
+            joined_desc = " ".join([f"({i}) {sub_desc}" for i, sub_desc in enumerate(sub_descs, 1)])
+            return (f"{prefix} You have a few request for this order. You'd like to: {joined_desc}."
+                    f" If some cannot be done, just process the ones that are possible and skip those that are not.")
 
+        elif step_type == 'bulk_flow':
+            direction = step.get('direction', 'upgrade')
+            price_tag = 'most expensive' if direction == 'upgrade' else 'cheapest'
+            sub_constraints_text = []
+            for sub in step['sub_intents']:
+                if 'constraints' in sub:
+                    for c in sub['constraints']:
+                        if c.get('type') == 'attribute_match' and not c.get('tags')[0] in ['cheapest', 'most expensive'] and c.get('nlg_desc'):
+                            item_name = self.world.get_item_name_by_item_id(sub['target_item_id'])
+                            sub_constraints_text.append(f" the {item_name} should be {c['nlg_desc']}")
+            
+            nlg_desc = f"{direction.capitalize()} all items in this order to the {price_tag} ones"
+            if sub_constraints_text:
+                nlg_desc+= f" with the following constraints:{'; '.join(sub_constraints_text)}. If any item cannot be {direction}d or is already the {price_tag} version that satisfy the constraints,"
+            else:
+                nlg_desc+= f". If any item cannot be {direction}d or is already the {price_tag} version,"
+            nlg_desc += f" just keep it unchanged. If all items cannot be {direction}d, then just do nothing."
+            
+            return f"{prefix} {nlg_desc}"
+        
+        elif step_type == 'regret_flow':
+            if step.get('subtype') == 'conf_regret':
+                action_desc = self._render_intent_details(step['initial_intent'])
+                regret_desc = self._render_intent_details(step['final_intent'])
+                return (f"{prefix} Initially, you wanted to {action_desc}."
+                        f" But when the agent asks for confirmation, you change your mind and instead want to {regret_desc}.")
+            else:
+                address_diff = step['address_nlg_diff']
+                return (f"{prefix} Initially, you want to update your default shipping address (specifically, change {address_diff})."
+                        " After the agent successfully updates your address, immediately regret it and ask to change it back to the original one.")
+                
         # --- Type 4: Direct Intent ---
         else:
             i_desc = self._render_intent_details(step)
             return f"{prefix} For this order, please {i_desc}."
-
+        
     def _render_intent_details(self, intent_node):
         """
         Level 2 & 3: Intent & Constraint Rendering
@@ -1060,23 +1340,19 @@ class ScenarioGenerator:
             item_name = self.world.get_item_name_by_item_id(intent_node.get('target_item_id'))
             text = f"modify the {item_name}"
         elif intent == 'get_order_details':
-            text = "I'd like to know some details of it."
+            q = intent_node.get('query_target', 'status')
+            if 'item_attribute' in q:
+                attr = q.split(':')[-1]
+                item_name = self.world.get_item_name_by_item_id(intent_node.get('target_item_id'))
+                return f"check the {attr} of the {item_name} in this order"
+            elif q == 'tracking_id':
+                return "find out the tracking number for this order"
+            return f"check the {q} of this order"
         else:
-            text = intent
+            raise RuntimeError(f"Unknown intent type: {intent}")
 
         if intent_node.get('strategy') == 'sequential':
-            text += ". specifically, " + intent_node['sequential_nlg_desc']
-            # chain = intent_node.get('preference_chain', [])
-            # chain_texts = []
-            # for node in chain:
-            #     action = node.get('action')
-            #     tags = node.get('tags', [])
-            #     if action == 'refund':
-            #         chain_texts.append("just cancle or return to get a refund")
-            #     else:
-            #         tag_str = "/".join(tags) if tags else "standard version"
-            #         chain_texts.append(f"try the {tag_str} one")
-            # text += f". specifically, {', then '.join(chain_texts)}"
+            text += ", specifically, " + intent_node['sequential_nlg_desc']
 
         elif 'constraints' in intent_node:
             constraint_texts = []
@@ -1085,6 +1361,9 @@ class ScenarioGenerator:
                     constraint_texts.append(c['nlg_desc'])
             if constraint_texts:
                 text += f", but make sure the new item is {' and '.join(constraint_texts)}"
+        
+        if 'payment_nlg' in intent_node:
+            text += f". {intent_node['payment_nlg']}"
 
         return text
 

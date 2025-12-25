@@ -13,6 +13,7 @@ from data_synthesis.retail_world import RetailWorld
 from data_synthesis.difficulty_config import DifficultyConfig
 
 random.seed(42)
+os.environ['PYTHONHASHSEED'] = '42'
 
 # ============================================================
 # 0. 辅助结构: Session
@@ -49,6 +50,7 @@ class TauBenchDataSynthesizer:
                  samples_per_user: int = 1, 
                  target_solvable: int = 50, 
                  target_unsolvable: int = 10, 
+                 target_error_count: int = 5,
                  difficulty: str = 'medium'):
         """
         主生成循环 (Updated)
@@ -63,6 +65,7 @@ class TauBenchDataSynthesizer:
         # 1. 准备 buckets
         solvable_samples = []
         unsolvable_samples = []
+        error_samples = []
         
         # 2. 获取候选用户并随机打乱 (防止每次都只采前几个用户)
         candidate_users = [
@@ -86,7 +89,8 @@ class TauBenchDataSynthesizer:
         # 外层循环：每位用户抽样 k 次
         for i in range(samples_per_user):
             # 检查是否两个桶都满了，如果是则提前结束
-            if len(solvable_samples) >= target_solvable and len(unsolvable_samples) >= target_unsolvable:
+            if len(solvable_samples) >= target_solvable and len(unsolvable_samples) >= target_unsolvable and \
+                   len(error_samples) >= target_error_count:
                 break
 
             # 内层循环：遍历用户
@@ -98,8 +102,6 @@ class TauBenchDataSynthesizer:
                 try:
                     # --- A. Generate & Simulate ---
                     config = DifficultyConfig(level=difficulty)
-                    
-                    # Generator
                     hidden_state, script, nlg_desc_text = self.generator.generate_session(user_id, config)
                     assert isinstance(nlg_desc_text, dict) 
                     
@@ -113,41 +115,41 @@ class TauBenchDataSynthesizer:
                     session = Session(user_id=user_id, hidden_state=hidden_state)
                     try:
                         raw_golden_actions = self.simulator.solve(session, script)
+                        raw_golden_actions, communication_infos = self._get_communication_info_from_raw_golden_actions(raw_golden_actions)
                         golden_actions = self._post_process_golden_actions(user_id, hidden_state, raw_golden_actions)
-                    except AmbiguousIntentError:
-                        continue # Skip ambiguous
-                    except Exception as e:
-                        logging.error(f"Simulator error for user {user_id}: {e}", exc_info=True)
-                        raise
+                        is_unsolvable = any(act['name'] == 'transfer_to_human_agents' for act in golden_actions)
+                        sample_id = f"{user_id}_{i}"
+                        
+                        sample_data = self._format_output(
+                            sample_id=sample_id,
+                            scenario_text=scenario_text,
+                            session_level_interaction_text=session_level_interaction_text,
+                            user_id=user_id,
+                            hidden_state=hidden_state,
+                            golden_actions=golden_actions,
+                            communication_infos=communication_infos,
+                            raw_script=script
+                        )
+                        
+                        # --- C. Add to Bucket ---
+                        if is_unsolvable:
+                            if len(unsolvable_samples) < target_unsolvable:
+                                unsolvable_samples.append(sample_data)
+                                pbar.update(1)
+                                pbar.set_postfix({"Sol": len(solvable_samples), "Unsol": len(unsolvable_samples)})
+                        else:
+                            if len(solvable_samples) < target_solvable:
+                                solvable_samples.append(sample_data)
+                                pbar.update(1)
+                                pbar.set_postfix({"Sol": len(solvable_samples), "Unsol": len(unsolvable_samples)})
 
-                    # --- B. Classify Solvability ---
-                    # 检查 Action 序列中是否含有转人工操作
-                    is_unsolvable = any(act['name'] == 'transfer_to_human_agents' for act in golden_actions)
-                    
-                    # 构造样本 ID (User_Idx)
-                    sample_id = f"{user_id}_{i}"
-                    
-                    sample_data = self._format_output(
-                        sample_id=sample_id,
-                        scenario_text=scenario_text,
-                        session_level_interaction_text=session_level_interaction_text,
-                        user_id=user_id,
-                        hidden_state=hidden_state,
-                        golden_actions=golden_actions,
-                        raw_script=script
-                    )
-                    
-                    # --- C. Add to Bucket ---
-                    if is_unsolvable:
-                        if len(unsolvable_samples) < target_unsolvable:
-                            unsolvable_samples.append(sample_data)
-                            pbar.update(1)
-                            pbar.set_postfix({"Sol": len(solvable_samples), "Unsol": len(unsolvable_samples)})
-                    else:
-                        if len(solvable_samples) < target_solvable:
-                            solvable_samples.append(sample_data)
-                            pbar.update(1)
-                            pbar.set_postfix({"Sol": len(solvable_samples), "Unsol": len(unsolvable_samples)})
+                    except (AmbiguousIntentError, RuntimeError) as e:
+                            # [重要]: 将环境失败（如库存不足、意图歧义）捕获并放入 Error Bucket
+                            if len(error_samples) < target_error_count:
+                                err_sample = self._format_output_with_error(user_id, script, str(e))
+                                error_samples.append(err_sample)
+                                pbar.update(1)
+                            continue
 
                 except Exception as e:
                     logging.error(f"Unexpected error in loop: {e}", exc_info=True)
@@ -161,19 +163,56 @@ class TauBenchDataSynthesizer:
             logging.warning(f"Warning: Only generated {len(solvable_samples)}/{target_solvable} solvable samples.")
         if len(unsolvable_samples) < target_unsolvable:
             logging.warning(f"Warning: Only generated {len(unsolvable_samples)}/{target_unsolvable} unsolvable samples.")
+        if len(error_samples) < target_error_count:
+            logging.warning(f"Warning: Only generated {len(error_samples)}/{target_error_count} error samples.")
 
         # 5. 分别保存文件
-        self._save_split_files(solvable_samples, unsolvable_samples)
+        self._save_split_files(solvable_samples, unsolvable_samples, error_samples)
+
+    def _get_communication_info_from_raw_golden_actions(self, raw_golden_actions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """从原始动作序列中提取通信信息"""
+        processed_golden_actions = []
+        communication_infos = []
+        for act in raw_golden_actions:
+            if act['name'] == 'get_order_details':
+                communication_info = act.get('communication', [])
+                communication_infos.extend(communication_info)
+                if 'communication' in act:
+                    del act['communication']
+            processed_golden_actions.append(act)
+        return processed_golden_actions, communication_infos
 
     def _get_config(self, difficulty):
         """根据难度预设参数"""
         return DifficultyConfig(level=difficulty)
+    
+    def _format_output_with_error(self, user_id, script, error_msg):
+        """[New Helper] 专门用于 Debug 的错误样本格式化"""
+        return {
+            "target_user_id": user_id,
+            "error_reason": error_msg,
+            "failed_script": script,
+            "traceback": "Check generation.log for detail"
+        }
 
-    def _format_output(self, sample_id, scenario_text, session_level_interaction_text, user_id, hidden_state, golden_actions, raw_script):
+    def _format_output(self, sample_id, scenario_text, session_level_interaction_text, user_id, hidden_state, golden_actions, communication_infos, raw_script):
         """
         构造符合 Tau-bench 格式的 JSON，并添加 debug_info
         """
-        # 1. 构造 Evaluation Criteria (Actions)
+        user_obj = self.world.db['users'][user_id]
+        
+        # 1. 基础身份信息
+        known_info = [f"You are {user_obj['name']['first_name']} {user_obj['name']['last_name']}."]
+        unknown_info = []
+        
+        # --- Req 3 & Auth Logic ---
+        auth = hidden_state.get('auth_status', 'STANDARD')
+        if auth in ['STANDARD', 'WITHHOLD']:
+            known_info.append(f"Your email is {user_obj['email']}.")
+        elif auth == 'FORGOT':
+            known_info.append(f"Your zip code is {user_obj['address']['zip']}.")
+            unknown_info.append("You do not remember your email address.")
+        
         formatted_actions = []
         for idx, act in enumerate(golden_actions):
             formatted_actions.append({
@@ -182,28 +221,13 @@ class TauBenchDataSynthesizer:
                 "arguments": act['arguments'],
                 "info": None
             })
-
-        # 2. 提取生成策略标签 (为了调试)
+            
         strategies = []
         for step in raw_script['steps']:
             s_type = step.get('type', 'direct')
             intent = step.get('intent') or step.get('primary_intent', {}).get('intent') or "mixed"
             strategies.append(f"{s_type}:{intent}")
 
-        # 3. 组装 user_scenario
-        # 我们将 hidden_state 中的某些信息映射到 known_info/unknown_info
-        user_obj = self.world.db['users'][user_id]
-        known_info = [f"You are {user_obj['name']['first_name']} {user_obj['name']['last_name']}."]
-        unknown_info = []
-        
-        # --- Auth Formatting ---
-        auth = hidden_state.get('auth_status', 'STANDARD')
-        if auth == 'STANDARD' or auth == 'WITHHOLD':
-            known_info.append(f"Your email is {user_obj['email']}.")
-        elif auth == 'FORGOT':
-            known_info.append(f"Your zip code is {user_obj['address']['zip']}.")
-            unknown_info.append("You do not remember your email.")
-            
         return {
             "id": sample_id,
             "user_scenario": {
@@ -216,7 +240,8 @@ class TauBenchDataSynthesizer:
                 }
             },
             "evaluation_criteria": {
-                "actions": formatted_actions
+                "actions": formatted_actions,
+                "communicate_info": communication_infos
             },
             # --- DEBUG INFO (用于调试，发布时可移除) ---
             "debug_info": {
@@ -227,12 +252,13 @@ class TauBenchDataSynthesizer:
             }
         }
 
-    def _save_split_files(self, solvable, unsolvable):
+    def _save_split_files(self, solvable, unsolvable, error):
         """保存为两个独立文件，不生成 JSONL"""
         base_name, ext = os.path.splitext(self.output_path)
         
         path_sol = f"{base_name}_solvable{ext}"
         path_unsol = f"{base_name}_unsolvable{ext}"
+        path_error = f"{base_name}_error{ext}"
         
         print(f"Saving {len(solvable)} solvable samples to {path_sol}...")
         with open(path_sol, 'w', encoding='utf-8') as f:
@@ -241,6 +267,10 @@ class TauBenchDataSynthesizer:
         print(f"Saving {len(unsolvable)} unsolvable samples to {path_unsol}...")
         with open(path_unsol, 'w', encoding='utf-8') as f:
             json.dump(unsolvable, f, indent=4, ensure_ascii=False)
+        
+        print(f"Saving {len(error)} error samples to {path_error}...")
+        with open(path_error, 'w', encoding='utf-8') as f:
+            json.dump(error, f, indent=4, ensure_ascii=False)
 
     def _post_process_golden_actions(self, user_id: str, hidden_state: Dict, original_actions: List[Dict]) -> List[Dict]:
         """
@@ -262,8 +292,9 @@ class TauBenchDataSynthesizer:
         order_phase = []
         transaction_phase = []
 
-        # 1. 提取非 Order/User 类的操作 (即 Transaction Phase: Modify, Return, Cancel, Transfer)
+        # 1. 提取非 Order/User 类的操作 (即 Transaction Phase: Modify, Return, Cancel, Transfer以及Address的Modify)
         #    这些操作必须保持原始顺序
+        
         for act in original_actions:
             name = act['name']
             if name not in ['find_user_id_by_email', 'find_user_id_by_name_zip', 
@@ -273,7 +304,7 @@ class TauBenchDataSynthesizer:
         # 2. 构建 Auth Phase (用户鉴权与详情) - 严格去重，最多出现一次
         for act in original_actions:
             name = act['name']
-            if name in ['find_user_id_by_email', 'find_user_id_by_name_zip', 'get_user_details']:
+            if name in ['find_user_id_by_email', 'find_user_id_by_name_zip']:
                 if name not in seen_user_ops:
                     auth_phase.append(act)
                     seen_user_ops.add(name)
@@ -281,12 +312,14 @@ class TauBenchDataSynthesizer:
         # 3. 构建 Order Phase (智能订单查询)
         # 检查 hidden_state，看是否有任何一个涉及的任务是不记得 Order ID 的
         # known_order_ids 结构: {oid: bool}
-        has_forgotten_any_id = any(not k for k in hidden_state.get('known_order_ids', {}).values())
+        has_forgotten = any(not k for k in hidden_state.get('known_order_ids', {}).values())
+        has_refusal = any(act['name'] == 'get_user_details' for act in original_actions)
 
-        if has_forgotten_any_id:
-            # 策略 A: 模糊查询模式 -> 获取该用户所有订单的详情
-            user_orders = self.world.db['users'][user_id].get('orders', [])
-            for oid in user_orders:
+        if has_forgotten or has_refusal:
+            # 必须先获取用户详情以列出所有订单号
+            auth_phase.append({"name": "get_user_details", "arguments": {"user_id": user_id}})
+            all_user_orders = self.world.db['users'][user_id].get('orders', [])
+            for oid in all_user_orders:
                 if oid not in seen_order_ids:
                     order_phase.append({
                         "name": "get_order_details",
@@ -294,7 +327,7 @@ class TauBenchDataSynthesizer:
                     })
                     seen_order_ids.add(oid)
         else:
-            # 策略 B: 精确查询模式 -> 只保留 Simulator 生成过的查询，但去重
+            # 精确查询：只查询业务涉及到的订单
             for act in original_actions:
                 if act['name'] == 'get_order_details':
                     oid = act['arguments']['order_id']
@@ -302,10 +335,8 @@ class TauBenchDataSynthesizer:
                         order_phase.append(act)
                         seen_order_ids.add(oid)
 
-        # 4. 组装最终序列
-        # 顺序: 找人 -> 查人 -> 查订单(所有/特定) -> 执行业务操作
+        # 组装：Auth -> Order Lookup -> Business Transaction
         final_actions = auth_phase + order_phase + transaction_phase
-        
         return final_actions
 
 # ============================================================
@@ -319,4 +350,4 @@ if __name__ == "__main__":
     synthesizer = TauBenchDataSynthesizer(DB_PATH, OUTPUT_PATH)
     
     # 生成 10 条测试数据，难度设为 Hard 以测试复杂逻辑
-    synthesizer.generate(samples_per_user=5, target_solvable=10, target_unsolvable=10, difficulty='hard')
+    synthesizer.generate(samples_per_user=5, target_solvable=30, target_unsolvable=10, target_error_count=10, difficulty='hard')
