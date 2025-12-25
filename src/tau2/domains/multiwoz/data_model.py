@@ -1,0 +1,76 @@
+from typing import List, Optional, Dict, Any, Union
+from pydantic import BaseModel, Field
+
+class Restaurant(BaseModel):
+    id: Union[str, int]
+    name: str
+    address: Optional[str] = None
+    area: Optional[str] = None
+    food: Optional[str] = None
+    phone: Optional[str] = None
+    postcode: Optional[str] = None
+    pricerange: Optional[str] = None
+    type: Optional[str] = None
+    introduction: Optional[str] = None
+    location: Optional[List[float]] = None
+    signature: Optional[str] = None
+
+class Hotel(BaseModel):
+    id: Union[str, int]
+    name: str
+    address: Optional[str] = None
+    area: Optional[str] = None
+    internet: Optional[str] = None
+    parking: Optional[str] = None
+    phone: Optional[str] = None
+    postcode: Optional[str] = None
+    price: Optional[Dict[str, str]] = None
+    pricerange: Optional[str] = None
+    stars: Optional[str] = None
+    takesbookings: Optional[str] = None
+    type: Optional[str] = None
+    location: Optional[List[float]] = None
+
+class Attraction(BaseModel):
+    id: Union[str, int]
+    name: str
+    address: Optional[str] = None
+    area: Optional[str] = None
+    entrance_fee: Optional[str] = None
+    phone: Optional[str] = None
+    postcode: Optional[str] = None
+    type: Optional[str] = None
+    location: Optional[List[float]] = None
+    openhours: Optional[str] = None
+
+class Train(BaseModel):
+    trainID: str
+    day: Optional[str] = None
+    departure: Optional[str] = None
+    destination: Optional[str] = None
+    leaveAt: Optional[str] = None
+    arriveBy: Optional[str] = None
+    duration: Optional[str] = None
+    price: Optional[str] = None
+
+class Hospital(BaseModel):
+    id: Union[str, int]
+    department: Optional[str] = None
+    phone: Optional[str] = None
+
+class Police(BaseModel):
+    id: Union[str, int]
+    name: str
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    department: Optional[str] = None
+    postcode: Optional[str] = None
+
+class MultiWOZDB(BaseModel):
+    restaurants: List[Restaurant] = Field(default_factory=list)
+    hotels: List[Hotel] = Field(default_factory=list)
+    attractions: List[Attraction] = Field(default_factory=list)
+    trains: List[Train] = Field(default_factory=list)
+    hospitals: List[Hospital] = Field(default_factory=list)
+    police: List[Police] = Field(default_factory=list)
+

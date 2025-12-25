@@ -1,0 +1,2602 @@
+[
+    {
+        "id": "0",
+        "source_id": "SNG01856.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG01856.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a place to stay. The hotel should be in the cheap price range and should be in the type of hotel The hotel should include free parking and should include free wifi Once you find the hotel you want to book it for 6 people and 3 nights starting from tuesday If the booking fails how about 2 nights Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "1",
+        "source_id": "SNG0129.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0129.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You were robbed and are looking for help Make sure you get postcode, address, and phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "2",
+        "source_id": "PMUL1635.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL1635.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a place to stay. The hotel should have a star of 4 and should be in the east The hotel should include free wifi and should include free parking Once you find the hotel you want to book it for 3 people and 4 nights starting from monday Make sure you get the reference number You are also looking for a train. The train should depart from cambridge and should leave on friday The train should arrive by 19:45 and should go to bishops stortford Make sure you get travel time, departure time, and price",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "3",
+        "source_id": "MUL2168.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL2168.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should go to cambridge and should arrive by 20:45 The train should depart from birmingham new street and should leave on wednesday Once you find the train you want to make a booking for 5 people Make sure you get the reference number You are also looking for a place to stay. The hotel should have a star of 4 and should include free wifi The hotel doesn't need to have free parking and should be in the cheap price range If there is no such hotel, how about one that has free parking Once you find the hotel you want to book it for the same group of people and 5 nights starting from the same day Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "4",
+        "source_id": "SNG0073.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0073.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You want to book a taxi. The taxi should go to pizza hut fen ditton and should depart from saint john's college The taxi should leave after 17:15 Make sure you get car type and contact number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "5",
+        "source_id": "SNG01445.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG01445.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You were robbed and are looking for help Make sure you get address, phone number, and postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "6",
+        "source_id": "MUL2105.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL2105.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a place to stay. The hotel should be in the east and doesn't need to include internet The hotel should include free parking and should be in the type of guesthouse If there is no such hotel, how about one that has free wifi Make sure you get address You are also looking for a train. The train should leave on wednesday and should arrive by 11:30 The train should go to cambridge and should depart from ely Once you find the train you want to make a booking for 8 people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "7",
+        "source_id": "PMUL1690.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL1690.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should depart from norwich and should leave after 21:15 The train should leave on monday and should go to cambridge Make sure you get arrival time, travel time, and price You are also looking for a place to stay. The hotel should have a star of 4 and should be in the north The hotel should be in the moderate price range and should be in the type of hotel If there is no such hotel, how about one that is in the type of guesthouse Once you find the hotel you want to book it for 4 people and 2 nights starting from the same day Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "8",
+        "source_id": "MUL2395.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL2395.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for places to go in town. The attraction should be in the centre Make sure you get entrance fee, attraction type, and address You are also looking for a place to dine. The restaurant should be in the expensive price range and should be in the same area as the attraction The restaurant should serve caribbean food If there is no such restaurant, how about one that serves turkish food Make sure you get phone number, postcode, and address",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "9",
+        "source_id": "SNG0190.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0190.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You got injured and are looking for a hospital nearby Make sure you get address and phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "10",
+        "source_id": "PMUL1170.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL1170.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should depart from cambridge and should leave on wednesday The train should leave after 12:45 and should go to peterborough Make sure you get train ID, arrival time, and price You are also looking for places to go in town. The attraction should be in the centre and should be in the type of museum Make sure you get address, postcode, and phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "11",
+        "source_id": "SNG01741.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG01741.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You want to find a hospital in town. The hospital should have the paediatric clinic department Make sure you get address, postcode, and phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "12",
+        "source_id": "PMUL4899.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL4899.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and excited about seeing local tourist attractions You are looking for places to go in town. The attraction should be in the type of entertainment Make sure you get phone number, postcode, and address You are also looking for a restaurant. The restaurant should be in the south and should be in the expensive price range The restaurant should serve indian food Make sure you get address",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "13",
+        "source_id": "MUL2261.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL2261.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a particular hotel. Its name is called city centre north b and b Once you find the hotel you want to book it for 6 people and 4 nights starting from saturday If the booking fails how about 2 nights Make sure you get the reference number You are also looking for a train. The train should depart from bishops stortford and should go to cambridge The train should arrive by 14:45 and should be on the same day as the hotel booking Once you find the train you want to make a booking for the same group of people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "14",
+        "source_id": "SSNG0348.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SSNG0348.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a place to stay. The hotel should be in the north and should include free parking The hotel should be in the type of guesthouse Once you find the hotel you want to book it for 3 people and 2 nights starting from wednesday If the booking fails how about different hotel in the same  pricerange Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "15",
+        "source_id": "MUL0784.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0784.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should arrive by 08:15 and should go to cambridge The train should leave on monday and should depart from bishops stortford Once you find the train you want to make a booking for 2 people Make sure you get the reference number You are also looking for a place to stay. The hotel should be in the type of hotel and should be in the north The hotel should be in the cheap price range and should include free parking If there is no such hotel, how about one that is in the type of guesthouse Make sure you get postcode and whether they have internet",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "16",
+        "source_id": "MUL0886.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0886.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and excited about seeing local tourist attractions You are looking for places to go in town. The attraction should be in the centre and should be in the type of college Make sure you get postcode, entrance fee, and phone number You are also looking for a place to dine. The restaurant should serve indian food and should be in the same area as the attraction Make sure you get postcode, price range, and phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "17",
+        "source_id": "PMUL2512.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2512.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a place to stay. The hotel should have a star of 2 and should include free wifi The hotel should be in the type of hotel and should be in the expensive price range Once you find the hotel you want to book it for 2 people and 5 nights starting from friday If the booking fails how about 1 nights Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the type of college and should be in the centre Make sure you get phone number, address, and postcode You also want to book a taxi to commute between the two places You want to leave the attraction by 02:45 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "18",
+        "source_id": "SNG0548.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0548.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a particular restaurant. Its name is called pizza hut city centre Once you find the restaurant you want to book a table for 2 people at 19:45 on thursday Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "19",
+        "source_id": "MUL1474.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1474.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a place to dine. The restaurant should be in the expensive price range and should be in the centre Make sure you get address You are also looking for a train. The train should depart from cambridge and should go to norwich The train should arrive by 13:45 and should leave on thursday Once you find the train you want to make a booking for 6 people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "20",
+        "source_id": "PMUL4372.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL4372.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a restaurant. The restaurant should be in the south and should be in the expensive price range Once you find the restaurant you want to book a table for 3 people at 13:45 on wednesday Make sure you get the reference number You are also looking for a place to stay. The hotel should include free parking and should be in the same price range as the restaurant The hotel should include free wifi Once you find the hotel you want to book it for the same group of people and 3 nights starting from the same day If the booking fails how about 1 nights Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "21",
+        "source_id": "PMUL4047.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL4047.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a particular restaurant. Its name is called caffe uno Once you find the restaurant you want to book a table for 1 people at 16:15 on friday Make sure you get the reference number You are also looking for a train. The train should be on the same day as the restaurant booking and should go to cambridge The train should arrive by 08:15 and should depart from peterborough Once you find the train you want to make a booking for the same group of people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "22",
+        "source_id": "PMUL1181.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL1181.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should leave after 18:45 and should go to cambridge The train should leave on wednesday and should depart from norwich Once you find the train you want to make a booking for 1 people Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the east and should be in the type of mutliple sports Make sure you get phone number and postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "23",
+        "source_id": "PMUL0287.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL0287.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a particular restaurant. Its name is called riverside brasserie Once you find the restaurant you want to book a table for 6 people at 14:30 on sunday Make sure you get the reference number You are also looking for a place to stay. The hotel should be in the south and should be in the type of hotel The hotel should have a star of 4 If there is no such hotel, how about one that is in the type of guesthouse Make sure you get postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "24",
+        "source_id": "PMUL3470.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3470.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a particular hotel. Its name is called express by holiday inn cambridge Once you find the hotel you want to book it for 7 people and 4 nights starting from monday Make sure you get the reference number You are also looking for a train. The train should go to birmingham new street and should arrive by 17:30 The train should leave on friday and should depart from cambridge Make sure you get travel time",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "25",
+        "source_id": "PMUL0151.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL0151.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a place to dine. The restaurant should be in the cheap price range and should be in the centre Once you find the restaurant you want to book a table for 1 people at 19:15 on monday If the booking fails how about 18:15 Make sure you get the reference number You are also looking for a place to stay. The hotel should include free parking and should be in the same area as the restaurant The hotel should have a star of 0 Make sure you get phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "26",
+        "source_id": "MUL0586.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0586.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a train. The train should leave on saturday and should leave after 19:45 The train should go to cambridge and should depart from broxbourne Make sure you get price and train ID You are also looking for places to go in town. The attraction should be in the type of college and should be in the centre Make sure you get phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "27",
+        "source_id": "PMUL3552.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3552.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should leave on wednesday and should arrive by 08:00 The train should depart from stevenage and should go to cambridge Once you find the train you want to make a booking for 7 people Make sure you get the reference number You are also looking for a place to stay. The hotel should be in the centre and should have a star of 0 The hotel should be in the cheap price range Make sure you get whether they have free parking and hotel type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "28",
+        "source_id": "PMUL1539.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL1539.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a place to stay. The hotel should have a star of 4 and should be in the east The hotel should include free wifi Once you find the hotel you want to book it for 8 people and 5 nights starting from friday If the booking fails how about sunday Make sure you get the reference number You are also looking for a train. The train should leave after 14:00 and should be on the same day as the hotel booking The train should go to cambridge and should depart from norwich Make sure you get train ID, travel time, and price",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "29",
+        "source_id": "MUL1790.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1790.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should leave on saturday and should depart from peterborough The train should go to cambridge and should leave after 18:15 Make sure you get price and train ID You are also looking for places to go in town. The attraction should be in the type of college and should be in the centre Make sure you get address",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "30",
+        "source_id": "PMUL3021.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3021.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a train. The train should arrive by 08:45 and should leave on saturday The train should depart from cambridge and should go to ely Once you find the train you want to make a booking for 7 people Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the centre Make sure you get postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "31",
+        "source_id": "SNG0699.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0699.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a restaurant. The restaurant should be in the expensive price range and should serve italian food Once you find the restaurant you want to book a table for 5 people at 11:30 on sunday If the booking fails how about 10:30 Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "32",
+        "source_id": "SNG0228.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0228.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You want to find a hospital in town. The hospital should have the paediatric intensive care unit department Make sure you get postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "33",
+        "source_id": "PMUL3296.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3296.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a place to stay. The hotel should be in the type of guesthouse and should be in the north The hotel should include free parking and should have a star of 4 Once you find the hotel you want to book it for 2 people and 4 nights starting from tuesday If the booking fails how about thursday Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the west and should be in the type of museum Make sure you get entrance fee",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "34",
+        "source_id": "MUL1434.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1434.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should leave after 15:15 and should go to cambridge The train should depart from broxbourne and should leave on saturday Once you find the train you want to make a booking for 2 people Make sure you get the reference number You are also looking for a restaurant. The restaurant should be in the centre and should serve italian food Once you find the restaurant you want to book a table for the same group of people at 19:45 on the same day If the booking fails how about 18:45 Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "35",
+        "source_id": "PMUL2203.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2203.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and excited about seeing local tourist attractions You are looking for a place to dine. The restaurant should be in the centre and should serve british food The restaurant should be in the moderate price range Once you find the restaurant you want to book a table for 2 people at 13:30 on friday If the booking fails how about tuesday Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the type of nightclub and should be in the same area as the restaurant Make sure you get phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "36",
+        "source_id": "PMUL3250.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3250.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a place to dine. The restaurant should serve australian food and should be in the expensive price range The restaurant should be in the north If there is no such restaurant, how about one that serves asian oriental food Once you find the restaurant you want to book a table for 6 people at 15:00 on saturday If the booking fails how about monday Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the same area as the restaurant Make sure you get postcode and phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "37",
+        "source_id": "PMUL0510.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL0510.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a place to dine. The restaurant should be in the expensive price range and should serve thai food Once you find the restaurant you want to book a table for 2 people at 11:45 on monday Make sure you get the reference number You are also looking for a train. The train should arrive by 11:00 and should go to london liverpool street The train should leave on tuesday and should depart from cambridge Once you find the train you want to make a booking for the same group of people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "38",
+        "source_id": "MUL1124.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1124.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a place to stay. The hotel should include free parking and should have a star of 4 The hotel should be in the centre Make sure you get address, postcode, and price range You are also looking for places to go in town. The attraction should be in the same area as the hotel and should be in the type of college Make sure you get entrance fee, postcode, and address",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "39",
+        "source_id": "PMUL3719.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3719.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a restaurant. The restaurant should serve vegetarian food and should be in the centre If there is no such restaurant, how about one that serves asian oriental food Once you find the restaurant you want to book a table for 4 people at 19:15 on thursday Make sure you get the reference number You are also looking for a particular hotel. Its name is called kirkwood house Make sure you get postcode You also want to book a taxi to commute between the two places You want to make sure it arrives the restaurant by the booked time Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "40",
+        "source_id": "PMUL4648.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL4648.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a particular attraction. Its name is called nusha Make sure you get postcode and address You are also looking for a place to dine. The restaurant should be in the expensive price range and should serve indian food The restaurant should be in the centre Make sure you get address",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "41",
+        "source_id": "PMUL2437.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2437.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a restaurant. The restaurant should be in the centre and should be in the moderate price range Make sure you get food type and postcode You are also looking for places to go in town. The attraction should be in the type of mutliple sports and should be in the same area as the restaurant If there is no such attraction, how about one that is in the type of architecture Make sure you get phone number, entrance fee, and address",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "42",
+        "source_id": "SNG0297.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0297.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a train. The train should depart from london liverpool street and should leave after 10:00 The train should go to cambridge and should leave on friday Make sure you get train ID",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "43",
+        "source_id": "PMUL2049.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2049.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for places to go in town. The attraction should be in the centre Make sure you get entrance fee, phone number, and postcode You are also looking for a place to dine. The restaurant should be in the moderate price range and should be in the same area as the attraction Once you find the restaurant you want to book a table for 6 people at 12:00 on tuesday Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "44",
+        "source_id": "SNG01722.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG01722.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a particular hotel. Its name is called autumn house Once you find the hotel you want to book it for 8 people and 2 nights starting from monday If the booking fails how about wednesday Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "45",
+        "source_id": "PMUL2100.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2100.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for places to go in town. The attraction should be in the type of college Make sure you get address and area You are also looking for a particular restaurant. Its name is called thanh binh Once you find the restaurant you want to book a table for 7 people at 13:30 on sunday If the booking fails how about friday Make sure you get the reference number You also want to book a taxi to commute between the two places You want to make sure it arrives the restaurant by the booked time Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "46",
+        "source_id": "MUL1853.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1853.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should arrive by 11:30 and should leave on friday The train should depart from bishops stortford and should go to cambridge Once you find the train you want to make a booking for 5 people Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the type of mutliple sports and should be in the centre If there is no such attraction, how about one that is in the type of architecture Make sure you get phone number and postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "47",
+        "source_id": "MUL2694.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL2694.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a place to stay. The hotel should be in the moderate price range and should be in the south The hotel should have a star of 4 Once you find the hotel you want to book it for 6 people and 2 nights starting from thursday Make sure you get the reference number You are also looking for a particular attraction. Its name is called wandlebury country park Make sure you get phone number You also want to book a taxi to commute between the two places You want to leave the hotel by 24:45 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "48",
+        "source_id": "SNG1006.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG1006.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a place to stay. The hotel should be in the centre and should be in the type of hotel The hotel should include free parking and should have a star of 3 Once you find the hotel you want to book it for 6 people and 4 nights starting from saturday If the booking fails how about 2 nights Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "49",
+        "source_id": "SNG1345.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG1345.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for places to go in town. The attraction should be in the centre and should be in the type of mutliple sports If there is no such attraction, how about one that is in the type of cinema Make sure you get entrance fee, phone number, and postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "50",
+        "source_id": "MUL1299.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1299.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a restaurant. The restaurant should be in the south and should be in the moderate price range Make sure you get postcode You are also looking for a place to stay. The hotel should have a star of 3 and should include free parking The hotel should be in the type of guesthouse and should be in the same area as the restaurant Once you find the hotel you want to book it for 2 people and 3 nights starting from saturday Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "51",
+        "source_id": "MUL1490.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1490.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a restaurant. The restaurant should serve modern european food and should be in the moderate price range The restaurant should be in the centre Make sure you get address and postcode You are also looking for a train. The train should leave on wednesday and should leave after 10:15 The train should go to cambridge and should depart from leicester Once you find the train you want to make a booking for 1 people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "52",
+        "source_id": "PMUL2749.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2749.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and excited about seeing local tourist attractions You are looking for a particular hotel. Its name is called leverton house Once you find the hotel you want to book it for 5 people and 4 nights starting from sunday Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the south Make sure you get attraction type and entrance fee You also want to book a taxi to commute between the two places You want to leave the attraction by 08:45 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "53",
+        "source_id": "PMUL2804.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2804.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and excited about seeing local tourist attractions You are looking for a place to stay. The hotel should include free wifi and should be in the expensive price range The hotel should be in the type of guesthouse and should be in the east If there is no such hotel, how about one that is in the cheap price range Once you find the hotel you want to book it for 3 people and 2 nights starting from tuesday Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the type of architecture and should be in the centre Make sure you get postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "54",
+        "source_id": "MUL1628.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1628.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a place to dine. The restaurant should serve gastropub food and should be in the east Make sure you get phone number, address, and postcode You are also looking for a train. The train should arrive by 11:45 and should go to leicester The train should leave on saturday and should depart from cambridge Make sure you get price and travel time",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "55",
+        "source_id": "PMUL2202.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2202.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a place to dine. The restaurant should be in the centre and should be in the moderate price range The restaurant should serve south indian food If there is no such restaurant, how about one that serves british food Once you find the restaurant you want to book a table for 4 people at 15:15 on thursday Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the same area as the restaurant and should be in the type of boat Make sure you get phone number, entrance fee, and postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "56",
+        "source_id": "SNG01450.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG01450.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a train. The train should go to cambridge and should depart from norwich The train should leave on monday and should arrive by 08:30 Make sure you get departure time, train ID, and price",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "57",
+        "source_id": "SNG0131.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0131.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for the Parkside Police Station Make sure you get postcode and address",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "58",
+        "source_id": "SNG0984.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0984.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a place to stay. The hotel should have a star of 4 and should be in the north The hotel doesn't need to include internet If there is no such hotel, how about one that has free wifi Once you find the hotel you want to book it for 6 people and 4 nights starting from thursday Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "59",
+        "source_id": "PMUL1419.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL1419.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a particular attraction. Its name is called clare hall Make sure you get phone number and address You are also looking for a train. The train should depart from bishops stortford and should leave on thursday The train should go to cambridge and should leave after 08:45 Make sure you get arrival time and train ID",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "60",
+        "source_id": "SNG0798.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0798.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a particular hotel. Its name is called the cambridge belfry Once you find the hotel you want to book it for 4 people and 2 nights starting from saturday Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "61",
+        "source_id": "MUL0161.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0161.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a restaurant. The restaurant should be in the centre and should be in the expensive price range Once you find the restaurant you want to book a table for 1 people at 16:45 on friday If the booking fails how about 15:45 Make sure you get the reference number You are also looking for a place to stay. The hotel should include free wifi and should be in the same price range as the restaurant The hotel should include free parking and should be in the type of hotel Once you find the hotel you want to book it for the same group of people and 4 nights starting from the same day Make sure you get the reference number You also want to book a taxi to commute between the two places You want to make sure it arrives the restaurant by the booked time Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "62",
+        "source_id": "PMUL2803.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2803.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and excited about seeing local tourist attractions You are looking for a particular attraction. Its name is called king's college Make sure you get postcode, attraction type, and phone number You are also looking for a place to stay. The hotel should have a star of 4 and should be in the expensive price range The hotel should be in the north If there is no such hotel, how about one that is in the moderate price range Once you find the hotel you want to book it for 6 people and 2 nights starting from friday If the booking fails how about 1 nights Make sure you get the reference number You also want to book a taxi to commute between the two places You want to leave the attraction by 13:00 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "63",
+        "source_id": "MUL2499.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL2499.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a restaurant. The restaurant should be in the centre and should be in the cheap price range Once you find the restaurant you want to book a table for 8 people at 18:30 on thursday If the booking fails how about 17:30 Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the same area as the restaurant and should be in the type of entertainment If there is no such attraction, how about one that is in the type of architecture Make sure you get entrance fee You also want to book a taxi to commute between the two places You want to make sure it arrives the restaurant by the booked time Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "64",
+        "source_id": "MUL1575.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1575.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a particular restaurant. Its name is called restaurant two two Once you find the restaurant you want to book a table for 8 people at 11:15 on friday If the booking fails how about 10:15 Make sure you get the reference number You are also looking for a train. The train should depart from cambridge and should leave after 12:15 The train should go to peterborough and should leave on saturday Once you find the train you want to make a booking for the same group of people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "65",
+        "source_id": "MUL2690.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL2690.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for places to go in town. The attraction should be in the centre and should be in the type of entertainment If there is no such attraction, how about one that is in the type of boat Make sure you get address and entrance fee You are also looking for a place to stay. The hotel should be in the type of guesthouse and should be in the moderate price range The hotel should have a star of 3 Once you find the hotel you want to book it for 2 people and 2 nights starting from saturday Make sure you get the reference number You also want to book a taxi to commute between the two places You want to leave the attraction by 08:00 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "66",
+        "source_id": "MUL0925.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0925.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a particular attraction. Its name is called lynne strover gallery Make sure you get entrance fee You are also looking for a restaurant. The restaurant should be in the moderate price range and should be in the centre The restaurant should serve christmas food If there is no such restaurant, how about one that serves italian food Make sure you get phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "67",
+        "source_id": "MUL1005.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1005.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a particular attraction. Its name is called saint john's college Make sure you get area, address, and entrance fee You are also looking for a place to stay. The hotel should include free parking and should be in the moderate price range The hotel should include free wifi and should have a star of 3 Make sure you get address You also want to book a taxi to commute between the two places You want to leave the hotel by 04:15 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "68",
+        "source_id": "MUL0602.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0602.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a place to stay. The hotel should include free wifi and should be in the moderate price range The hotel should be in the south and should have a star of 4 Once you find the hotel you want to book it for 4 people and 2 nights starting from sunday Make sure you get the reference number You are also looking for a train. The train should arrive by 10:45 and should depart from peterborough The train should go to cambridge and should be on the same day as the hotel booking Make sure you get price and travel time",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "69",
+        "source_id": "MUL0671.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0671.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a train. The train should arrive by 10:30 and should leave on saturday The train should go to cambridge and should depart from birmingham new street Make sure you get train ID You are also looking for a place to stay. The hotel should include free wifi and should be in the moderate price range The hotel should be in the type of guesthouse and should be in the north Once you find the hotel you want to book it for 7 people and 5 nights starting from the same day If the booking fails how about 4 nights Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "70",
+        "source_id": "SNG1046.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG1046.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a place to stay. The hotel should include free wifi and should have a star of 3 The hotel should be in the type of hotel Once you find the hotel you want to book it for 3 people and 2 nights starting from monday Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "71",
+        "source_id": "SNG0104.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG0104.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You were in a car accident dispute and are looking for help Make sure you get address, phone number, and postcode",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "72",
+        "source_id": "PMUL4053.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL4053.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a restaurant. The restaurant should be in the centre and should serve italian food Make sure you get phone number, postcode, and address You are also looking for places to go in town. The attraction should be in the type of college Make sure you get entrance fee, postcode, and address",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "73",
+        "source_id": "SNG1197.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG1197.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You want to book a taxi. The taxi should depart from curry prince and should leave after 08:15 The taxi should go to kettle's yard Make sure you get car type and contact number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "74",
+        "source_id": "MUL1265.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1265.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a place to stay. The hotel should be in the type of hotel and should be in the moderate price range The hotel doesn't need to have free parking and should include free wifi Make sure you get star of the hotel You are also looking for a place to dine. The restaurant should be in the centre and should serve european food The restaurant should be in the same price range as the hotel Once you find the restaurant you want to book a table for 4 people at 17:15 on friday Make sure you get the reference number You also want to book a taxi to commute between the two places You want to make sure it arrives the restaurant by the booked time Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "75",
+        "source_id": "WOZ20259.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue WOZ20259.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "Task 08451: You want to find an expensive restaurant and it should be in the east part of town. You want to know the address of the venue.",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "76",
+        "source_id": "MUL1223.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1223.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a place to dine. The restaurant should be in the moderate price range and should be in the centre Make sure you get phone number and postcode You are also looking for a place to stay. The hotel should be in the type of guesthouse and should include free parking The hotel should be in the expensive price range If there is no such hotel, how about one that is in the moderate price range Make sure you get area, postcode, and star of the hotel",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "77",
+        "source_id": "PMUL2596.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2596.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and excited about seeing local tourist attractions You are looking for a particular hotel. Its name is called arbury lodge guesthouse Once you find the hotel you want to book it for 4 people and 4 nights starting from tuesday If the booking fails how about 3 nights Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the type of college and should be in the west Make sure you get address, phone number, and entrance fee You also want to book a taxi to commute between the two places You want to leave the hotel by 04:45 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "78",
+        "source_id": "MUL2037.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL2037.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a train. The train should leave on thursday and should depart from stansted airport The train should go to cambridge and should leave after 20:45 Once you find the train you want to make a booking for 1 people Make sure you get the reference number You are also looking for a place to stay. The hotel should include free parking and should be in the type of guesthouse The hotel should be in the moderate price range and should have a star of 4 Make sure you get phone number, whether they have internet, and area",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "79",
+        "source_id": "MUL1497.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1497.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a restaurant. The restaurant should serve portuguese food and should be in the east The restaurant should be in the expensive price range If there is no such restaurant, how about one that serves british food Once you find the restaurant you want to book a table for 4 people at 19:30 on wednesday Make sure you get the reference number You are also looking for a train. The train should leave on thursday and should depart from cambridge The train should arrive by 13:00 and should go to ely Make sure you get departure time, travel time, and price",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "80",
+        "source_id": "MUL2256.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL2256.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a place to stay. The hotel should be in the south and doesn't need to have free parking The hotel should be in the type of guesthouse If there is no such hotel, how about one that has free parking Once you find the hotel you want to book it for 4 people and 3 nights starting from friday Make sure you get the reference number You are also looking for a train. The train should be on the same day as the hotel booking and should go to cambridge The train should arrive by 20:00 and should depart from stevenage Once you find the train you want to make a booking for the same group of people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "81",
+        "source_id": "MUL0076.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0076.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a place to stay. The hotel should be in the type of guesthouse and doesn't need to include internet The hotel should be in the cheap price range and should be in the north If there is no such hotel, how about one that is in the moderate price range Once you find the hotel you want to book it for 7 people and 4 nights starting from monday If the booking fails how about 3 nights Make sure you get the reference number You are also looking for a place to dine. The restaurant should be in the same area as the hotel and should be in the same price range as the hotel The restaurant should serve swiss food If there is no such restaurant, how about one that serves indian food Make sure you get address and postcode You also want to book a taxi to commute between the two places You want to leave the restaurant by 17:30 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "82",
+        "source_id": "PMUL2636.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL2636.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a particular hotel. Its name is called a and b guest house Once you find the hotel you want to book it for 6 people and 4 nights starting from tuesday Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the type of architecture and should be in the west If there is no such attraction, how about one that is in the type of museum Make sure you get postcode, entrance fee, and address You also want to book a taxi to commute between the two places You want to leave the attraction by 13:45 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "83",
+        "source_id": "PMUL3027.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3027.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for places to go in town. The attraction should be in the centre Make sure you get entrance fee You are also looking for a train. The train should depart from leicester and should arrive by 16:15 The train should go to cambridge and should leave on monday Make sure you get travel time",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "84",
+        "source_id": "WOZ20114.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue WOZ20114.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "Task 08475: You are looking for a cheap restaurant and it should be in the north part of town. You want to know the address and type of food of the venue.",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "85",
+        "source_id": "MUL1100.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1100.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and excited about seeing local tourist attractions You are looking for a place to stay. The hotel should be in the type of guesthouse and should be in the centre The hotel should have a star of 3 If there is no such hotel, how about one that is in the type of hotel Once you find the hotel you want to book it for 8 people and 3 nights starting from sunday Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the same area as the hotel Make sure you get postcode and attraction type You also want to book a taxi to commute between the two places You want to leave the hotel by 24:00 Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "86",
+        "source_id": "MUL0476.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0476.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should depart from cambridge and should leave after 10:00 The train should go to birmingham new street and should leave on thursday Once you find the train you want to make a booking for 6 people Make sure you get the reference number You are also looking for a particular attraction. Its name is called abbey pool and astroturf pitch Make sure you get address and phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "87",
+        "source_id": "PMUL4469.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL4469.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a train. The train should depart from cambridge and should leave on tuesday The train should go to ely and should leave after 19:15 Once you find the train you want to make a booking for 2 people Make sure you get the reference number You are also looking for places to go in town. The attraction should be in the west and should be in the type of college Make sure you get entrance fee, address, and phone number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "88",
+        "source_id": "MUL0129.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL0129.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a place to dine. The restaurant should serve modern global food and should be in the expensive price range If there is no such restaurant, how about one that serves chinese food Make sure you get postcode You are also looking for a particular hotel. Its name is called home from home Make sure you get address, whether they have free parking, and whether they have internet",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "89",
+        "source_id": "PMUL0263.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL0263.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a particular hotel. Its name is called a and b guest house Once you find the hotel you want to book it for 1 people and 5 nights starting from saturday Make sure you get the reference number You are also looking for a place to dine. The restaurant should serve crossover food and should be in the moderate price range The restaurant should be in the east If there is no such restaurant, how about one that serves indian food Once you find the restaurant you want to book a table for the same group of people at 14:00 on the same day If the booking fails how about sunday Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "90",
+        "source_id": "PMUL3597.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3597.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a particular attraction. Its name is called saint john's college Make sure you get address and entrance fee You are also looking for a train. The train should leave after 11:15 and should leave on friday The train should depart from leicester and should go to cambridge Once you find the train you want to make a booking for 1 people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "91",
+        "source_id": "PMUL1454.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL1454.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for places to go in town. The attraction should be in the type of mutliple sports and should be in the west If there is no such attraction, how about one that is in the type of college Make sure you get address, postcode, and entrance fee You are also looking for a train. The train should depart from broxbourne and should leave on tuesday The train should go to cambridge and should leave after 17:45 Make sure you get train ID, travel time, and arrival time",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "92",
+        "source_id": "MUL1618.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1618.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a train. The train should leave on monday and should go to bishops stortford The train should depart from cambridge and should arrive by 15:15 Make sure you get departure time and train ID You are also looking for a place to dine. The restaurant should be in the centre and should serve italian food The restaurant should be in the cheap price range Once you find the restaurant you want to book a table for 7 people at 10:45 on the same day Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "93",
+        "source_id": "PMUL3342.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3342.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are traveling to Cambridge and looking forward to try local restaurants You are looking for a place to dine. The restaurant should be in the cheap price range and should serve chinese food Once you find the restaurant you want to book a table for 4 people at 16:45 on sunday If the booking fails how about monday Make sure you get the reference number You are also looking for a train. The train should depart from cambridge and should leave on tuesday The train should arrive by 13:30 and should go to london kings cross Once you find the train you want to make a booking for the same group of people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "94",
+        "source_id": "PMUL0906.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL0906.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a train. The train should go to ely and should leave after 14:30 The train should leave on monday and should depart from cambridge Make sure you get price You are also looking for a particular restaurant. Its name is called midsummer house restaurant Once you find the restaurant you want to book a table for 7 people at 10:15 on the same day If the booking fails how about 9:15 Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "95",
+        "source_id": "MUL1489.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue MUL1489.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a place to dine. The restaurant should serve catalan food and should be in the centre If there is no such restaurant, how about one that serves french food Once you find the restaurant you want to book a table for 8 people at 17:30 on friday If the booking fails how about 16:30 Make sure you get the reference number You are also looking for a train. The train should depart from peterborough and should go to cambridge The train should arrive by 11:15 and should be on the same day as the restaurant booking Once you find the train you want to make a booking for the same group of people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "96",
+        "source_id": "PMUL0695.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL0695.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are planning your trip in Cambridge You are looking for a restaurant. The restaurant should be in the moderate price range and should be in the south Once you find the restaurant you want to book a table for 3 people at 17:30 on monday Make sure you get the reference number You are also looking for a train. The train should leave on tuesday and should leave after 20:00 The train should go to kings lynn and should depart from cambridge Once you find the train you want to make a booking for the same group of people Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "97",
+        "source_id": "PMUL0307.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL0307.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a particular hotel. Its name is called city centre north b and b Once you find the hotel you want to book it for 7 people and 3 nights starting from sunday If the booking fails how about saturday Make sure you get the reference number You are also looking for a place to dine. The restaurant should be in the centre and should be in the cheap price range The restaurant should serve portuguese food Once you find the restaurant you want to book a table for the same group of people at 18:00 on the same day If the booking fails how about 17:00 Make sure you get the reference number You also want to book a taxi to commute between the two places You want to make sure it arrives the restaurant by the booked time Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "98",
+        "source_id": "PMUL3045.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue PMUL3045.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for information in Cambridge You are looking for a particular hotel. Its name is called the lensfield hotel Once you find the hotel you want to book it for 3 people and 5 nights starting from monday Make sure you get the reference number You are also looking for a restaurant. The restaurant should be in the centre and should be in the expensive price range The restaurant should serve french food Once you find the restaurant you want to book a table for the same group of people at 12:30 on the same day Make sure you get the reference number You also want to book a taxi to commute between the two places You want to make sure it arrives the restaurant by the booked time Make sure you get contact number and car type",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    },
+    {
+        "id": "99",
+        "source_id": "SNG01608.json",
+        "description": {
+            "purpose": "MultiWOZ dialogue SNG01608.json",
+            "relevant_policies": null,
+            "notes": null
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are looking for a place to dine. The restaurant should be in the moderate price range and should serve portuguese food If there is no such restaurant, how about one that serves turkish food Once you find the restaurant you want to book a table for 1 people at 14:00 on monday Make sure you get the reference number",
+                "domain": "multiwoz",
+                "reason_for_call": "I need help with general.",
+                "known_info": "You are a tourist in Cambridge.",
+                "unknown_info": null
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [],
+            "communicate_info": [],
+            "nl_assertions": []
+        },
+        "annotations": null
+    }
+]

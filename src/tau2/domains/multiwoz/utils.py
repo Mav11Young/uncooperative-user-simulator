@@ -1,0 +1,18 @@
+import os
+from pathlib import Path
+
+# 获取当前文件所在目录的父级目录的父级目录... 找到项目根目录
+# 假设结构是 src/tau2/domains/multiwoz/utils.py
+# 数据在 data/tau2/domains/multiwoz/
+
+MULTIWOZ_DATA_DIR = Path(os.environ.get("TAU2_DATA_DIR", "data")) / "tau2" / "domains" / "multiwoz"
+
+RESTAURANT_DB_PATH = MULTIWOZ_DATA_DIR / "restaurant_db.json"
+HOTEL_DB_PATH = MULTIWOZ_DATA_DIR / "hotel_db.json"
+ATTRACTION_DB_PATH = MULTIWOZ_DATA_DIR / "attraction_db.json"
+TRAIN_DB_PATH = MULTIWOZ_DATA_DIR / "train_db.json"
+HOSPITAL_DB_PATH = MULTIWOZ_DATA_DIR / "hospital_db.json"
+POLICE_DB_PATH = MULTIWOZ_DATA_DIR / "police_db.json"
+MULTIWOZ_POLICY_PATH = MULTIWOZ_DATA_DIR / "policy.md"
+MULTIWOZ_TASK_SET_PATH = MULTIWOZ_DATA_DIR / "tasks.json"
+
