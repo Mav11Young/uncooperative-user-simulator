@@ -17,15 +17,19 @@ AGENT_PORT=8007
 HOST="0.0.0.0"
 
 # 显卡分配
-AGENT_GPUS="0,1"
+AGENT_GPUS="0,1,2,3"
 AGENT_SIZE="32"
+AGENT_LLM_TYPE="qwen-2.5"
+# AGENT_SIZE="30"
+# AGENT_LLM_TYPE="qwen3-moe"
 
 # User 轮换模型列表 (你可以根据需要调整顺序或删减)
 # 注意：确保 72B 作为 user 时 GPU 2,3 显存足够，如果不够可能需要调整策略
 # USER_MODEL_SIZES=("72") 
 # USER_MODEL_SIZES=("3" "7" "14" "32" "72") 
-USER_MODEL_SIZES=("32" "72") 
-USER_GPUS="2,3,4,5"
+USER_MODEL_SIZES=("14" "32" "72") 
+USER_GPUS="4,5,6,7"
+USER_LLM_TYPE="qwen-2.5"
 
 # 全局 PID 记录
 USER_VLLM_PID=""
@@ -63,9 +67,16 @@ start_vllm() {
     local gpus="$2"
     local port="$3"
     local role="$4"
+    local llm_type="$5"
     
-    local model_path="${MODELS_ROOT}/Qwen2.5-${size}B-Instruct"
-    local model_short_name="qwen-2.5-${size}b" # 映射为短名字供 tau2 调用
+    local model_short_name="${llm_type}-${size}b" # 映射为短名字供 tau2 调用
+
+    if [[ "$llm_type" == "qwen3-moe" ]]; then
+        local model_path="${MODELS_ROOT}/Qwen3-${size}B-A3B-Instruct-2507"
+    else
+        local model_path="${MODELS_ROOT}/Qwen2.5-${size}B-Instruct"
+    fi
+
     local log_file="${LOG_DIR}/vllm_${role}_${model_short_name}.log"
     
     # 计算 GPU 数量
@@ -128,10 +139,12 @@ run_tau_supervisor() {
     local agent_size="$2"
     local current_user_port="$3"
     local user_simulator="$4"
+    local agent_llm_type="$5"
+    local user_llm_type="$6"
 
     # 构造短名称
-    local user_model_name="qwen-2.5-${user_size}b"
-    local agent_model_name="qwen-2.5-${agent_size}b"
+    local agent_model_name="${agent_llm_type}-${agent_size}b"
+    local user_model_name="${user_llm_type}-${user_size}b"
     
     # 导出 API Base
     export VLLM_API_BASE_USER="http://${HOST}:${current_user_port}/v1"
@@ -141,10 +154,10 @@ run_tau_supervisor() {
     echo ">>> API BASE AGENT: $VLLM_API_BASE_AGENT"
 
     # 需要测试的 domain 列表
-    local domains=("retail_train")
+    local domains=("retail")
     # local domains=("retail" "airline")
     local trials=5
-    local temperature=0.8
+    local temperature=0.2
 
     conda activate taubench
 
@@ -157,8 +170,11 @@ run_tau_supervisor() {
         while true; do
             echo "=== [Supervisor] Starting tau2 run ==="
             
-            local exp_name="Base-${domain}-trial_${trials}_llm_agent_${agent_model_name}_${user_simulator}_${user_model_name}_temperature${temperature}"
+            local save_dir="Base-${domain}"
+            local exp_name="${save_dir}/trial_${trials}_llm_agent_${agent_model_name}_${user_simulator}_${user_model_name}_temperature${temperature}"
             local exp_log="logs/${exp_name}.log"
+            mkdir -p "logs/${save_dir}"
+            mkdir -p "data/simulations/${save_dir}"
 
             # 直接调用 tau2，避免多层 bash 调用导致的环境变量传递问题
             # 同时也对应了你提供的 run_exp.sh 逻辑
@@ -193,9 +209,9 @@ run_tau_supervisor() {
 
 # 1. 启动固定的 Agent vLLM (72B)
 echo "###############################################"
-echo "Starting Fixed Agent vLLM (72B)"
+echo "Starting Fixed Agent vLLM (${AGENT_SIZE})"
 echo "###############################################"
-start_vllm "${AGENT_SIZE}" "${AGENT_GPUS}" "${AGENT_PORT}" "agent"
+start_vllm "${AGENT_SIZE}" "${AGENT_GPUS}" "${AGENT_PORT}" "agent" "${AGENT_LLM_TYPE}"
 wait_for_vllm_ready "${AGENT_PORT}" "agent"
 
 # 2. 轮流启动 User vLLM 并运行实验
@@ -218,14 +234,13 @@ for u_size in "${USER_MODEL_SIZES[@]}"; do
         
         # 使用独立的 User 端口
         CURRENT_USER_PORT=$USER_PORT
-        start_vllm "${u_size}" "${USER_GPUS}" "${USER_PORT}" "user"
+        start_vllm "${u_size}" "${USER_GPUS}" "${USER_PORT}" "user" "${USER_LLM_TYPE}"
         wait_for_vllm_ready "${USER_PORT}" "user"
     fi
 
     # 运行实验 (包含 Supervisor 逻辑)
-    run_tau_supervisor "${u_size}" "${AGENT_SIZE}" "${CURRENT_USER_PORT}" "prompt_stack_user_simulator"
-    run_tau_supervisor "${u_size}" "${AGENT_SIZE}" "${CURRENT_USER_PORT}" "prompt_stack_user_simulator_v2"
-    # run_tau_supervisor "${u_size}" "${AGENT_SIZE}" "${CURRENT_USER_PORT}" "user_simulator"
+    run_tau_supervisor "${u_size}" "${AGENT_SIZE}" "${CURRENT_USER_PORT}" "prompt_stack_user_simulator_v2" "${AGENT_LLM_TYPE}" "${USER_LLM_TYPE}"
+    run_tau_supervisor "${u_size}" "${AGENT_SIZE}" "${CURRENT_USER_PORT}" "user_simulator" "${AGENT_LLM_TYPE}" "${USER_LLM_TYPE}"
 
     ### 仅在模型不一致（即启动了独立 User 服务）时才执行清理
     if [[ "$u_size" != "$AGENT_SIZE" ]]; then

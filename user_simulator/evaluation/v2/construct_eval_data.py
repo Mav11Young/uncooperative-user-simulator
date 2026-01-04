@@ -47,13 +47,16 @@ if __name__ == "__main__":
     print(f"Loaded {len(tasks)} tasks.")
     task_map = {t.id: t for t in tasks}
     user_sizes = ["3b", "7b", "14b", "32b", "72b"]
+    agent_llm = "qwen2.5-32b"
     user_simulator = "user_simulator"
     user_simulator = "prompt_stack_user_simulator_v2"
+    
+    
 
     for size in user_sizes:
         data_for_all_tasks = {}
         
-        results_file = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/simulations/Base-{domain}-trial_5_llm_agent_qwen-2.5-72b_{user_simulator}_qwen-2.5-{size}_temperature0.2.json"
+        results_file = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/simulations/Base-{domain}-trial_5_llm_agent_{agent_llm}_{user_simulator}_qwen-2.5-{size}_temperature0.2.json"
         result = Results.load(Path(results_file))
         result_df = result.to_df()
         

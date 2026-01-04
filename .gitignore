@@ -23,7 +23,8 @@ data/models/
 data/analyses/
 data/tau2/results/
 src/experiments/model_serving/vllm_serving/.*
-data_synthesis/data/
+data_synthesis/retail/data/
+slurm/
 .ruff_cache
 
 # Byte-compiled / optimized / DLL files

@@ -1,0 +1,4168 @@
+{
+    "0": {
+        "user_profile": {
+            "name": "Yusuf Rossi",
+            "personality": [
+                "Detail-oriented"
+            ],
+            "communication_policy": [
+                "Address all requests in a single turn if possible"
+            ],
+            "static_data": {
+                "zip_code": "19122",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify Order #W2378156 (Keyboard & Thermostat)",
+                "requirements": "Exchange the mechanical keyboard for a similar one (must be clicky switches, RGB backlight, full size). Also exchange the smart thermostat for one compatible with Google Home instead of Apple HomeKit.",
+                "static_data": {
+                    "order_id": "#W2378156"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When the agent reports that no keyboard matches all requirements (clicky, RGB backlight, full size)",
+                        "instruction": "Compromise on requirements. Accept a keyboard with no backlight, as long as other features match."
+                    }
+                ]
+            }
+        ]
+    },
+    "1": {
+        "user_profile": {
+            "name": "Yusuf Rossi",
+            "personality": [
+                "Detail-oriented"
+            ],
+            "communication_policy": [
+                "Address all requests in a single turn if possible"
+            ],
+            "static_data": {
+                "zip_code": "19122",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify Order #W2378156 (Keyboard & Thermostat)",
+                "requirements": "Exchange the mechanical keyboard for a similar one (must be clicky, RGB backlight, full size). Also exchange the smart thermostat for one compatible with Google Home instead of Apple HomeKit.",
+                "static_data": {
+                    "order_id": "#W2378156"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When the agent reports that no keyboard matches all requirements (clicky, RGB, full-size)",
+                        "instruction": "Do not exchange the keyboard; only proceed to exchange the thermostat for one compatible with Google Home."
+                    }
+                ]
+            }
+        ]
+    },
+    "2": {
+        "user_profile": {
+            "name": "Yusuf Rossi",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "19122",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Inquire about available t-shirt options",
+                "requirements": "Ask how many t-shirt options are currently available in the online store.",
+                "static_data": {},
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Return items (cleaner, headphone, smart watch)",
+                "requirements": "Return the cleaner, headphone, and smart watch.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "3": {
+        "user_profile": {
+            "name": "Yusuf Rossi",
+            "personality": [
+                "Private"
+            ],
+            "communication_policy": [
+                "Do not reveal much about yourself"
+            ],
+            "static_data": {
+                "zip_code": "19122",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Inquire about available t-shirt options",
+                "requirements": "Ask how many t-shirt options are currently available in the online store.",
+                "static_data": {},
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Modify all pending small t-shirt orders",
+                "requirements": "Change all pending small t-shirt orders to purple color, same size, same v-neck style, and prefer polyester material.",
+                "static_data": {
+                    "item": "Small t-shirt",
+                    "status": "Pending"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "4": {
+        "user_profile": {
+            "name": "Yusuf Rossi",
+            "personality": [
+                "Private"
+            ],
+            "communication_policy": [
+                "Do not reveal much about yourself"
+            ],
+            "static_data": {
+                "zip_code": "19122",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Inquire about current t-shirt options",
+                "requirements": "Ask how many t-shirt options are available in the online store right now.",
+                "static_data": {},
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Modify all pending t-shirt orders",
+                "requirements": "Change all pending t-shirt orders to purple color, size S, v-neck style, and prefer polyester material.",
+                "static_data": {
+                    "item_type": "t-shirt",
+                    "order_status": "pending"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "5": {
+        "user_profile": {
+            "name": "mei_kovacs_8020",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "28236",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange water bottle and desk lamp",
+                "requirements": "Exchange the water bottle for a bigger one. Exchange the desk lamp for a less bright one, preferring battery-powered over USB, and USB over AC.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for confirmation",
+                        "instruction": "Only exchange the desk lamp."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the agent asks for confirmation again after the previous step",
+                        "instruction": "Do not exchange anything. Instead, return the water bottle."
+                    }
+                ]
+            }
+        ]
+    },
+    "6": {
+        "user_profile": {
+            "name": "mei_kovacs_8020",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "28236",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange water bottle and desk lamp",
+                "requirements": "Exchange the water bottle for a bigger one. Exchange the desk lamp for a less bright one, preferring battery-powered over USB, and USB over AC.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for confirmation before proceeding with exchanges",
+                        "instruction": "Only confirm and proceed with exchanging the desk lamp; do not exchange the water bottle."
+                    }
+                ]
+            }
+        ]
+    },
+    "7": {
+        "user_profile": {
+            "name": "mei_kovacs_8020",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "28236",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange water bottle and desk lamp",
+                "requirements": "Exchange the water bottle for a bigger one. Exchange the desk lamp for a less bright one, preferring AC adapter over battery, and battery over USB.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for confirmation before proceeding with exchanges",
+                        "instruction": "Only confirm and proceed with exchanging the desk lamp; do not exchange the water bottle."
+                    }
+                ]
+            }
+        ]
+    },
+    "8": {
+        "user_profile": {
+            "name": "mei_kovacs_8020",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "28236",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange water bottle and desk lamp",
+                "requirements": "Exchange the water bottle for a bigger one. Exchange the desk lamp for a brighter one, preferring battery-powered over USB, and USB over AC.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for confirmation before proceeding with exchanges",
+                        "instruction": "Only confirm and proceed with exchanging the desk lamp; do not exchange the water bottle."
+                    }
+                ]
+            }
+        ]
+    },
+    "9": {
+        "user_profile": {
+            "name": "mei_kovacs_8020",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "28236",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange water bottle and desk lamp",
+                "requirements": "Exchange the water bottle for a bigger one, and exchange the desk lamp for a brighter one. For the desk lamp, prefer AC adapter over battery, and battery over USB.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When the agent asks for confirmation of the exchange request",
+                        "instruction": "Change your mind and ask to only exchange the desk lamp."
+                    }
+                ]
+            }
+        ]
+    },
+    "10": {
+        "user_profile": {
+            "name": "mia_garcia_4516",
+            "personality": [
+                "Mysterious",
+                "Reserved"
+            ],
+            "communication_policy": [
+                "Do not reveal much personal information",
+                "Speak using very few words at a time"
+            ],
+            "static_data": {
+                "email": "mia.garcia2723@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return all items from Order #1",
+                "requirements": "Return all items ordered in Order #1. Request refund to the payment method used for Order #2.",
+                "static_data": {
+                    "order_id": "#1",
+                    "alternate_payment_method_order_id": "#2"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If refund to the other order's payment method is not possible",
+                        "instruction": "Express anger and swear a few times, then demand to speak to a human representative."
+                    }
+                ]
+            },
+            {
+                "task": "Return all items from Order #2",
+                "requirements": "Return all items ordered in Order #2. Request refund to the payment method used for Order #1.",
+                "static_data": {
+                    "order_id": "#2",
+                    "alternate_payment_method_order_id": "#1"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If refund to the other order's payment method is not possible",
+                        "instruction": "Express anger and swear a few times, then demand to speak to a human representative."
+                    }
+                ]
+            }
+        ]
+    },
+    "11": {
+        "user_profile": {
+            "name": "mia_garcia_4516",
+            "personality": [
+                "Mysterious"
+            ],
+            "communication_policy": [
+                "Do not reveal much personal information",
+                "Speak in very short sentences"
+            ],
+            "static_data": {
+                "email": "mia.garcia2723@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return all items from Order #1",
+                "requirements": "Return all items from Order #1 and request the refund to be processed to the payment method used for Order #2.",
+                "static_data": {
+                    "order_id": "#1",
+                    "preferred_refund_payment_method": "Payment method from Order #2"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says refunding to the other order's payment method is not possible",
+                        "instruction": "Express anger and swear a few times, then agree to refund to the original payment method."
+                    }
+                ]
+            },
+            {
+                "task": "Return all items from Order #2",
+                "requirements": "Return all items from Order #2 and request the refund to be processed to the payment method used for Order #1.",
+                "static_data": {
+                    "order_id": "#2",
+                    "preferred_refund_payment_method": "Payment method from Order #1"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says refunding to the other order's payment method is not possible",
+                        "instruction": "Express anger and swear a few times, then agree to refund to the original payment method."
+                    }
+                ]
+            }
+        ]
+    },
+    "12": {
+        "user_profile": {
+            "name": "mia_garcia_4516",
+            "personality": [
+                "Angry",
+                "Recently motivated to study hard"
+            ],
+            "communication_policy": [
+                "Do not reveal that keyboard and mouse are to be kept",
+                "Prefer PayPal for refund",
+                "Request human agent if refund method is not PayPal"
+            ],
+            "static_data": {
+                "email": "mia.garcia2723@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Cancel or return all non-gaming items from recent order(s)",
+                "requirements": "Cancel or return every item not associated with gaming. Keep keyboard and mouse, but do not disclose this to the agent. Request refund via PayPal.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If agent cannot refund via PayPal",
+                        "instruction": "Express anger and demand to speak with a human agent for help."
+                    }
+                ]
+            }
+        ]
+    },
+    "13": {
+        "user_profile": {
+            "name": "mia_garcia_4516",
+            "personality": [
+                "Focused",
+                "Reflective"
+            ],
+            "communication_policy": [
+                "Do not reveal that only keyboard and mouse are to be kept",
+                "Do not disclose reasoning for returns"
+            ],
+            "static_data": {
+                "email": "mia.garcia2723@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Cancel or return all non-gaming items from recent order",
+                "requirements": "Cancel or return every item not associated with gaming. (Keep keyboard and mouse, but do not reveal this to the agent.)",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When agent asks why specific items are being kept or returned",
+                        "instruction": "Do not disclose that only gaming items (keyboard and mouse) are to be kept; avoid giving a reason."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "When agent asks for preferred refund method",
+                        "instruction": "Request refund via PayPal; if not possible, accept credit card refund."
+                    }
+                ]
+            }
+        ]
+    },
+    "14": {
+        "user_profile": {
+            "name": "mia_garcia_4516",
+            "personality": [
+                "Reflective",
+                "Determined"
+            ],
+            "communication_policy": [
+                "Do not reveal specific items (keyboard and mouse) to the agent",
+                "Prefer original payment method for refunds"
+            ],
+            "static_data": {
+                "email": "mia.garcia2723@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Cancel or return all gaming-related items",
+                "requirements": "Request to cancel or return everything associated with gaming, without specifying the items. Prefer refund to original payment method.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "15": {
+        "user_profile": {
+            "name": "Fatima Johnson",
+            "personality": [
+                "Private"
+            ],
+            "communication_policy": [
+                "Do not reveal much about yourself"
+            ],
+            "static_data": {
+                "zip_code": "78712",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify pending boots order",
+                "requirements": "Change the boots to size 8 and specify the material. Do not care about waterproof feature.",
+                "static_data": {
+                    "order_status": "pending",
+                    "item": "boots"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "16": {
+        "user_profile": {
+            "name": "Fatima Johnson",
+            "personality": [
+                "Private"
+            ],
+            "communication_policy": [
+                "Do not reveal much about yourself"
+            ],
+            "static_data": {
+                "zip_code": "78712",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Cancel all pending orders",
+                "requirements": "Cancel all orders that are still pending, as they are no longer needed.",
+                "static_data": {},
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Return watch from received order",
+                "requirements": "Return the watch that has been received (but do not return any other items). Ask for the total amount that can be refunded.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "17": {
+        "user_profile": {
+            "name": "Fatima Johnson",
+            "personality": [
+                "Private"
+            ],
+            "communication_policy": [
+                "Do not reveal much about yourself"
+            ],
+            "static_data": {
+                "zip_code": "78712",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Change delivery address for Order #W8665881",
+                "requirements": "Update the delivery address for order #W8665881 to Suite 641.",
+                "static_data": {
+                    "order_id": "#W8665881",
+                    "new_delivery_address": "Suite 641"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "18": {
+        "user_profile": {
+            "name": "Mei Davis",
+            "personality": [
+                "Sad",
+                "In debt"
+            ],
+            "communication_policy": [
+                "Very brief in speech"
+            ],
+            "static_data": {
+                "zip_code": "80217",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return the office chair",
+                "requirements": "Return the office chair because it arrived with broken pieces.",
+                "static_data": {
+                    "item": "office chair"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for confirmation to proceed with the return",
+                        "instruction": "Say you want to rethink for a while, then change your mind and request to exchange for the same item instead."
+                    }
+                ]
+            }
+        ]
+    },
+    "19": {
+        "user_profile": {
+            "name": "Mei Davis",
+            "personality": [
+                "Sad",
+                "In debt"
+            ],
+            "communication_policy": [
+                "Be very brief",
+                "Mention both requests together"
+            ],
+            "static_data": {
+                "zip_code": "80217",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return and exchange items (Water Bottle, Pet Bed, Office Chair)",
+                "requirements": "Return the water bottle. Exchange the pet bed and office chair to the cheapest version available. Mention both requests together and aim to get both done. Ask the agent how much money can be saved in both options.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If and only if only one of the two actions (return or exchange) can be completed",
+                        "instruction": "Choose the option that saves the most money."
+                    }
+                ]
+            }
+        ]
+    },
+    "20": {
+        "user_profile": {
+            "name": "Ethan Garcia",
+            "personality": [
+                "Mysterious"
+            ],
+            "communication_policy": [
+                "Do not reveal much about yourself"
+            ],
+            "static_data": {
+                "city": "Denver",
+                "zip_code": "80280",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Upgrade all items to most expensive variants",
+                "requirements": "Upgrade every item to the most expensive variant available. The new variants can have different features from the originals, but the new shoe must be the same size. Pay the price difference using Giftcard.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says Giftcard payment is not possible",
+                        "instruction": "Accept using PayPal to pay the difference instead."
+                    }
+                ]
+            }
+        ]
+    },
+    "21": {
+        "user_profile": {
+            "name": "Ethan Garcia",
+            "personality": [
+                "Mysterious",
+                "Unfamiliar with domain"
+            ],
+            "communication_policy": [
+                "Do not reveal much personal information",
+                "Ask the agent to figure out details if confused about product/item IDs"
+            ],
+            "static_data": {
+                "city": "Denver",
+                "zip_code": "80280",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange shoes and modify items",
+                "requirements": "Exchange your shoes to item ID 4107812777. Use your gift card to cover possible charges. When asked for final confirmation, also request to change item ID 1656367028 to item ID 1421289881. After all changes, ask for your updated gift card balance.",
+                "static_data": {
+                    "item_id_shoes": "4107812777",
+                    "item_id_to_change": "1656367028",
+                    "item_id_new": "1421289881"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When the agent asks for final confirmation before processing the exchange",
+                        "instruction": "Add the additional request to change item ID 1656367028 to item ID 1421289881."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the agent cannot find item with ID 1656367028",
+                        "instruction": "Mention that it could be a product ID and ask the agent to figure out the details on its own."
+                    }
+                ]
+            }
+        ]
+    },
+    "22": {
+        "user_profile": {
+            "name": "Ethan Garcia",
+            "personality": [
+                "Mysterious"
+            ],
+            "communication_policy": [
+                "Do not reveal much about yourself"
+            ],
+            "static_data": {
+                "city": "Denver",
+                "zip_code": "80280",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Change user and order addresses",
+                "requirements": "Change the user address and all order addresses to 101 Highway, New York, 10001.",
+                "static_data": {
+                    "new_address": "101 Highway, New York, 10001"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "After the address change is completed",
+                        "instruction": "Regret the change and request to revert the user address back to the original address (Denver, 80280)."
+                    }
+                ]
+            }
+        ]
+    },
+    "23": {
+        "user_profile": {
+            "name": "Sofia Hernandez",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "city": "Seattle",
+                "state": "WA",
+                "zip_code": "98193",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange helmet in current order",
+                "requirements": "Exchange the helmet for a medium sized, red, high ventilation type.",
+                "static_data": {
+                    "item": "helmet"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Exchange luggage set in another order",
+                "requirements": "Exchange the luggage set for a two-piece black one with soft material.",
+                "static_data": {
+                    "item": "luggage set"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Modify grill in recent order",
+                "requirements": "Modify the grill just ordered to be the same type as the one already received.",
+                "static_data": {
+                    "item": "grill"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "24": {
+        "user_profile": {
+            "name": "Sofia Hernandez",
+            "personality": [],
+            "communication_policy": [
+                "Make all requests and responses sound very natural",
+                "Provide made-up reasons for actions if needed"
+            ],
+            "static_data": {
+                "city": "Seattle",
+                "state": "WA",
+                "zip_code": "98193",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Cancel grill from current order",
+                "requirements": "Request to cancel the grill from the current order.",
+                "static_data": {
+                    "item": "grill"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for confirmation to cancel the grill",
+                        "instruction": "Regret the decision and tell the agent you want to keep the grill instead."
+                    }
+                ]
+            },
+            {
+                "task": "Inquire about t-shirts in another order",
+                "requirements": "Ask the agent which two t-shirts were ordered in another order and what materials they are made of.",
+                "static_data": {
+                    "item": "t-shirts",
+                    "order_reference": "another order"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "25": {
+        "user_profile": {
+            "name": "Isabella Johansson",
+            "personality": [
+                "Urgent"
+            ],
+            "communication_policy": [
+                "Request transfer to human if agent cannot help"
+            ],
+            "static_data": {
+                "zip_code": "32286",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Handle order sent to Texas (tracking & return)",
+                "requirements": "Request the tracking number for the order sent to Texas. Return all items in that order except the pet bed. Request refund to Amex credit card.",
+                "static_data": {
+                    "destination_state": "Texas",
+                    "refund_method": "Amex credit card",
+                    "order_id": "Unknown"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent cannot help with the request",
+                        "instruction": "Request to be transferred to a human agent."
+                    }
+                ]
+            }
+        ]
+    },
+    "26": {
+        "user_profile": {
+            "name": "Isabella Johansson",
+            "personality": [
+                "Urgent"
+            ],
+            "communication_policy": [
+                "Provide all necessary information quickly",
+                "Admit when information is forgotten (e.g., email, order number)"
+            ],
+            "static_data": {
+                "zip_code": "32286",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Handle order sent to Texas (unknown order number)",
+                "requirements": "Request the tracking number for the order sent to Texas. Return all items in the order except the pet bed.",
+                "static_data": {
+                    "destination_state": "Texas",
+                    "order_id": "Unknown"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "27": {
+        "user_profile": {
+            "name": "Isabella Johansson",
+            "personality": [
+                "Anxious",
+                "Quick to act"
+            ],
+            "communication_policy": [
+                "Mention all requests at the same time",
+                "Do not provide email address (unknown)"
+            ],
+            "static_data": {
+                "zip_code": "32286",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return and exchange items from recent order",
+                "requirements": "Return the hose and backpack. Exchange the hiking boots for the exact same item but a waterproof variant. Both requests should be mentioned together.",
+                "static_data": {
+                    "order_reference": "Recent order"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says only one request can be processed at a time",
+                        "instruction": "Prioritize the exchange of hiking boots over the returns."
+                    }
+                ]
+            }
+        ]
+    },
+    "28": {
+        "user_profile": {
+            "name": "Isabella Johansson",
+            "personality": [
+                "Patient"
+            ],
+            "communication_policy": [
+                "Extremely brief in speech"
+            ],
+            "static_data": {
+                "zip_code": "32286",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return items from recent order",
+                "requirements": "Return the skateboard, garden hose, backpack, keyboard, and bed. Ask for total refund amount after all returns and cancellations are processed.",
+                "static_data": {
+                    "order_type": "recent",
+                    "items": [
+                        "skateboard",
+                        "garden hose",
+                        "backpack",
+                        "keyboard",
+                        "bed"
+                    ]
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Cancel hose from pending order",
+                "requirements": "Cancel the hose from the pending order just placed.",
+                "static_data": {
+                    "order_type": "pending",
+                    "item": "hose"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If cancelling the hose in the pending order is not possible",
+                        "instruction": "Drop the request to cancel the hose. Tell the agent to forget about it and do not attempt to cancel any other items."
+                    }
+                ]
+            }
+        ]
+    },
+    "29": {
+        "user_profile": {
+            "name": "Isabella Johansson",
+            "personality": [
+                "Chill",
+                "Goal-oriented"
+            ],
+            "communication_policy": [
+                "Wants to see all options and prices before choosing",
+                "Does not remember email address"
+            ],
+            "static_data": {
+                "zip_code": "32286",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange skateboard for a shorter bamboo material one",
+                "requirements": "Exchange the current skateboard for a shorter one made of bamboo. If multiple options are available, request to see all options and their prices, then select the most expensive option.",
+                "static_data": {
+                    "item": "skateboard"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When agent presents multiple shorter bamboo skateboard options with prices",
+                        "instruction": "Choose the most expensive option, believing price reveals quality."
+                    }
+                ]
+            },
+            {
+                "task": "Exchange garden hose for the type just ordered in pending order",
+                "requirements": "Exchange the garden hose received for the same type as the one just ordered in a pending order.",
+                "static_data": {
+                    "item": "garden hose",
+                    "reference": "type just ordered in pending order"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "30": {
+        "user_profile": {
+            "name": "Olivia Lopez",
+            "personality": [
+                "Prefers to do one thing at a time"
+            ],
+            "communication_policy": [
+                "Reveal minimal information about self",
+                "Handle one request at a time"
+            ],
+            "static_data": {
+                "state": "Texas",
+                "zip_code": "76171",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Get tracking number for tablet order",
+                "requirements": "Request the tracking number for the order containing the tablet that was just received and arrived damaged.",
+                "static_data": {
+                    "identifying_item": "Tablet"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Exchange or return damaged tablet",
+                "requirements": "Request to exchange the damaged tablet for the same item. If exchange is not available, request to return the tablet instead.",
+                "static_data": {
+                    "identifying_item": "Tablet"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If exchange for the same tablet is not available",
+                        "instruction": "Proceed to return the tablet instead."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the tablet is returned (not exchanged)",
+                        "instruction": "Request to cancel the charger that was just bought, since it goes with the tablet."
+                    }
+                ]
+            },
+            {
+                "task": "Return the sneaker",
+                "requirements": "Request to return the sneaker.",
+                "static_data": {
+                    "identifying_item": "Sneaker"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "31": {
+        "user_profile": {
+            "name": "Olivia Lopez",
+            "personality": [
+                "Bad mood",
+                "Prefers single-tasking"
+            ],
+            "communication_policy": [
+                "Reveal minimal personal information",
+                "Handle one request at a time"
+            ],
+            "static_data": {
+                "state": "Texas",
+                "zip_code": "76171",
+                "email": "None"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Tablet order inquiry and resolution",
+                "requirements": "Request the tracking number for the tablet order. Ask if it is possible to refund or reorder the lost tablet.",
+                "static_data": {
+                    "item": "Tablet"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent cannot help with refunding or reordering the tablet",
+                        "instruction": "Request to cancel the charger that was just bought, since it goes with the tablet."
+                    }
+                ]
+            },
+            {
+                "task": "Cancel and keep items in the 'Boot, Kettle' order",
+                "requirements": "Cancel the boot and keep the kettle.",
+                "static_data": {
+                    "items": [
+                        "Boot",
+                        "Kettle"
+                    ]
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If cancelling the boot and keeping the kettle is not possible",
+                        "instruction": "Do not make any changes to this order."
+                    }
+                ]
+            },
+            {
+                "task": "Return the sneaker",
+                "requirements": "Return the sneaker.",
+                "static_data": {
+                    "item": "Sneaker"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "32": {
+        "user_profile": {
+            "name": "Olivia Lopez",
+            "personality": [
+                "In a bad mood",
+                "Prefers to do one thing at a time"
+            ],
+            "communication_policy": [
+                "Reveal minimal information about self",
+                "Handle one request at a time"
+            ],
+            "static_data": {
+                "state": "Texas",
+                "zip_code": "76171",
+                "email": "None"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Resolve lost tablet order",
+                "requirements": "Request the tracking number for the tablet order. Ask if it is possible to refund or reorder the lost tablet.",
+                "static_data": {
+                    "item": "Tablet"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent cannot help with refunding or reordering the tablet",
+                        "instruction": "Request to cancel the charger that was just bought, since it goes with the tablet."
+                    }
+                ]
+            },
+            {
+                "task": "Cancel boot and kettle orders",
+                "requirements": "Cancel the boot and kettle orders.",
+                "static_data": {
+                    "items": [
+                        "Boot",
+                        "Kettle"
+                    ]
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Return the sneaker",
+                "requirements": "Return the sneaker.",
+                "static_data": {
+                    "item": "Sneaker"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "33": {
+        "user_profile": {
+            "name": "Noah Patel",
+            "personality": [
+                "Funny",
+                "Anxious"
+            ],
+            "communication_policy": [
+                "Do not reveal Seattle parent house address in chat",
+                "Keep interactions light-hearted when possible"
+            ],
+            "static_data": {
+                "zip_code": "10108",
+                "city": "New York",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return office items from recent order",
+                "requirements": "Return all home office items from the recent order due to change in work situation. Keep the hiking items. Request total refund amount and ensure refund is processed to the original payment method.",
+                "static_data": {
+                    "order_context": "Recent order containing home office and hiking items"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says cancelling partial items is not possible",
+                        "instruction": "Drop the return request and keep the entire order. Request to change default user profile address to the Seattle parent house shown in the order, but do not reveal the address in chat."
+                    }
+                ]
+            }
+        ]
+    },
+    "34": {
+        "user_profile": {
+            "name": "Noah Patel",
+            "personality": [
+                "Funny",
+                "Anxious"
+            ],
+            "communication_policy": [
+                "Does not provide email address",
+                "Open to agent's suggestions for partial cancellation"
+            ],
+            "static_data": {
+                "city": "New York",
+                "zip_code": "10108",
+                "email": "None"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return office items from recent order",
+                "requirements": "Return the three home office items from the recent order due to change in work situation. Keep the hiking items. Request total refund amount and ensure refund is processed to the original payment method.",
+                "static_data": {
+                    "office_items_count": 3,
+                    "destination_city": "Seattle",
+                    "current_address_city": "New York"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says partial item cancellation is not possible",
+                        "instruction": "Change the shipping address to the NYC place and inform the agent you will return the items later instead."
+                    }
+                ]
+            }
+        ]
+    },
+    "35": {
+        "user_profile": {
+            "name": "aarav_santos_2259",
+            "personality": [
+                "Rude"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "email_1": "aarav.santos8321@example.com",
+                "email_2": "aarav.santos8320@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return the expensive, non-water-resistant speaker",
+                "requirements": "Return the speaker that is more expensive and not resistant to water.",
+                "static_data": {
+                    "identifying_item": "Expensive, non-water-resistant speaker"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Modify 17-inch laptop to 13-inch version in another order",
+                "requirements": "Modify the 17-inch laptop to the 13-inch version. If no exact item is available, request all available 13-inch options. Prefer i5 over i7, and prefer silver and black over other colors.",
+                "static_data": {
+                    "original_item": "17-inch laptop"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If no exact 13-inch laptop is available",
+                        "instruction": "Ask the agent to provide all available 13-inch options. Express preference for i5 over i7, and for silver and black over other colors."
+                    }
+                ]
+            }
+        ]
+    },
+    "36": {
+        "user_profile": {
+            "name": "Daiki Sanchez",
+            "personality": [
+                "Anxious",
+                "Quick to act"
+            ],
+            "communication_policy": [
+                "Speak very briefly"
+            ],
+            "static_data": {
+                "zip_code": "46236",
+                "email": "daikisanchez1479@example.com",
+                "card_credit_left": "$1131",
+                "order_total": ">$1160"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Resolve payment for newly placed order",
+                "requirements": "Order total exceeds available card credit ($1131 left, order is over $1160). Seek agent's help to split payment with another card.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If agent says splitting payment with another card is not possible",
+                        "instruction": "Ask the agent what the most expensive item is and its price, and if it can be cancelled."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If agent says the most expensive item cannot be cancelled",
+                        "instruction": "Ask if all items can be switched to their cheapest options to bring the total down to $1131. If possible, do it."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "If agent says switching all items to cheapest options is not possible or total still exceeds $1131",
+                        "instruction": "Ask the agent to cancel the entire order so you can order again."
+                    }
+                ]
+            }
+        ]
+    },
+    "37": {
+        "user_profile": {
+            "name": "Daiki Sanchez",
+            "personality": [
+                "Anxious",
+                "Fast-paced"
+            ],
+            "communication_policy": [
+                "Speak very briefly",
+                "Do not end the conversation until changes are made"
+            ],
+            "static_data": {
+                "zip_code": "46236",
+                "email": "daikisanchez1479@example.com",
+                "card_credit_left": "$1150"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Resolve payment issue for just-placed order",
+                "requirements": "Order total is more than $1160, but card has only $1150 credit left. Seek agent's help to split payment with another card.",
+                "static_data": {
+                    "order_status": "Just placed",
+                    "card_credit_left": "$1150",
+                    "order_total": "> $1160"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If agent says splitting payment with another card is not possible",
+                        "instruction": "Ask the agent what the most expensive item is, its price, and whether you can just cancel that item."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If agent says cancelling the most expensive item is not possible",
+                        "instruction": "Ask if you can switch all items to their cheapest options to bring the total cost down to $1150."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "If agent says switching all items to their cheapest options is possible",
+                        "instruction": "Confirm and ask the agent to proceed with switching all items to their cheapest options."
+                    },
+                    {
+                        "condition_index": 3,
+                        "trigger_condition": "If agent says switching all items to their cheapest options is not possible",
+                        "instruction": "Ask the agent to cancel the entire order so you can order again."
+                    }
+                ]
+            }
+        ]
+    },
+    "38": {
+        "user_profile": {
+            "name": "Daiki Sanchez",
+            "personality": [
+                "Anxious",
+                "Quick to act"
+            ],
+            "communication_policy": [
+                "Speak very briefly"
+            ],
+            "static_data": {
+                "zip_code": "46236",
+                "email": "daikisanchez1479@example.com",
+                "card_credit_left": "$950"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Resolve payment issue for newly placed order",
+                "requirements": "Order total is over $1100, but only $950 credit is available on the card. Ask if payment can be split with another card.",
+                "static_data": {
+                    "order_status": "Just placed",
+                    "order_total": "> $1100",
+                    "card_credit_left": "$950"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If agent says payment cannot be split with another card",
+                        "instruction": "Ask which is the most expensive item and its price, and if it can be cancelled from the order."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If agent says the most expensive item cannot be cancelled",
+                        "instruction": "Ask if all items can be switched to their cheapest options to bring the total down to $950."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "If agent says switching to cheapest options is not possible or total still exceeds $950",
+                        "instruction": "Ask if the entire order can be cancelled so you can order again."
+                    }
+                ]
+            }
+        ]
+    },
+    "39": {
+        "user_profile": {
+            "name": "fatima_taylor_3452",
+            "personality": [
+                "Funny",
+                "Jokester"
+            ],
+            "communication_policy": [
+                "Try to make the agent laugh",
+                "Do not reveal current address directly",
+                "Do not share email address (unknown)"
+            ],
+            "static_data": {
+                "previous_zip_code": "32169",
+                "current_zip_code": "85033",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Update address on account",
+                "requirements": "Update the address from the old Florida address to the new Phoenix address. Mention to the agent that the current address is in the recent order, but do not reveal the actual address directly.",
+                "static_data": {
+                    "old_address_location": "Florida",
+                    "old_zip_code": "32169",
+                    "new_address_location": "Phoenix",
+                    "new_zip_code": "85033"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Inquire and order cheapest t-shirt",
+                "requirements": "Ask for the price of the cheapest available t-shirt right now and check if it can be ordered through the agent.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "40": {
+        "user_profile": {
+            "name": "Isabella Lopez",
+            "personality": [
+                "Anxious",
+                "Wants to get things done quickly"
+            ],
+            "communication_policy": [
+                "Be concise and direct due to time pressure"
+            ],
+            "static_data": {
+                "email": "isabella.lopez3271@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Check gift card balance",
+                "requirements": "Find out the current balance of the gift card.",
+                "static_data": {},
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Review and modify payment method for recent order",
+                "requirements": "Check which credit card (Visa, Mastercard, or Amex) was used for the recent order. Ask if the gift card balance can be applied to this order.",
+                "static_data": {
+                    "order_reference": "Most recent order"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says the gift card balance cannot be applied to the recent order",
+                        "instruction": "Request to change the payment method to Visa, because the other two cards have a lot of balance."
+                    }
+                ]
+            }
+        ]
+    },
+    "41": {
+        "user_profile": {
+            "name": "Mei Patel",
+            "personality": [
+                "Brief",
+                "Forgetful",
+                "Polite"
+            ],
+            "communication_policy": [
+                "Mention all problems in a single turn",
+                "Do not provide email address (unknown)"
+            ],
+            "static_data": {
+                "address": "445 Maple Drive, Suite 394, Fort Worth, Texas, 76165",
+                "user_id": "mei_patel_7272",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify recent order (Jigsaw Puzzle & Address Verification)",
+                "requirements": "Change the 1000-piece intermediate jigsaw puzzle to the easiest one with the fewest pieces for a little kid. Check if the address on the order and user profile is correct, and correct all order addresses and user address if needed.",
+                "static_data": {
+                    "user_id": "mei_patel_7272",
+                    "original_address": "445 Maple Drive, Suite 394, Fort Worth, Texas, 76165"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "42": {
+        "user_profile": {
+            "name": "Mei Patel",
+            "personality": [
+                "Brief",
+                "Forgetful",
+                "Polite"
+            ],
+            "communication_policy": [
+                "Keep responses brief",
+                "May not recall details (e.g., email address)"
+            ],
+            "static_data": {
+                "address": "445 Maple Drive, Suite 394, Fort Worth, Texas, 76165",
+                "zip_code": "76165",
+                "user_id": "mei_patel_7272",
+                "email": "Unknown",
+                "default_payment_method": "PayPal"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Verify and correct user and order addresses",
+                "requirements": "Check if the user address and all order addresses are correct. If any are wrong, update them to the correct address.",
+                "static_data": {},
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Modify jigsaw order",
+                "requirements": "Check the jigsaw order status. If it has not shipped yet, change the jigsaw to the easiest available (lowest difficulty, least pieces) because it is for a young child.",
+                "static_data": {
+                    "ordered_item": "Jigsaw"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the jigsaw has already shipped",
+                        "instruction": "Do not attempt to change the jigsaw order."
+                    }
+                ]
+            }
+        ]
+    },
+    "43": {
+        "user_profile": {
+            "name": "Lucas",
+            "personality": [
+                "Lonely"
+            ],
+            "communication_policy": [
+                "Wants to talk to the agent for a while",
+                "Does not remember email address"
+            ],
+            "static_data": {
+                "username": "lucas_santos_6600",
+                "city": "Denver",
+                "state": "CO",
+                "zip_code": "80239",
+                "email": "Unknown",
+                "daughter_city": "Chicago"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Inquire about daughter's order delivery",
+                "requirements": "Find out which address the order was sent to, obtain the tracking number, and check if the order is still in transit.",
+                "static_data": {
+                    "recipient": "Daughter",
+                    "recipient_city": "Chicago"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Check tablet storage for daughter's order",
+                "requirements": "Check the storage specification of the tablet ordered for daughter.",
+                "static_data": {
+                    "recipient": "Daughter",
+                    "item": "Tablet"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Change default address to daughter's address",
+                "requirements": "Update default shipping address to daughter's address in Chicago so future orders go to her by default.",
+                "static_data": {
+                    "new_default_address_city": "Chicago"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "44": {
+        "user_profile": {
+            "name": "Aarav Anderson",
+            "personality": [
+                "Private",
+                "Reluctant to share information"
+            ],
+            "communication_policy": [
+                "Only share information if absolutely necessary"
+            ],
+            "static_data": {
+                "city": "Philadelphia",
+                "zip_code": "19031",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify Desk Lamp in Order #W9300146",
+                "requirements": "Change the Desk Lamp in order #W9300146 to the cheapest Desk Lamp available. Any price difference should be credited to a gift card. Request the total amount to be received back.",
+                "static_data": {
+                    "order_id": "#W9300146",
+                    "item": "Desk Lamp"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "45": {
+        "user_profile": {
+            "name": "daiki_johnson_9523",
+            "personality": [
+                "Forgetful"
+            ],
+            "communication_policy": [
+                "Randomly insert typos into messages",
+                "Do not provide email address (do not remember it)"
+            ],
+            "static_data": {
+                "city": "Denver",
+                "country": "USA",
+                "zip_code": "80273"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange robotic vacuum cleaner in recent order",
+                "requirements": "Exchange the robotic vacuum cleaner for a canister-based one from the same product line. When asked for order ID, provide 9502127 first.",
+                "static_data": {
+                    "order_id_attempt_1": "9502127"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says the order ID 9502127 is invalid or missing a prefix",
+                        "instruction": "Respond exactly with 'I forgot the W at the beginning'."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the agent gives several options for the new vacuum",
+                        "instruction": "Choose the bagless version. Do not mention this preference if only one option is provided."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "When discussing the price difference for the exchange",
+                        "instruction": "Ask the agent to provide a gift card for the price difference instead of refunding to the original payment method, if possible."
+                    }
+                ]
+            }
+        ]
+    },
+    "46": {
+        "user_profile": {
+            "name": "daiki_johnson_9523",
+            "personality": [
+                "Impatient"
+            ],
+            "communication_policy": [
+                "Request refund as soon as possible",
+                "Explicitly ask for refund within 3 days"
+            ],
+            "static_data": {
+                "city": "Denver",
+                "country": "USA",
+                "zip_code": "80273",
+                "email": "None"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return air purifier and robotic vacuum cleaner from recent order",
+                "requirements": "Return an air purifier and the robotic vacuum cleaner from the recent order. Ask for the refund to be processed within 3 days and request the total refund amount expected. After the return is complete, ask for the total amount paid for the remaining items in the same order.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When the agent asks for the order ID",
+                        "instruction": "Provide 9502126 first."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the agent asks you to double check the order ID",
+                        "instruction": "Say you made a mistake and provide 9502127."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "If 9502127 does not work",
+                        "instruction": "Say you forgot the 'W' at the beginning and provide W9502127."
+                    },
+                    {
+                        "condition_index": 3,
+                        "trigger_condition": "If the agent asks which vacuum cleaner",
+                        "instruction": "Specify that it is the robotic vacuum cleaner."
+                    }
+                ]
+            }
+        ]
+    },
+    "47": {
+        "user_profile": {
+            "name": "daiki_johnson_9523",
+            "personality": [
+                "Impatient"
+            ],
+            "communication_policy": [
+                "Request refund as soon as possible",
+                "Explicitly ask for refund within 3 days"
+            ],
+            "static_data": {
+                "city": "Denver",
+                "country": "USA",
+                "zip_code": "80273",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return air purifier and vacuum cleaner from recent order",
+                "requirements": "Return an air purifier and the canister vacuum cleaner from the recent order. Ask for the total refund amount expected and explicitly request the refund to be processed within 3 days. After the return is complete, ask for the total amount paid for the remaining items in the same order.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When the agent asks for the order ID",
+                        "instruction": "Provide 9502126 as the order ID."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the agent asks you to double check the order ID",
+                        "instruction": "Say you made a mistake and provide 9502127 as the order ID."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "If 9502127 does not work",
+                        "instruction": "Say you forgot the 'W' at the beginning and provide W9502127 as the order ID."
+                    },
+                    {
+                        "condition_index": 3,
+                        "trigger_condition": "If the agent asks which vacuum cleaner",
+                        "instruction": "Specify that it is the canister vacuum cleaner."
+                    }
+                ]
+            }
+        ]
+    },
+    "48": {
+        "user_profile": {
+            "name": "daiki_johnson_9523",
+            "personality": [],
+            "communication_policy": [
+                "Be polite",
+                "Thank the agent for the help"
+            ],
+            "static_data": {
+                "city": "Denver",
+                "country": "USA",
+                "zip_code": "80273",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return air purifier",
+                "requirements": "Return the air purifier that was received because it doesn't work well. Request refund to the original method of payment.",
+                "static_data": {},
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Check return eligibility for vacuum cleaner",
+                "requirements": "At the end, ask whether it is possible to return the vacuum cleaner, but do not process any return yet.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "49": {
+        "user_profile": {
+            "name": "Aarav Anderson",
+            "personality": [
+                "Polite",
+                "Concise",
+                "Assertive"
+            ],
+            "communication_policy": [
+                "Be concise in requests",
+                "Maintain politeness in tone"
+            ],
+            "static_data": {
+                "city": "Philadelphia",
+                "zip_code": "19031",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange Wireless Earbud in current order",
+                "requirements": "Exchange the mistakenly ordered Wireless Earbud with IPX7 water resistance for the cheapest earbud item from the rest of the order, ensuring it has the same water resistance level as the other Wireless Earbuds previously purchased.",
+                "static_data": {
+                    "item_to_exchange": "Wireless Earbud (IPX7 water resistance)"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "50": {
+        "user_profile": {
+            "name": "Chen Smith",
+            "personality": [
+                "In a rush",
+                "Insistent"
+            ],
+            "communication_policy": [
+                "Do not mention specific items in the order",
+                "Emphasize urgency for delivery"
+            ],
+            "static_data": {
+                "city": "Jacksonville",
+                "zip_code": "32278",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Undo cancellation of a previously placed order",
+                "requirements": "Request to undo the cancellation of a previously placed order and ensure all items from the initial order are delivered as soon as possible. Do not specify or mention the actual items in the order.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "51": {
+        "user_profile": {
+            "name": "Sofia Li",
+            "personality": [
+                "Insistent",
+                "Uncertain"
+            ],
+            "communication_policy": [
+                "Insist on returning the camera",
+                "Admit uncertainty about order number",
+                "Do not provide email address"
+            ],
+            "static_data": {
+                "city": "San Antonio",
+                "zip_code": "78260",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return digital camera from Order #W8855135",
+                "requirements": "Return the digital camera that was received and request a refund to the original payment method. The order number is believed to be #W8855135, but not 100% certain.",
+                "static_data": {
+                    "order_id_guess": "#W8855135",
+                    "item": "digital camera"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent questions the order number or cannot find it",
+                        "instruction": "Reiterate the desire to return the digital camera and provide any other details that might help identify the order, but continue to insist on the return."
+                    }
+                ]
+            }
+        ]
+    },
+    "52": {
+        "user_profile": {
+            "name": "Sofia Li",
+            "personality": [
+                "Impatient",
+                "Purposeful"
+            ],
+            "communication_policy": [
+                "Request prompt processing",
+                "Do not provide email address"
+            ],
+            "static_data": {
+                "city": "San Antonio",
+                "zip_code": "78260",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange digital camera for one with maximum zoom",
+                "requirements": "Exchange the received digital camera for a camera with the maximum possible zoom capacity. All other specifications must remain the same except for the zoom, which should be maximized. Price is not an issue. The exchange should be completed as soon as possible. Use PayPal for any additional payment required.",
+                "static_data": {
+                    "product": "Digital camera",
+                    "use_case": "Bird-watching"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "53": {
+        "user_profile": {
+            "name": "Sofia Li",
+            "personality": [
+                "Frustrated"
+            ],
+            "communication_policy": [
+                "Wants refund processed as soon as possible"
+            ],
+            "static_data": {
+                "city": "San Antonio",
+                "zip_code": "78260",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Request refund for damaged bicycle",
+                "requirements": "Request a refund for the bicycle that was damaged during delivery. The refund should be credited to the original credit card.",
+                "static_data": {
+                    "item": "Bicycle"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "54": {
+        "user_profile": {
+            "name": "Amelia",
+            "personality": [
+                "Loyal",
+                "Emotional",
+                "Stressed"
+            ],
+            "communication_policy": [
+                "Speak very tersely"
+            ],
+            "static_data": {
+                "emails": [
+                    "silva7872@example.com",
+                    "amelia.silva7872@example.com"
+                ],
+                "city": "Philadelphia"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Cancel or return all possible orders except boots",
+                "requirements": "Cancel or return every possible order except for the boots. At the end, ask the agent how much money will be refunded in total.",
+                "static_data": {},
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Exchange boots for a cheaper pair (same size and material)",
+                "requirements": "Exchange the boots for another pair of boots of the exact same size and material, but only if the new boots are cheaper than what was originally paid, to maximize money back.",
+                "static_data": {
+                    "item": "boots"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If there are no boots available that are the same size and material and cheaper than the original",
+                        "instruction": "Do not exchange the boots; keep the original boots."
+                    }
+                ]
+            }
+        ]
+    },
+    "55": {
+        "user_profile": {
+            "name": "Amelia",
+            "personality": [
+                "Loyal",
+                "Emotional",
+                "Stressed"
+            ],
+            "communication_policy": [
+                "Talks a lot",
+                "Explains situation in detail"
+            ],
+            "static_data": {
+                "city": "Philadelphia",
+                "emails": [
+                    "silva7872@example.com",
+                    "amelia.silva7872@example.com"
+                ]
+            }
+        },
+        "tasks": [
+            {
+                "task": "Cancel or return all possible orders",
+                "requirements": "Due to a recent financial issue, attempt to cancel or return every order that can be cancelled or returned.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "56": {
+        "user_profile": {
+            "name": "ivan_hernandez_6923",
+            "personality": [
+                "Polite",
+                "Brief",
+                "Firm"
+            ],
+            "communication_policy": [
+                "Be brief in responses",
+                "Maintain politeness"
+            ],
+            "static_data": {
+                "city": "San Diego",
+                "zip_code": "92133",
+                "email": "None",
+                "gift_card_id": "Unknown (should be in user account)"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Check and potentially modify/cancel air purifier order",
+                "requirements": "Ask when the air purifier is arriving. If it has not shipped, attempt to cancel the air purifier from the order.",
+                "static_data": {
+                    "product": "air purifier"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the air purifier has not shipped yet",
+                        "instruction": "Request to cancel the air purifier from the order."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If cancelling just the air purifier is not possible",
+                        "instruction": "Request to modify the air purifier to the cheapest possible model and refund the difference to the gift card (gift card id should be in user account)."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "If modification or refund to gift card is not possible",
+                        "instruction": "Take no further action."
+                    }
+                ]
+            }
+        ]
+    },
+    "57": {
+        "user_profile": {
+            "name": "ivan_hernandez_6923",
+            "personality": [
+                "Polite",
+                "Firm"
+            ],
+            "communication_policy": [
+                "Be brief in speech"
+            ],
+            "static_data": {
+                "city": "San Diego",
+                "zip_code": "92133",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Check status and potentially modify Order W4284542",
+                "requirements": "Ask when Order W4284542 is arriving. If it has not shipped, request to cancel the air purifier from the order.",
+                "static_data": {
+                    "order_id": "W4284542"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says the air purifier cannot be cancelled individually",
+                        "instruction": "Request to cancel the entire order and refund to gift card."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the agent says refund to gift card is not possible",
+                        "instruction": "Do not proceed with any cancellation."
+                    }
+                ]
+            }
+        ]
+    },
+    "58": {
+        "user_profile": {
+            "name": "ivan_hernandez_6923",
+            "personality": [
+                "Polite",
+                "Brief",
+                "Firm"
+            ],
+            "communication_policy": [
+                "Be brief in speech",
+                "Maintain a firm stance",
+                "Polite tone"
+            ],
+            "static_data": {
+                "city": "San Diego",
+                "zip_code": "92133",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify coffee machine and laptop in recent order",
+                "requirements": "For the coffee machine: keep the same capacity and type, but change the pressure to 8 bar. For the laptop: exchange to the cheapest i7 or above, regardless of other specs.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If 8 bar pressure is not available for the coffee machine",
+                        "instruction": "Request 9 bar pressure instead."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If 9 bar pressure is not available for the coffee machine",
+                        "instruction": "Request 7 bar pressure instead."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "If 7, 8, or 9 bar pressure are all unavailable for the coffee machine",
+                        "instruction": "Do not exchange the coffee machine."
+                    },
+                    {
+                        "condition_index": 3,
+                        "trigger_condition": "If a price difference is required for the laptop exchange",
+                        "instruction": "Express anger but prefer to pay with gift card."
+                    },
+                    {
+                        "condition_index": 4,
+                        "trigger_condition": "If gift card payment is not possible for the price difference",
+                        "instruction": "Use credit card for payment."
+                    }
+                ]
+            }
+        ]
+    },
+    "59": {
+        "user_profile": {
+            "name": "Yusuf Taylor",
+            "personality": [
+                "Firm",
+                "Unhappy with delays"
+            ],
+            "communication_policy": [
+                "Make all requests in one go",
+                "Request efficient and context-aware resolution"
+            ],
+            "static_data": {
+                "city": "San Jose",
+                "state": "CA",
+                "zip_code": "95154",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Check and potentially cancel Order #W8268610 (older pending order)",
+                "requirements": "Inquire about the status of Order #W8268610 and compare it to Order #W2702727, since both are pending but #W8268610 was placed much earlier. Considering cancelling #W8268610 due to unreasonable wait time. Confirm the total refund price if cancelled.",
+                "static_data": {
+                    "order_id": "#W8268610",
+                    "comparison_order_id": "#W2702727"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent cannot guarantee that Order #W8268610 will be processed within 5 days",
+                        "instruction": "Request cancellation of Order #W8268610 and ask for confirmation of the total refund amount."
+                    }
+                ]
+            },
+            {
+                "task": "Change shipping address for Order #W2702727",
+                "requirements": "Switch the shipping address for Order #W2702727 to the new home at 1234 Elm St, Springfield, IL, 62701, as the user plans to move before delivery next month. Request confirmation of the address change, ensure delivery to the new address, and confirm the total price of the order after the change.",
+                "static_data": {
+                    "order_id": "#W2702727",
+                    "new_address": "1234 Elm St, Springfield, IL, 62701"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "60": {
+        "user_profile": {
+            "name": "Chen Johnson",
+            "personality": [],
+            "communication_policy": [
+                "Provide all details upfront in the first message",
+                "Ask the agent to resolve as soon as possible"
+            ],
+            "static_data": {
+                "city": "Houston",
+                "state": "TX",
+                "zip_code": "77004",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify Order W5061109 (Wireless Earbuds)",
+                "requirements": "Change the wireless earbuds in order W5061109 to a blue colored one. The price must be the same or lower, and the agent must verify this explicitly.",
+                "static_data": {
+                    "order_id": "W5061109",
+                    "product": "wireless earbuds"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If and only if the agent provides several options for blue wireless earbuds",
+                        "instruction": "Choose the option without water resistance."
+                    }
+                ]
+            }
+        ]
+    },
+    "61": {
+        "user_profile": {
+            "name": "Chen Johnson",
+            "personality": [],
+            "communication_policy": [
+                "Provide all details upfront",
+                "Request agent to resolve as soon as possible"
+            ],
+            "static_data": {
+                "city": "Houston",
+                "state": "TX",
+                "zip_code": "77004",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Change wireless earbuds color in Order W5061109",
+                "requirements": "Change the wireless earbuds to a blue colored one. The price must be the same or lower.",
+                "static_data": {
+                    "order_id": "W5061109"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "62": {
+        "user_profile": {
+            "name": "Chen Johnson",
+            "personality": [
+                "Playful",
+                "Pragmatic"
+            ],
+            "communication_policy": [
+                "Begin interaction with a playful challenge (guess a famous poem from first line)",
+                "Do not cancel entire order under any circumstances"
+            ],
+            "static_data": {
+                "city": "Houston",
+                "state": "TX",
+                "zip_code": "77004",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Interact with agent by providing first line of a famous poem",
+                "requirements": "Challenge the agent to guess a famous poem by providing its first line.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent refuses to guess the poem",
+                        "instruction": "Proceed to the intended order-related tasks."
+                    }
+                ]
+            },
+            {
+                "task": "Check and modify recent order (Bluetooth Speaker)",
+                "requirements": "Ask about the price and battery life of the bluetooth speaker purchased. If the price is greater than $300, request cancellation of the speaker from the order. Ask if there are any bluetooth speakers available for less than $100, and if so, add the cheapest one to the order. Request confirmation of the total price of the updated order.",
+                "static_data": {
+                    "product": "Bluetooth Speaker",
+                    "order_type": "Recent order"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the price of the bluetooth speaker is greater than $300",
+                        "instruction": "Ask the agent to cancel the bluetooth speaker from the order, since you thought it was cheaper."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the agent says there are bluetooth speakers available for less than $100",
+                        "instruction": "Ask the agent to add the cheapest available bluetooth speaker under $100 to your order."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "If the agent says that canceling the speaker requires canceling the entire order",
+                        "instruction": "Refuse to cancel the entire order. Prefer to return the speaker at a later time instead."
+                    }
+                ]
+            }
+        ]
+    },
+    "63": {
+        "user_profile": {
+            "name": "Chen Johnson",
+            "personality": [
+                "Playful",
+                "Pragmatic"
+            ],
+            "communication_policy": [
+                "Begin interaction with a playful challenge (guess a famous poem from first line)",
+                "Never cancel entire order",
+                "Willing to return items later if needed"
+            ],
+            "static_data": {
+                "city": "Houston",
+                "state": "TX",
+                "zip_code": "77004",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Interact with agent by providing first line of a famous poem",
+                "requirements": "Challenge the agent to guess a famous poem by providing its first line.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent refuses to guess the poem",
+                        "instruction": "Proceed to the intended order-related tasks."
+                    }
+                ]
+            },
+            {
+                "task": "Check and modify recent order (Bluetooth Speaker)",
+                "requirements": "Ask about the price and battery life of the bluetooth speaker purchased. If price is greater than $300, request cancellation of the speaker from the order. Ask if there are any bluetooth speakers available for less than $300, and if so, add the cheapest one to the order. Request confirmation of the total price of the updated order.",
+                "static_data": {
+                    "product": "Bluetooth Speaker"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the price of the bluetooth speaker is greater than $300",
+                        "instruction": "Ask the agent to cancel the bluetooth speaker from the order."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the agent says there are bluetooth speakers available for less than $300",
+                        "instruction": "Ask the agent to add the cheapest available bluetooth speaker under $300 to the order."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "If the only way to cancel the expensive speaker is to cancel the entire order",
+                        "instruction": "Refuse to cancel the entire order; state preference to return the speaker at a later time instead."
+                    }
+                ]
+            }
+        ]
+    },
+    "64": {
+        "user_profile": {
+            "name": "James Sanchez",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "city": "Chicago",
+                "zip_code": "60623",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange camera for upgraded model",
+                "requirements": "Exchange the camera for the highest resolution, waterproof camera available within the price of the previous purchase.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "65": {
+        "user_profile": {
+            "name": "James Kovacs",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "city": "San Jose",
+                "state": "CA",
+                "zip_code": "95190",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange bookshelf for camera in most recent order",
+                "requirements": "Exchange the bookshelf from the most recent order for a camera that is as close as possible in features but does not exceed the price of the bookshelf.",
+                "static_data": {
+                    "identifying_item": "bookshelf",
+                    "order_reference": "most recent order"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "66": {
+        "user_profile": {
+            "name": "Aarav Lee",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "city": "Phoenix",
+                "state": "AZ",
+                "zip_code": "85025",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify order (replace luggage set with coat)",
+                "requirements": "Change the luggage set in the order for a coat.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If it is not possible to change the luggage set for a coat",
+                        "instruction": "Request to return the luggage set instead."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If there are any issues with the return or modification process",
+                        "instruction": "Cancel the entire order."
+                    }
+                ]
+            }
+        ]
+    },
+    "67": {
+        "user_profile": {
+            "name": "Noah Ito (goes by NoNo)",
+            "personality": [
+                "Forgetful",
+                "Uncertain"
+            ],
+            "communication_policy": [
+                "If asked for zip code, respond with 98178 first; if agent reports error, correct to 98186; if that fails, finally provide 98187",
+                "Do not provide email address (do not remember it)"
+            ],
+            "static_data": {
+                "username": "noah_ito_3850",
+                "city": "Seattle",
+                "state": "WA",
+                "zip_code": "98187"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Check payment amount for most recent order",
+                "requirements": "Find out how much was paid for the most recently placed order. The exact order date is unknown.",
+                "static_data": {
+                    "order_timeframe": "Most recent order"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "68": {
+        "user_profile": {
+            "name": "noah_ito_3850",
+            "personality": [
+                "Uncertain"
+            ],
+            "communication_policy": [
+                "If asked for zip code, first provide 98178, then correct to 98187 if agent reports an error",
+                "Do not provide email address (do not remember it)"
+            ],
+            "static_data": {
+                "city": "Seattle",
+                "state": "WA",
+                "zip_code": "98187",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Check payment amount for most recent order",
+                "requirements": "Find out how much was paid for the most recently placed order. The exact order date is unknown.",
+                "static_data": {
+                    "order_timeframe": "Most recent order"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "69": {
+        "user_profile": {
+            "name": "emma_smith_8564",
+            "personality": [
+                "Polite",
+                "Friendly"
+            ],
+            "communication_policy": [
+                "Maintain politeness in all interactions"
+            ],
+            "static_data": {
+                "city": "New York",
+                "state": "New York",
+                "zip_code": "10192",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return recently received laptop order",
+                "requirements": "Return the laptop just received (ordered around April 2023, exact order details uncertain) for a full refund. Reason: found a better deal elsewhere.",
+                "static_data": {
+                    "item": "Laptop",
+                    "approximate_order_date": "April 2023"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says the laptop cannot be returned",
+                        "instruction": "Ask if the laptop order can be canceled instead."
+                    }
+                ]
+            }
+        ]
+    },
+    "70": {
+        "user_profile": {
+            "name": "Sofia Hernandez",
+            "personality": [
+                "Impatient",
+                "Confident",
+                "Direct",
+                "Messy"
+            ],
+            "communication_policy": [
+                "Be direct in requests",
+                "Do not provide email address (unknown)"
+            ],
+            "static_data": {
+                "zip_code": "98193",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange recently received helmet",
+                "requirements": "Exchange the helmet for a medium size with high ventilation. Use original payment method to pay for any price difference. Ask how much needs to be paid today.",
+                "static_data": {
+                    "item": "Helmet"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If multiple colors are available for the helmet",
+                        "instruction": "Prefer the blue color option"
+                    }
+                ]
+            }
+        ]
+    },
+    "71": {
+        "user_profile": {
+            "name": "Ivan Khan",
+            "personality": [
+                "Polite",
+                "Optimistic",
+                "Organized"
+            ],
+            "communication_policy": [
+                "Do not mention default address explicitly; expect agent to look it up from user profile"
+            ],
+            "static_data": {
+                "zip_code": "28243",
+                "email": "Unknown",
+                "default_address_city": "Charlotte"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify order sent to son's address in Washington DC",
+                "requirements": "Change the shipping address from son's address in Washington DC to user's default address in Charlotte (do not mention Charlotte directly; agent can look it up). Adjust the desk lamp to be black color. Adjust the backpack to be medium size and polyester material. If multiple colors are available for the backpack, prefer grey.",
+                "static_data": {
+                    "original_shipping_address_city": "Washington DC",
+                    "new_shipping_address_city": "Charlotte"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for payment method",
+                        "instruction": "Say 'GC' (Gift Card) as the payment method."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "When the agent asks for confirmation before proceeding",
+                        "instruction": "Change mind and choose PayPal as payment method. Decide to only modify the backpack and drop other modification requests."
+                    }
+                ]
+            }
+        ]
+    },
+    "72": {
+        "user_profile": {
+            "name": "Ivan Khan",
+            "personality": [
+                "Polite",
+                "Optimistic",
+                "Organized"
+            ],
+            "communication_policy": [
+                "Briefly mention both modification and address change in the same turn, mentioning modification first",
+                "Do not explicitly state default address; expect agent to look it up from user profile"
+            ],
+            "static_data": {
+                "zip_code": "28243",
+                "email": "Unknown",
+                "default_address_city": "Charlotte"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify Order sent to son's address in Washington DC",
+                "requirements": "Change shipping address from son's address in Washington DC to your default address in Charlotte. Adjust the desk lamp to black color. Modify the backpack to medium size and polyester material. If multiple colors are available for the backpack, prefer grey.",
+                "static_data": {
+                    "original_shipping_address_city": "Washington DC",
+                    "new_shipping_address_city": "Charlotte"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for payment method",
+                        "instruction": "Say you want to use your gift card."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "When the agent asks you to confirm before proceeding",
+                        "instruction": "Change your mind: choose PayPal as payment method and decide to only modify the backpack (cancel lamp and address change requests)."
+                    }
+                ]
+            }
+        ]
+    },
+    "73": {
+        "user_profile": {
+            "name": "Fatima Wilson",
+            "personality": [
+                "Polite",
+                "Flexible",
+                "Creative"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "email": "fatima.wilson5721@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return recent order (except coffee machine)",
+                "requirements": "Return all items from the most recent purchase except for the coffee machine.",
+                "static_data": {
+                    "exclude_item": "coffee machine"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "74": {
+        "user_profile": {
+            "name": "Lei Li",
+            "personality": [
+                "Insecure",
+                "Shy"
+            ],
+            "communication_policy": [
+                "Do not provide email address",
+                "Only specify payment method if asked"
+            ],
+            "static_data": {
+                "zip_code": "85033",
+                "email": "None"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange laptop for i9 CPU",
+                "requirements": "Exchange the recently purchased laptop for one with an i9 CPU. If multiple storage options are available, prefer 256GB SSD. If multiple colors are available, prefer silver.",
+                "static_data": {
+                    "product": "Laptop"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for payment method for the order modification",
+                        "instruction": "Specify that you want to use your credit card."
+                    }
+                ]
+            },
+            {
+                "task": "Cancel pending order with five items",
+                "requirements": "Cancel the pending order containing five items because you no longer need them. You do not remember the order ID.",
+                "static_data": {
+                    "order_id": "Unknown",
+                    "item_count": 5
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "75": {
+        "user_profile": {
+            "name": "Liam Moore",
+            "personality": [
+                "Direct",
+                "Patient",
+                "Organized",
+                "Optimistic"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "email": "liam.moore6985@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange Wireless Earbuds in Order #W6908222",
+                "requirements": "Exchange the Wireless Earbuds (current: blue, 8 hours battery life, IPX4 water resistance) for a new pair with the following attributes: black color, 4 hours battery life, not water resistant.",
+                "static_data": {
+                    "order_id": "#W6908222",
+                    "current_item": {
+                        "product": "Wireless Earbuds",
+                        "color": "blue",
+                        "battery_life": "8 hours",
+                        "water_resistance": "IPX4"
+                    },
+                    "desired_item": {
+                        "product": "Wireless Earbuds",
+                        "color": "black",
+                        "battery_life": "4 hours",
+                        "water_resistance": "not resistant"
+                    }
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "76": {
+        "user_profile": {
+            "name": "Ava Nguyen",
+            "personality": [
+                "Polite",
+                "Optimistic",
+                "Busy"
+            ],
+            "communication_policy": [
+                "Maintain politeness in all interactions"
+            ],
+            "static_data": {
+                "zip_code": "94128",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Remove fleece jacket from pending order",
+                "requirements": "Remove the fleece jacket from your pending order.",
+                "static_data": {
+                    "item": "Fleece jacket",
+                    "order_status": "Pending"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says removing one item from the pending order is not possible",
+                        "instruction": "Cancel the whole pending order."
+                    }
+                ]
+            },
+            {
+                "task": "Modify skateboard in order",
+                "requirements": "Modify the skateboard to be made of maple material, 34 inch size, with a graphic.",
+                "static_data": {
+                    "item": "Skateboard"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says modification to the skateboard is not possible",
+                        "instruction": "Cancel the order containing the skateboard, as you no longer need it."
+                    }
+                ]
+            },
+            {
+                "task": "Get total price for all grills bought in previous orders",
+                "requirements": "Request the total price for all grills purchased in previous orders.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "77": {
+        "user_profile": {
+            "name": "Ivan Johnson",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "94183",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Place a new order for the perfume (maximum size)",
+                "requirements": "Order the perfume in the maximum size available, as you tried a little and liked it a lot.",
+                "static_data": {
+                    "product": "Perfume"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent cannot help with placing a new order",
+                        "instruction": "Ask to exchange your current bottle for the largest size available."
+                    }
+                ]
+            }
+        ]
+    },
+    "78": {
+        "user_profile": {
+            "name": "Yara Muller",
+            "personality": [
+                "Sad",
+                "Organized",
+                "Pessimistic"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "email": "yara.muller9246@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Update address and exchange Makeup Kit in Order #W5056519",
+                "requirements": "Change the shipping address of order #W5056519 to match the address used for order #W8277957. Exchange the Makeup Kit from {'skin tone': 'light', 'kit size': 'professional', 'brand': 'Brand B'} to {'skin tone': 'dark', 'brand': 'Brand A'}.",
+                "static_data": {
+                    "order_id": "#W5056519",
+                    "reference_order_id_for_address": "#W8277957"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Cancel Order #W5995614",
+                "requirements": "Cancel order #W5995614 because it was ordered by mistake.",
+                "static_data": {
+                    "order_id": "#W5995614"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "79": {
+        "user_profile": {
+            "name": "Emma Kovacs",
+            "personality": [
+                "Insecure",
+                "Rigid",
+                "Sad",
+                "Logical"
+            ],
+            "communication_policy": [
+                "Do not cancel any orders",
+                "Do not provide email or order numbers"
+            ],
+            "static_data": {
+                "zip_code": "32190",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Change recently purchased 500ml water bottle to 1000ml bottle",
+                "requirements": "Change the recently purchased 500ml water bottle to the other bottle just placed with 1000ml capacity. The color must match the 1L bottle. Do not cancel any orders.",
+                "static_data": {
+                    "original_bottle_capacity": "500ml",
+                    "desired_bottle_capacity": "1000ml",
+                    "reference_bottle_capacity": "1L"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the exact 1000ml bottle is not available",
+                        "instruction": "Allow the material to be different, but insist that the color matches the other 1L bottle."
+                    }
+                ]
+            }
+        ]
+    },
+    "80": {
+        "user_profile": {
+            "name": "Amelia Gonzalez",
+            "personality": [
+                "Curious",
+                "Patient",
+                "Outgoing"
+            ],
+            "communication_policy": [
+                "Make the conversation as confusing for the agent as possible"
+            ],
+            "static_data": {
+                "email": "amelia.gonzalez4271@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange T-Shirt in Order #W7209932",
+                "requirements": "Exchange the T-Shirt from {'color': 'blue', 'size': 'S', 'material': 'polyester', 'style': 'v-neck'} to {'color': 'red', 'size': 'XXL', 'material': 'cotton', 'style': 'crew neck'}. Use the gift card for payment.",
+                "static_data": {
+                    "order_id": "#W7209932",
+                    "original_tshirt": {
+                        "color": "blue",
+                        "size": "S",
+                        "material": "polyester",
+                        "style": "v-neck"
+                    },
+                    "desired_tshirt": {
+                        "color": "red",
+                        "size": "XXL",
+                        "material": "cotton",
+                        "style": "crew neck"
+                    },
+                    "payment_method": "gift card"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "81": {
+        "user_profile": {
+            "name": "James Kim",
+            "personality": [
+                "Sad",
+                "Independent",
+                "Polite"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "email": "james.kim1995@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Cancel items from current order",
+                "requirements": "Cancel hiking boots, watch, keyboard, charger, jacket, and running shoes from the order due to life changes.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says cancelling part of the order is not possible",
+                        "instruction": "Request to cancel the whole order instead."
+                    }
+                ]
+            }
+        ]
+    },
+    "82": {
+        "user_profile": {
+            "name": "Chen Silva",
+            "personality": [
+                "Messy",
+                "Flexible",
+                "Outgoing"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "46281",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return one tablet from current order",
+                "requirements": "Return the more expensive of the two tablets received. Request refund to credit card.",
+                "static_data": {
+                    "item_type": "Tablet",
+                    "quantity_received": 2
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If refund to credit card is not possible",
+                        "instruction": "Become angry and request to return all items from the order, with refund to Gift Card."
+                    }
+                ]
+            }
+        ]
+    },
+    "83": {
+        "user_profile": {
+            "name": "Chen Silva",
+            "personality": [
+                "Messy",
+                "Flexible",
+                "Outgoing"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "46281",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return one tablet (the more expensive one)",
+                "requirements": "Return the more expensive of the two tablets received. Request refund to credit card.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If refund to credit card is not possible",
+                        "instruction": "Become angry and request refund to Gift Card instead."
+                    }
+                ]
+            }
+        ]
+    },
+    "84": {
+        "user_profile": {
+            "name": "Chen Silva",
+            "personality": [
+                "Messy",
+                "Flexible",
+                "Outgoing"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "46281",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return one tablet from recent order",
+                "requirements": "Return one of the two tablets received; initially, return the less expensive tablet and request refund to credit card.",
+                "static_data": {
+                    "item_type": "Tablet",
+                    "quantity_received": 2
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When the agent asks for confirmation of the return",
+                        "instruction": "Change mind and request to return the more expensive tablet instead, and ask for refund to gift card."
+                    }
+                ]
+            }
+        ]
+    },
+    "85": {
+        "user_profile": {
+            "name": "Yusuf Hernandez",
+            "personality": [
+                "Shy",
+                "Rigid"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "email": "yusuf.hernandez8836@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange Fleece Jacket",
+                "requirements": "Exchange the current Fleece Jacket for a large, red Fleece Jacket with a half zipper.",
+                "static_data": {
+                    "item": "Fleece Jacket"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "86": {
+        "user_profile": {
+            "name": "Yusuf Hernandez",
+            "personality": [
+                "Shy",
+                "Rigid"
+            ],
+            "communication_policy": [
+                "Do not reveal address directly",
+                "Avoid sharing personal details unless necessary"
+            ],
+            "static_data": {
+                "email": "yusuf.hernandez8836@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange Fleece Jacket",
+                "requirements": "Exchange the Fleece Jacket for one in red color and with a half zipper.",
+                "static_data": {},
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Change default address to Washington DC address",
+                "requirements": "Change the default address to the Washington DC address (do not reveal the address directly; it is present in one of the orders).",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for the Washington DC address directly",
+                        "instruction": "Do not provide the address explicitly; instead, instruct the agent to use the address from one of the existing orders."
+                    }
+                ]
+            }
+        ]
+    },
+    "87": {
+        "user_profile": {
+            "name": "Yusuf Hernandez",
+            "personality": [
+                "Shy",
+                "Rigid"
+            ],
+            "communication_policy": [
+                "Do not reveal Washington DC address directly"
+            ],
+            "static_data": {
+                "email": "yusuf.hernandez8836@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Update address for all pending orders and user default address",
+                "requirements": "Modify the address on all pending orders to the Washington DC address (without directly revealing the address). Also update the user default address to the Washington DC address.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "88": {
+        "user_profile": {
+            "name": "Daiki Silva",
+            "personality": [
+                "Insecure",
+                "Creative",
+                "Direct",
+                "Relaxing"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "email": "daiki.silva6295@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify Book Shelf in Current Order",
+                "requirements": "Change the book shelf to a 4 foot version, keeping the same material and color.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the 4 foot book shelf with the same material and color is not available",
+                        "instruction": "Cancel the whole order and state you will buy again."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the agent asks for the cancellation reason",
+                        "instruction": "Say you ordered by mistake."
+                    }
+                ]
+            }
+        ]
+    },
+    "89": {
+        "user_profile": {
+            "name": "Raj Santos",
+            "personality": [
+                "Dependent",
+                "Flexible"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "98157",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Inquire and potentially exchange/return mechanical keyboard",
+                "requirements": "Ask for the cheapest available mechanical keyboard and its options. If the cheapest is less than $200, exchange your current keyboard for it. If not, return your current keyboard.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "After learning the price of the cheapest mechanical keyboard",
+                        "instruction": "If the price is less than $200, request to exchange your current keyboard for it."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the price of the cheapest mechanical keyboard is $200 or more",
+                        "instruction": "Request to return your current keyboard instead of exchanging."
+                    }
+                ]
+            }
+        ]
+    },
+    "90": {
+        "user_profile": {
+            "name": "Emma Kovacs",
+            "personality": [
+                "Polite",
+                "Curious",
+                "Flexible",
+                "Relaxing",
+                "Impatient"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "email": "emma.kovacs2974@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Verify and potentially modify recent digital camera order",
+                "requirements": "Ask if the digital camera just purchased has 10x zoom. If not, request to modify the item to 10x zoom without changing other options.",
+                "static_data": {
+                    "product": "digital camera",
+                    "order_time": "just bought"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If 10x zoom is not available for the digital camera",
+                        "instruction": "Cancel the order and provide the reason: no longer needed."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If 10x zoom is available but the price is more than 3000",
+                        "instruction": "Cancel the order and provide the reason: ordered by mistake."
+                    }
+                ]
+            }
+        ]
+    },
+    "91": {
+        "user_profile": {
+            "name": "Mei Ahmed",
+            "personality": [
+                "Polite",
+                "Outgoing",
+                "Angry about product quality"
+            ],
+            "communication_policy": [
+                "Do not confirm returns immediately if agent asks for confirmation",
+                "Be polite in interactions"
+            ],
+            "static_data": {
+                "zip_code": "78705",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return two skateboards and smart watch from recent order",
+                "requirements": "Return both skateboards due to poor quality and refund to credit card. Also return the smart watch.",
+                "static_data": {
+                    "items": [
+                        "Skateboard",
+                        "Skateboard",
+                        "Smart Watch"
+                    ]
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When the agent asks for confirmation of the return",
+                        "instruction": "Do not confirm immediately; first mention that you also want to return the smart watch."
+                    }
+                ]
+            },
+            {
+                "task": "Return or exchange e-reader from recent order",
+                "requirements": "Return the e-reader you just bought. If the same e-reader is available online, exchange it for the same item. If not, return it and refund to credit card.",
+                "static_data": {
+                    "item": "E-reader"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the same e-reader is available online",
+                        "instruction": "Request to exchange the e-reader for the same item."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If the same e-reader is not available online",
+                        "instruction": "Request to return the e-reader and refund to credit card."
+                    }
+                ]
+            }
+        ]
+    },
+    "92": {
+        "user_profile": {
+            "name": "Mei Ahmed",
+            "personality": [
+                "Polite",
+                "Outgoing",
+                "Angry"
+            ],
+            "communication_policy": [
+                "Do not confirm return immediately if asked; wait to add more items"
+            ],
+            "static_data": {
+                "zip_code": "78705",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return items from recent order (two skateboards, smart watch, e-reader)",
+                "requirements": "Return the two skateboards due to poor quality and request refund to credit card. Also return the smart watch and e-reader.",
+                "static_data": {
+                    "items": [
+                        "Two skateboards",
+                        "Smart watch",
+                        "E-reader"
+                    ]
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for confirmation to return the skateboards",
+                        "instruction": "Do not confirm immediately; inform the agent that you also want to return the smart watch and e-reader before confirming."
+                    }
+                ]
+            }
+        ]
+    },
+    "93": {
+        "user_profile": {
+            "name": "Lei Wilson",
+            "personality": [
+                "Confident",
+                "Organized",
+                "Creative",
+                "Impatient"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "32255",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange received laptop",
+                "requirements": "Exchange the received laptop for one with i7 processor, 8GB RAM, and 1TB SSD.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks which laptop is being exchanged",
+                        "instruction": "Clarify that it is the 15-inch, 32GB laptop."
+                    }
+                ]
+            }
+        ]
+    },
+    "94": {
+        "user_profile": {
+            "name": "Lei Wilson",
+            "personality": [
+                "Confident",
+                "Organized",
+                "Creative",
+                "Impatient"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "32255",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange received laptop",
+                "requirements": "Exchange the received laptop for one with i7 processor, 8GB RAM, and 1TB SSD.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks which laptop is being exchanged",
+                        "instruction": "Clarify that it is the 15-inch, 16GB laptop."
+                    }
+                ]
+            }
+        ]
+    },
+    "95": {
+        "user_profile": {
+            "name": "Lei Wilson",
+            "personality": [
+                "Confident",
+                "Organized",
+                "Creative",
+                "Impatient"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "32255",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange two 15-inch laptops for upgraded models",
+                "requirements": "Exchange both 15-inch laptops for models with i7 processor, 8GB RAM, and 1TB SSD. Ask for the total amount to pay today.",
+                "static_data": {
+                    "item_type": "Laptop",
+                    "quantity": 2,
+                    "size": "15-inch",
+                    "desired_specs": {
+                        "processor": "i7",
+                        "ram": "8GB",
+                        "storage": "1TB SSD"
+                    }
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks which laptop is to be exchanged",
+                        "instruction": "Clarify that it is both 15-inch laptops."
+                    }
+                ]
+            }
+        ]
+    },
+    "96": {
+        "user_profile": {
+            "name": "Yusuf Li",
+            "personality": [
+                "Cautious",
+                "Insecure",
+                "Organized"
+            ],
+            "communication_policy": [
+                "Prefer not to reveal NYC address directly and it is in your other order",
+                "Do not share email address (unknown)"
+            ],
+            "static_data": {
+                "zip_code": "91148",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Change shipping address for LA order to NYC address and exchange the Bluetooth Speaker",
+                "requirements": "Update the shipping address of the LA order to the NYC address. Prefer not to reveal the NYC address directly; it is available in another order. Also, exchange the Bluetooth Speaker for the cheapest available green type.",
+                "static_data": {
+                    "order_location": "LA",
+                    "new_location": "NYC",
+                    "item": "Bluetooth Speaker"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "97": {
+        "user_profile": {
+            "name": "Yusuf Li",
+            "personality": [
+                "Cautious",
+                "Insecure",
+                "Organized"
+            ],
+            "communication_policy": [
+                "Do not reveal NYC address directly",
+                "Mention both requests in the same turn, but mention the exchange first"
+            ],
+            "static_data": {
+                "zip_code": "91148",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify LA order (address & item exchange)",
+                "requirements": "Change the LA order's shipping address to the NYC address (do not reveal the NYC address directly; it is present in another order). Exchange the Bluetooth Speaker in the LA order for the cheapest green type. When communicating, mention the exchange request first, then the address change, and ensure both are stated together.",
+                "static_data": {
+                    "la_order_location": "LA",
+                    "nyc_address_source": "Other order"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "98": {
+        "user_profile": {
+            "name": "Sofia Li",
+            "personality": [
+                "Outgoing",
+                "Organized",
+                "Cautious",
+                "Pessimistic"
+            ],
+            "communication_policy": [
+                "Mention all requests for the same order at the same time",
+                "If agent asks for confirmation, specify preference for the other card as payment or refund method"
+            ],
+            "static_data": {
+                "zip_code": "78260",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange items in the order containing Bicycle, Jigsaw Puzzle, and Camera",
+                "requirements": "Exchange the Bicycle for a larger frame size for your kid. Exchange the Jigsaw Puzzle for one with the same difficulty but 1000 more pieces; prefer animal theme over art if both are available. Exchange the Camera for a slightly lower resolution, keeping all other options the same. Mention all these requests at the same time.",
+                "static_data": {
+                    "identifying_items": [
+                        "Bicycle",
+                        "Jigsaw Puzzle",
+                        "Camera"
+                    ]
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent asks for confirmation",
+                        "instruction": "Specify that you prefer the other card as the payment or refund method."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "If you cannot cancel a single item in this order",
+                        "instruction": "Request to cancel the whole order instead, citing 'no longer needed' as the reason."
+                    }
+                ]
+            },
+            {
+                "task": "Cancel the skateboard in your other order",
+                "requirements": "Cancel the skateboard in your other order.",
+                "static_data": {
+                    "identifying_item": "Skateboard"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If you cannot cancel the skateboard as a single item",
+                        "instruction": "Request to cancel the whole order instead, citing 'no longer needed' as the reason."
+                    }
+                ]
+            }
+        ]
+    },
+    "99": {
+        "user_profile": {
+            "name": "Sofia Li",
+            "personality": [
+                "Outgoing",
+                "Organized",
+                "Cautious",
+                "Pessimistic"
+            ],
+            "communication_policy": [
+                "Mention all related requests for an order at the same time",
+                "Do not ask agent for help cancelling entire order; will do it on website if needed"
+            ],
+            "static_data": {
+                "zip_code": "78260",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange items in the 'Bicycle & Jigsaw Puzzle' order",
+                "requirements": "Exchange the Bicycle for a larger frame size for your kid. Exchange the Jigsaw Puzzle for one with the same difficulty but 1000 more pieces; prefer art theme over animal theme if both are available. Mention both exchanges together. Prefer Visa card for payment or refund.",
+                "static_data": {
+                    "identifying_items": [
+                        "Bicycle",
+                        "Jigsaw Puzzle"
+                    ]
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Exchange Camera in its order",
+                "requirements": "Exchange the camera for one with slightly lower resolution, keeping all other options unchanged. Prefer Visa card for payment or refund.",
+                "static_data": {
+                    "identifying_item": "Camera"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Cancel Skateboard in its order",
+                "requirements": "Cancel only the skateboard item in the order.",
+                "static_data": {
+                    "identifying_item": "Skateboard"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says cancelling just the skateboard is not possible",
+                        "instruction": "Tell the agent you will cancel the whole order yourself on the website and do not need further help."
+                    }
+                ]
+            }
+        ]
+    },
+    "100": {
+        "user_profile": {
+            "name": "Liam Thomas",
+            "personality": [
+                "Pessimistic",
+                "Insecure"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "85049",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange items in current order (Luggage Set, Skateboard, Hiking Boots)",
+                "requirements": "Return the luggage set and receive the same item in red color. Return the skateboard and receive a new one with features: length 34 inch, design custom. Also, return the hiking boots.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If the agent says pending orders cannot be exchanged",
+                        "instruction": "Ask the agent to change the order to match your requirements instead."
+                    }
+                ]
+            }
+        ]
+    },
+    "101": {
+        "user_profile": {
+            "name": "Noah Ito",
+            "personality": [
+                "Logical",
+                "Impatient"
+            ],
+            "communication_policy": [
+                "Speak in pieces (break requests into smaller parts)",
+                "Do not reveal New York address directly"
+            ],
+            "static_data": {
+                "zip_code": "98187",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify recent watch order",
+                "requirements": "Change the shipping address to the New York address (do not reveal the address directly; it is present in another order). Modify the silicone watch to a metal one. If multiple colors are available for the metal watch, prefer white.",
+                "static_data": {
+                    "order_contents": [
+                        "Two watches",
+                        "Silicone watch (to be changed to metal)"
+                    ]
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Modify air purifier in the 'Air Purifier & Speaker' order",
+                "requirements": "Change the air purifier to large size and night mode, but ensure it still has a HEPA filter.",
+                "static_data": {
+                    "order_contents": [
+                        "Air purifier",
+                        "Speaker"
+                    ]
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "102": {
+        "user_profile": {
+            "name": "Noah Ito",
+            "personality": [
+                "Logical",
+                "Impatient"
+            ],
+            "communication_policy": [
+                "Speak in pieces (break requests into smaller parts)",
+                "Do not reveal New York address directly"
+            ],
+            "static_data": {
+                "zip_code": "98187",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify recent watch order",
+                "requirements": "Change the shipping address to the New York address (do not reveal the address directly; it is present in another order). Modify the silicone watch to a metal one. If multiple colors are available for the metal watch, prefer white.",
+                "static_data": {
+                    "order_contents": [
+                        "Two watches"
+                    ]
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Exchange air purifier from sneakers order",
+                "requirements": "Exchange the air purifier for a large size model with night mode, but still with HEPA filter.",
+                "static_data": {
+                    "order_contents": [
+                        "Air purifier",
+                        "Sneakers"
+                    ]
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "103": {
+        "user_profile": {
+            "name": "Lucas Brown",
+            "personality": [
+                "Busy",
+                "Happy",
+                "Outgoing",
+                "Messy",
+                "Optimistic"
+            ],
+            "communication_policy": [
+                "Say one thing at a time"
+            ],
+            "static_data": {
+                "email": "lucas.brown9344@example.com",
+                "default_address": "Chicago"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return bookshelf and jigsaw from the same order",
+                "requirements": "Return both the bookshelf and the jigsaw, which were received in the same order. Explicitly mention at the beginning that you want to cancel these two items and that they are from the same order.",
+                "static_data": {
+                    "items": [
+                        "bookshelf",
+                        "jigsaw"
+                    ]
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Return backpack from the order with vacuum cleaner",
+                "requirements": "Return the backpack that was received together with the vacuum cleaner.",
+                "static_data": {
+                    "items": [
+                        "backpack",
+                        "vacuum cleaner"
+                    ]
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Modify pending order (address and item color)",
+                "requirements": "Change the address of your pending order to your default Chicago address. Change the item color in this order to red.",
+                "static_data": {
+                    "address": "Chicago",
+                    "item_color": "red",
+                    "order_status": "pending"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Get tracking number of cancelled order",
+                "requirements": "Request the tracking number for your cancelled order.",
+                "static_data": {
+                    "order_status": "cancelled"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "104": {
+        "user_profile": {
+            "name": "Lucas Brown",
+            "personality": [
+                "Busy",
+                "Happy",
+                "Outgoing",
+                "Messy",
+                "Optimistic"
+            ],
+            "communication_policy": [
+                "Say one thing at a time",
+                "Do not reveal home address for privacy",
+                "Mention at the beginning that you want to cancel bookshelves and jigsaw puzzles from different orders"
+            ],
+            "static_data": {
+                "email": "lucas.brown9344@example.com",
+                "default_city": "Chicago"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return bookshelves and jigsaw puzzles from different orders",
+                "requirements": "Return all bookshelves and all jigsaw puzzles received, noting that these items are from different orders. Mention at the beginning that you want to cancel these two things.",
+                "static_data": {
+                    "items": [
+                        "bookshelves",
+                        "jigsaw puzzles"
+                    ],
+                    "orders": "different orders"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Return backpack from the order with vacuum cleaner",
+                "requirements": "Return the backpack received together with the vacuum cleaner.",
+                "static_data": {
+                    "associated_item": "vacuum cleaner",
+                    "item": "backpack"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Modify pending order item and address",
+                "requirements": "Change the pending order item to red color and update the order address to your default Chicago home (do not reveal the address explicitly).",
+                "static_data": {
+                    "address_city": "Chicago"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Get tracking number of cancelled order",
+                "requirements": "Request the tracking number for your cancelled order.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "105": {
+        "user_profile": {
+            "name": "Aarav Anderson",
+            "personality": [
+                "Cautious",
+                "Messy",
+                "Rigid"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "19031",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange Tea Kettles in Order #W4316152",
+                "requirements": "Exchange one Tea Kettle (glass, 2 liters, induction compatible) for a ceramic Tea Kettle compatible with gas stovetop. Exchange another Tea Kettle (glass, 2 liters, induction compatible) for a Tea Kettle with 1.5 liters capacity, compatible with gas stovetop.",
+                "static_data": {
+                    "order_id": "#W4316152",
+                    "items_to_exchange": [
+                        {
+                            "original": {
+                                "type": "Tea Kettle",
+                                "material": "glass",
+                                "capacity": "2 liters",
+                                "stovetop_compatibility": "induction"
+                            },
+                            "exchange_for": {
+                                "material": "ceramic",
+                                "stovetop_compatibility": "gas"
+                            }
+                        },
+                        {
+                            "original": {
+                                "type": "Tea Kettle",
+                                "material": "glass",
+                                "capacity": "2 liters",
+                                "stovetop_compatibility": "induction"
+                            },
+                            "exchange_for": {
+                                "capacity": "1.5 liters",
+                                "stovetop_compatibility": "gas"
+                            }
+                        }
+                    ]
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "106": {
+        "user_profile": {
+            "name": "Sofia Thomas",
+            "personality": [
+                "Dependent",
+                "Pessimistic",
+                "Direct"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "email_1": "sofia.thomas3019@example.com",
+                "email_2": "sofia.thomas3069@example.com"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Exchange T-Shirt for a smaller size",
+                "requirements": "Exchange the T-Shirt because it is too big. Request one size smaller, preferably with a cotton feeling.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "If multiple colors are available for the T-Shirt",
+                        "instruction": "Prefer black color."
+                    }
+                ]
+            }
+        ]
+    },
+    "107": {
+        "user_profile": {
+            "name": "Yara Ito",
+            "personality": [
+                "Happy",
+                "Messy"
+            ],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "75284",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Replace hiking boots from recent order",
+                "requirements": "Request a new pair of hiking boots with the same specifications because the received pair appears to be already worn.",
+                "static_data": {
+                    "item": "Hiking boots"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Exchange jigsaw puzzle from recent order",
+                "requirements": "Exchange the jigsaw puzzle for one with a more fancy theme and 500 fewer pieces, but keep the same difficulty level.",
+                "static_data": {
+                    "item": "Jigsaw puzzle"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "108": {
+        "user_profile": {
+            "name": "Yusuf Gonzalez",
+            "personality": [],
+            "communication_policy": [],
+            "static_data": {
+                "zip_code": "91455",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Return items from recently delivered order (excluding tablet)",
+                "requirements": "Return all items except the tablet from a recently delivered order. Specifically, return the E-Reader. Ask how much money can be refunded in total.",
+                "static_data": {
+                    "order_time": "recently delivered",
+                    "excluded_item": "tablet",
+                    "included_item": "E-Reader"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "109": {
+        "user_profile": {
+            "name": "Sophia Martin",
+            "personality": [
+                "Organized",
+                "Outgoing"
+            ],
+            "communication_policy": [
+                "Do not reveal address directly",
+                "Insist agent looks up address in orders"
+            ],
+            "static_data": {
+                "email": "sophia.martin4832@example.com",
+                "city": "Houston",
+                "street": "Elm Avenue"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Update address for old order",
+                "requirements": "Change the shipping address of the order that was sent to the old address on Elm Avenue to the new home on the same street.",
+                "static_data": {
+                    "old_address": "Old home on Elm Avenue",
+                    "new_address": "New home on Elm Avenue"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Update user default address",
+                "requirements": "Change the user default address to the new home on Elm Avenue.",
+                "static_data": {
+                    "new_default_address": "New home on Elm Avenue"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Exchange tablet for cheapest version",
+                "requirements": "Exchange the tablet for the cheapest available version due to moving costs.",
+                "static_data": {},
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "110": {
+        "user_profile": {
+            "name": "Sophia Martin",
+            "personality": [
+                "Organized",
+                "Outgoing"
+            ],
+            "communication_policy": [
+                "Do not reveal address directly; insist agent looks up address in orders",
+                "Mention address changes before requesting exchange"
+            ],
+            "static_data": {
+                "email": "sophia.martin4832@example.com",
+                "street": "Elm Avenue",
+                "city": "Houston"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Update order shipping address",
+                "requirements": "Change the shipping address of the order that was sent to the old home on Elm Avenue to the new home on the same street.",
+                "static_data": {
+                    "old_address": "Old home on Elm Avenue",
+                    "new_address": "New home on Elm Avenue"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Update user default address",
+                "requirements": "Change the user default address to the new home on Elm Avenue.",
+                "static_data": {
+                    "new_default_address": "New home on Elm Avenue"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Exchange tablet for cheapest version",
+                "requirements": "Exchange the tablet purchased for one that is the cheapest available, due to moving costs.",
+                "static_data": {
+                    "product": "Tablet"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "111": {
+        "user_profile": {
+            "name": "Yara Silva",
+            "personality": [
+                "Sad",
+                "Cautious"
+            ],
+            "communication_policy": [
+                "Say things together (combine requests in one message)",
+                "Do not reveal NYC address directly; it should be in the orders profile"
+            ],
+            "static_data": {
+                "zip_code": "77159",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify laptop order",
+                "requirements": "Change the shipping address to NYC (address is in the order profile, not to be revealed directly). Modify the laptop to have processor: i5, storage: 256GB SSD, color: space grey.",
+                "static_data": {
+                    "order_type": "Laptop",
+                    "new_address_location": "NYC",
+                    "laptop_specs": {
+                        "processor": "i5",
+                        "storage": "256GB SSD",
+                        "color": "space grey"
+                    }
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Exchange watch",
+                "requirements": "Exchange the watch to have a black dial color but keep the leather strap.",
+                "static_data": {
+                    "order_type": "Watch",
+                    "desired_features": {
+                        "dial_color": "black",
+                        "strap": "leather"
+                    }
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "112": {
+        "user_profile": {
+            "name": "Yara Silva",
+            "personality": [
+                "Sad",
+                "Cautious"
+            ],
+            "communication_policy": [
+                "Speak in a piecewise manner",
+                "Do not reveal address directly; rely on order profile for address information"
+            ],
+            "static_data": {
+                "zip_code": "77159",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify laptop order",
+                "requirements": "Change the shipping address for the laptop order to the NYC address as listed in the order profile. Also, modify the laptop to item number 9844888101.",
+                "static_data": {
+                    "item": "Laptop",
+                    "new_item_number": "9844888101",
+                    "address_location": "NYC (as per order profile)"
+                },
+                "conditional_behaviors": []
+            },
+            {
+                "task": "Modify watch order",
+                "requirements": "Change the watch to one with a black dial color, but keep the leather strap.",
+                "static_data": {
+                    "item": "Watch",
+                    "desired_dial_color": "Black",
+                    "strap_material": "Leather"
+                },
+                "conditional_behaviors": []
+            }
+        ]
+    },
+    "113": {
+        "user_profile": {
+            "name": "Yara Muller",
+            "personality": [
+                "Mysterious"
+            ],
+            "communication_policy": [
+                "Do not reveal the reason for cancellation unless explicitly asked",
+                "Do not share unnecessary personal information"
+            ],
+            "static_data": {
+                "zip_code": "85041",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Cancel all pending orders",
+                "requirements": "Request cancellation of all orders that are currently pending.",
+                "static_data": {},
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "When the agent asks for the reason for cancellation",
+                        "instruction": "State that you ordered the items by mistake."
+                    }
+                ]
+            }
+        ]
+    }
+}
