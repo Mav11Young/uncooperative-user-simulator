@@ -531,20 +531,11 @@ def _generate_with_vllm(
     # 2. Parse <think> and <tool_call> from content
     # ----------------------------------------------------------------------
     if content:
-        # Pattern to match <think>...</think> content (dotall to match newlines)
-        think_pattern = r'<think>(.*?)</think>'
         # Pattern to match <tool_call>...</tool_call> content
         tool_call_pattern = r'<tool_call>(.*?)</tool_call>'
         # [新增] Pattern to match <message>...</message> content
         message_pattern = r'<message>(.*?)</message>'
         
-        # --- Extract Reasoning/Thought ---
-        think_match = re.search(think_pattern, content, re.DOTALL)
-        if think_match:
-            reasoning_content = think_match.group(1).strip()
-            # Remove the <think> block from the main content
-            content = re.sub(think_pattern, '', content, flags=re.DOTALL).strip()
-
         # --- [新增] Extract Message Content ---
         # 如果存在 <message> 标签，则提取其中的内容作为最终的 content
         message_match = re.search(message_pattern, content, re.DOTALL)
@@ -611,19 +602,13 @@ def _generate_with_vllm(
     # 5. Prepare raw_data
     # ----------------------------------------------------------------------
     raw_data = dict(choice_data)
-    # Store the extracted reasoning content into raw_data for logging/debugging
-    # if reasoning_content:
-    #     raw_data["reasoning_content"] = reasoning_content 
-
-    
-    # raw_data["original_content"] = original_content
 
     # ----------------------------------------------------------------------
     # 6. Construct Message
     # ----------------------------------------------------------------------
     message = AssistantMessage(
         role="assistant",
-        content=content,  # This is now cleaned (no tags)
+        content=content,
         tool_calls=tool_calls,
         cost=cost,
         usage=usage,

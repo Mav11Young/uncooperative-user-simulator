@@ -290,8 +290,6 @@ def compute_metrics(results: Results, alpha: float = 28) -> AgentMetrics:
     # 计算每个 trial 的 utility和ER
     trial_metrics["utility"] = trial_metrics["success"]  - alpha * trial_metrics["cost"]
 
-
-
     return AgentMetrics(
         avg_reward=avg_reward,
         pass_hat_ks=pass_hat_ks,

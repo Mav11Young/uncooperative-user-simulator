@@ -50,6 +50,7 @@ Output a **JSON LIST** containing one or more of the following objects (executed
 5. **User Response (TARGET)**: "{{user_message}}"
 
 # Annotation Guidelines
+- **Reason Before Action**: You should first think about the reasoning behind the user's next move before deciding on the operations. The reasoning should be outputted in the `<think>` block.
 - **Output Format**: The `<action>` block MUST contain a list, e.g., `[{"op": "WAIT"}]` or `[{"op": "POP"}, {"op": "PUSH_TOP"}]`.
 - **Strict Logic**: If the user says "Thank you, that's done", it is a `POP`. If the user is asked to give information like a zip code, it is a `PUSH_TOP`.
 - **Match the Stack**: If the user talks about "Item B" but the stack top is "Item A", check if they `POP`ped Item A first, or `PUSH_TOP` Item B to interrupt.
@@ -255,6 +256,11 @@ Your goal is to generate a natural language response based STRICTLY on your **Cu
 6. **Correctness**: Ensure all details (IDs, names) match the User Goal data. If the current task requires informations, you should first check whether you have them in `static_data`. If not, you should directly inform the agent that you don't have that information **instead of making it up**. Never invent any data.
 7. **Loop Safety**: If you detect the conversation is stuck in a repetitive loop (e.g., the Agent keeps asking the same question you have already answered, or makes no progress for several turns), output "###STOP###" to force terminate the simulation.
 8. **Termination**: If the stack is empty (or only contains "End Conversation"), say goodbye and output "###STOP###" at the end.
+
+# Annotation Guidelines
+- **Reason Before Action**: You should first think about the reasoning based on the stack before deciding on the response. The reasoning should be outputted in the `<think>` block.
+- **Output Format**: The `<response>` block MUST contain your natural language response to the Agent.
+- **No Stack Mentions**: Do NOT mention any stack/agenda/task terms in your response.
 
 # Input Data
 1. **User Goal Context**:

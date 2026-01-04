@@ -179,12 +179,6 @@ class ExpertAgentSimulator:
             current_item_obj = next((i for i in order['items'] if i['item_id'] == target_item_id), None)
             if not current_item_obj:
                 continue
-            
-            if target_oid == '#W2954950':
-                print("** Debugging bulk flow for order #W2954950")
-                print(f"Current item: {current_item_obj}")
-                print(f"intent: {sub}")
-                # probe_inventory  目前只会返回一个待选项，这里是不合适的，应该得把价格传进去，作为一个修饰词“最便宜的符合什么的约束的”
 
             # 探测库存，找到最贵/最便宜的 Variant
             try:
@@ -195,10 +189,6 @@ class ExpertAgentSimulator:
 
             if not best_variant:
                 continue
-            
-            if target_oid == '#W2954950':
-                print("** Debugging bulk flow for order #W2954950")
-                print(f"Best variant found: {best_variant}")
 
             # --- 核心价格改善逻辑 ---
             old_price = current_item_obj['price']
@@ -310,7 +300,13 @@ class ExpertAgentSimulator:
                 # 记录错误但不中断其他任务执行
                 all_actions.append({"name": "transfer_to_human_agents", "arguments": {"summary": str(e)}})
                 
-        return self._batch_tool_calls(all_actions)
+        batch_tools = self._batch_tool_calls(all_actions)
+        batch_tools_types = {act['name'] for act in batch_tools}
+        if "exchange_delivered_order_items" in batch_tools_types and "return_delivered_order_items" in batch_tools_types:
+            # 注意：如果同时有 Return 和 Exchange，需要报错
+            raise AmbiguousIntentError("Cannot process both return and exchange in independent multi-flow.")
+            
+        return batch_tools
 
     def _execute_atomic_flow(self, session, order, step) -> List[Dict]:
         """
@@ -322,6 +318,10 @@ class ExpertAgentSimulator:
         all_feasible = True
 
         # --- 1. 探测阶段 (Probing Phase) ---
+        all_sub_intents = {sub['intent'] for sub in step['sub_intents']}
+        if "return_item" in all_sub_intents and "exchange_item" in all_sub_intents:
+            all_feasible = False
+        
         for sub in step['sub_intents']:
             res = {"intent": sub, "feasible": False, "variant": None, "diff": 0.0}
             try:
@@ -700,9 +700,10 @@ class ExpertAgentSimulator:
         if order['status'] != 'delivered':
              return [{"name": "transfer_to_human_agents", "arguments": {"summary": "Order not delivered."}}]
         
-        # 优先使用 Intent 指定的 (例如用户明确要求退到 Gift Card)
-        # 否则回退到原始支付方式
-        payment_id = intent.get('payment_method_id') or self._get_original_payment_id(order)
+        # 优先使用 Intent 指定的 (例如用户明确要求退到 Gift Card), 否则回退到原始支付方式
+        payment_id = intent.get('payment_method_id', None)
+        if not payment_id or payment_id == "original":
+            payment_id = self._get_original_payment_id(order)
 
         return [{
             "name": "return_delivered_order_items",

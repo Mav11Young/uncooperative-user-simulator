@@ -3,7 +3,7 @@ from typing import Dict, List, Any, Tuple
 import copy
 import re
 import os
-from data_synthesis.difficulty_config import DifficultyConfig
+from data_synthesis.retail.difficulty_config import DifficultyConfig
 import itertools
 
 random.seed(42)
@@ -820,8 +820,8 @@ class ScenarioGenerator:
         # [Fix] 1. 先确定任务目标 (Orders)
         available_orders = [order for order in user['orders'] if not self.world.db['orders'][order]['status'] == 'canceled']
         actual_k = min(config.num_tasks, len(available_orders))
-        if actual_k == 0:
-             return {}, {}, "You have no orders."
+        if actual_k < config.num_tasks:
+             return {}, {}, "You have no enough orders."
         target_orders_ids = random.sample(available_orders, k=actual_k)
         
         # [Fix] 2. 基于选定的 Orders 生成一致性的 Session Hidden State
@@ -1071,7 +1071,8 @@ class ScenarioGenerator:
         if config.complex_constraints:
             # 20% 概率：顺序链 (Sequential) - 这是最复杂的，通常单独存在
             if rand < 0.2:
-                self.factory.inject_sequential_chain(intent_node, product_id, target_item_id)
+                pass
+                # self.factory.inject_sequential_chain(intent_node, product_id, target_item_id)
             
             # 40% 概率：属性约束 (Attribute Match)
             elif rand < 0.6:
@@ -1213,7 +1214,7 @@ class ScenarioGenerator:
                 real_order = self.world.db['orders'][oid]
                 unique_desc = self._find_unique_order_description(user_id, real_order)
                 assert unique_desc
-                prefix += f" (You do NOT remember the Order ID. This order {unique_desc})"
+                prefix += f" (For a order {unique_desc})"
             else:
                 prefix += f" (For Order ID: {oid})"
         
@@ -1323,12 +1324,12 @@ class ScenarioGenerator:
         if intent == 'modify_pending_order_address':
             # 使用我们在 Factory 中生成的 diff 描述
             diff = intent_node.get('nlg_diff', 'update the address details')
-            text = f"update the shipping address (specifically, change {diff})"
+            text = f"update the shipping address for this order (specifically, change {diff})"
         elif intent == 'modify_pending_order_payment':
             desc = intent_node.get('nlg_desc', 'use a different payment method')
             text = desc
         elif intent == 'cancel_order':
-            reason = intent_node.get('reason', 'no reason')
+            reason = intent_node.get('reason', 'changed mind')
             text = f"cancel the order (reason: {reason})"
         elif intent == 'return_item':
             item_name = self.world.get_item_name_by_item_id(intent_node.get('target_item_id'))            

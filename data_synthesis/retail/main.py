@@ -7,10 +7,10 @@ from typing import Dict, List, Any
 from tqdm import tqdm  # 建议安装: pip install tqdm，用于显示进度条
 
 # 假设之前的模块都已经导入
-from data_synthesis.scenario_generator import ScenarioGenerator
-from data_synthesis.expert_agent_simulator import ExpertAgentSimulator, AmbiguousIntentError
-from data_synthesis.retail_world import RetailWorld
-from data_synthesis.difficulty_config import DifficultyConfig
+from data_synthesis.retail.scenario_generator import ScenarioGenerator
+from data_synthesis.retail.expert_agent_simulator import ExpertAgentSimulator, AmbiguousIntentError
+from data_synthesis.retail.retail_world import RetailWorld
+from data_synthesis.retail.difficulty_config import DifficultyConfig
 
 random.seed(42)
 os.environ['PYTHONHASHSEED'] = '42'
@@ -51,7 +51,8 @@ class TauBenchDataSynthesizer:
                  target_solvable: int = 50, 
                  target_unsolvable: int = 10, 
                  target_error_count: int = 5,
-                 difficulty: str = 'medium'):
+                 difficulty: str = 'medium',
+                 debug: bool = False):
         """
         主生成循环 (Updated)
         
@@ -67,10 +68,13 @@ class TauBenchDataSynthesizer:
         unsolvable_samples = []
         error_samples = []
         
+        curr_retail_user_file = "data_synthesis/retail_curr_user_ids.json"
+        curr_retail_users = set(json.load(open(curr_retail_user_file, 'r', encoding='utf-8')))
+        
         # 2. 获取候选用户并随机打乱 (防止每次都只采前几个用户)
         candidate_users = [
             uid for uid, u in self.world.db['users'].items() 
-            if u.get('orders') and len(u['orders']) > 0
+            if u.get('orders') and len(u['orders']) > 0 and uid not in curr_retail_users
         ]
         
         if not candidate_users:
@@ -79,7 +83,6 @@ class TauBenchDataSynthesizer:
         random.shuffle(candidate_users) # Shuffle ensure diversity
 
         total_target = target_solvable + target_unsolvable
-        print(f"Goal: {target_solvable} Solvable, {target_unsolvable} Unsolvable.")
         print(f"Sampling pool: {len(candidate_users)} users * {samples_per_user} attempts.")
         
         # 进度条 (基于总目标数)
@@ -103,13 +106,12 @@ class TauBenchDataSynthesizer:
                     # --- A. Generate & Simulate ---
                     config = DifficultyConfig(level=difficulty)
                     hidden_state, script, nlg_desc_text = self.generator.generate_session(user_id, config)
-                    assert isinstance(nlg_desc_text, dict) 
+                    if isinstance(nlg_desc_text, str) and "no enough orders" in nlg_desc_text:
+                        continue # Skip invalid users
                     
+                    assert isinstance(nlg_desc_text, dict) 
                     scenario_text = nlg_desc_text['session_request_text']
                     session_level_interaction_text = nlg_desc_text['session_level_interaction_text']
-                    
-                    if isinstance(scenario_text, str) and "no orders" in scenario_text:
-                        continue # Skip invalid users
 
                     # Simulator
                     session = Session(user_id=user_id, hidden_state=hidden_state)
@@ -161,13 +163,14 @@ class TauBenchDataSynthesizer:
         # 4. 检查是否达成目标
         if len(solvable_samples) < target_solvable:
             logging.warning(f"Warning: Only generated {len(solvable_samples)}/{target_solvable} solvable samples.")
-        if len(unsolvable_samples) < target_unsolvable:
-            logging.warning(f"Warning: Only generated {len(unsolvable_samples)}/{target_unsolvable} unsolvable samples.")
-        if len(error_samples) < target_error_count:
-            logging.warning(f"Warning: Only generated {len(error_samples)}/{target_error_count} error samples.")
+        if debug:
+            if len(unsolvable_samples) < target_unsolvable:
+                logging.warning(f"Warning: Only generated {len(unsolvable_samples)}/{target_unsolvable} unsolvable samples.")
+            if len(error_samples) < target_error_count:
+                logging.warning(f"Warning: Only generated {len(error_samples)}/{target_error_count} error samples.")
 
         # 5. 分别保存文件
-        self._save_split_files(solvable_samples, unsolvable_samples, error_samples)
+        self._save_split_files(solvable_samples, unsolvable_samples, error_samples, debug=debug)
 
     def _get_communication_info_from_raw_golden_actions(self, raw_golden_actions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """从原始动作序列中提取通信信息"""
@@ -252,102 +255,135 @@ class TauBenchDataSynthesizer:
             }
         }
 
-    def _save_split_files(self, solvable, unsolvable, error):
+    def _save_split_files(self, solvable, unsolvable, error, debug: bool = False):
         """保存为两个独立文件，不生成 JSONL"""
         base_name, ext = os.path.splitext(self.output_path)
         
-        path_sol = f"{base_name}_solvable{ext}"
-        path_unsol = f"{base_name}_unsolvable{ext}"
-        path_error = f"{base_name}_error{ext}"
+        path_sol = f"{base_name}_solvable_{len(solvable)}samples{ext}"
+        path_unsol = f"{base_name}_unsolvable_{len(unsolvable)}{ext}"
+        path_error = f"{base_name}_error_{len(error)}{ext}"
+        
+        os.makedirs(os.path.dirname(self.output_path), exist_ok=True)
         
         print(f"Saving {len(solvable)} solvable samples to {path_sol}...")
         with open(path_sol, 'w', encoding='utf-8') as f:
             json.dump(solvable, f, indent=4, ensure_ascii=False)
-            
-        print(f"Saving {len(unsolvable)} unsolvable samples to {path_unsol}...")
-        with open(path_unsol, 'w', encoding='utf-8') as f:
-            json.dump(unsolvable, f, indent=4, ensure_ascii=False)
         
-        print(f"Saving {len(error)} error samples to {path_error}...")
-        with open(path_error, 'w', encoding='utf-8') as f:
-            json.dump(error, f, indent=4, ensure_ascii=False)
+        if debug:
+            print(f"Saving {len(unsolvable)} unsolvable samples to {path_unsol}...")
+            with open(path_unsol, 'w', encoding='utf-8') as f:
+                json.dump(unsolvable, f, indent=4, ensure_ascii=False)
+            
+            print(f"Saving {len(error)} error samples to {path_error}...")
+            with open(path_error, 'w', encoding='utf-8') as f:
+                json.dump(error, f, indent=4, ensure_ascii=False)
 
     def _post_process_golden_actions(self, user_id: str, hidden_state: Dict, original_actions: List[Dict]) -> List[Dict]:
         """
-        对 Simulator 生成的原始 Action 序列进行清洗和重组：
-        1. 用户鉴权/详情查询去重 (Unique User Ops).
-        2. 订单详情查询逻辑优化 (Smart Order Fetching).
-           - 如果有任意一个任务忘记了 Order ID，则拉取该用户所有订单详情。
-           - 否则，只保留原始序列中的订单查询，并去重。
-        3. 保持具体的业务操作 (Modify/Return/etc.) 不变。
+        维护原有顺序的动作清洗逻辑
+        1. 保持 original_actions 的时间轴顺序。
+        2. 鉴权工具 (find_user_id_...) 只保留出现的第一次。
+        3. get_user_details 只保留出现的第一次。
+        4. 订单查询 (get_order_details) 智能优化：
+           - 若有遗忘订单ID：在第一次出现用户详情或订单查询时，一次性拉取所有订单并去重跳过后续。
+           - 若记得订单ID：对每个 order_id 的第一次查询进行保留，后续重复查询跳过。
+        5. 产品查询 (get_product_details) 针对 product_id 去重。
+        6. 业务操作 (Modify/Return/Cancel/Transfer/Regret) 严格保留顺序。
         """
         final_actions = []
         
-        # 辅助集合用于去重
-        seen_user_ops = set() # 存储 action name
-        seen_order_ids = set() # 存储 order id
+        # 状态追踪
+        seen_auth = False
+        seen_user_details = False
+        seen_order_ids = set() # 记录已经 get_order_details 过的 ID
+        seen_product_ids = set() # 记录已经 get_product_details 过的 ID
         
-        # 分类容器
-        auth_phase = []
-        order_phase = []
-        transaction_phase = []
-
-        # 1. 提取非 Order/User 类的操作 (即 Transaction Phase: Modify, Return, Cancel, Transfer以及Address的Modify)
-        #    这些操作必须保持原始顺序
-        
-        for act in original_actions:
-            name = act['name']
-            if name not in ['find_user_id_by_email', 'find_user_id_by_name_zip', 
-                            'get_user_details', 'get_order_details']:
-                transaction_phase.append(act)
-
-        # 2. 构建 Auth Phase (用户鉴权与详情) - 严格去重，最多出现一次
-        for act in original_actions:
-            name = act['name']
-            if name in ['find_user_id_by_email', 'find_user_id_by_name_zip']:
-                if name not in seen_user_ops:
-                    auth_phase.append(act)
-                    seen_user_ops.add(name)
-
-        # 3. 构建 Order Phase (智能订单查询)
-        # 检查 hidden_state，看是否有任何一个涉及的任务是不记得 Order ID 的
-        # known_order_ids 结构: {oid: bool}
+        # 判定是否需要“全局拉取”模式
         has_forgotten = any(not k for k in hidden_state.get('known_order_ids', {}).values())
-        has_refusal = any(act['name'] == 'get_user_details' for act in original_actions)
+        all_user_order_ids = self.world.db['users'][user_id].get('orders', [])
 
-        if has_forgotten or has_refusal:
-            # 必须先获取用户详情以列出所有订单号
-            auth_phase.append({"name": "get_user_details", "arguments": {"user_id": user_id}})
-            all_user_orders = self.world.db['users'][user_id].get('orders', [])
-            for oid in all_user_orders:
+        # 辅助函数：一次性注入所有订单查询
+        def inject_all_orders():
+            nonlocal seen_order_ids
+            for oid in all_user_order_ids:
                 if oid not in seen_order_ids:
-                    order_phase.append({
+                    final_actions.append({
                         "name": "get_order_details",
                         "arguments": {"order_id": oid}
                     })
                     seen_order_ids.add(oid)
-        else:
-            # 精确查询：只查询业务涉及到的订单
-            for act in original_actions:
-                if act['name'] == 'get_order_details':
-                    oid = act['arguments']['order_id']
-                    if oid not in seen_order_ids:
-                        order_phase.append(act)
-                        seen_order_ids.add(oid)
 
-        # 组装：Auth -> Order Lookup -> Business Transaction
-        final_actions = auth_phase + order_phase + transaction_phase
+        for act in original_actions:
+            name = act['name']
+            args = act['arguments']
+
+            # --- 1. 处理鉴权 (find_user_id_by_...) ---
+            if name in ['find_user_id_by_email', 'find_user_id_by_name_zip']:
+                if not seen_auth:
+                    final_actions.append(act)
+                    seen_auth = True
+                continue # 跳过后续重复鉴权
+
+            # --- 2. 处理用户详情 (get_user_details) ---
+            if name == 'get_user_details':
+                if not seen_user_details:
+                    final_actions.append(act)
+                    seen_user_details = True
+                    # 如果有遗忘 ID 的情况，看到用户详情后立刻拉取所有订单号详情
+                    if has_forgotten:
+                        inject_all_orders()
+                continue
+
+            # --- 3. 处理订单详情 (get_order_details) ---
+            if name == 'get_order_details':
+                target_oid = args['order_id']
+                if has_forgotten:
+                    # 如果全局模式下还没触发 inject_all_orders (比如 Simulator 没写 get_user_details)
+                    # 就在这里补救性地拉取全部
+                    if not seen_order_ids:
+                        inject_all_orders()
+                    continue # 已经在 inject_all_orders 里处理过了，跳过当前这个
+                else:
+                    # 正常模式：仅针对该 ID 去重
+                    if target_oid not in seen_order_ids:
+                        final_actions.append(act)
+                        seen_order_ids.add(target_oid)
+                    continue
+
+            # --- 4. 处理产品详情 (get_product_details) ---
+            if name == 'get_product_details':
+                pid = args['product_id']
+                if pid not in seen_product_ids:
+                    final_actions.append(act)
+                    seen_product_ids.add(pid)
+                continue
+
+            # --- 5. 业务逻辑操作 (取消/修改/退换/后悔/转人工) ---
+            # 这些操作不属于查询类，且 Simulator 已经处理好了顺序，直接按序加入
+            final_actions.append(act)
+
         return final_actions
-
+    
 # ============================================================
 # 2. 执行入口
 # ============================================================
 if __name__ == "__main__":
     # 配置你的路径
     DB_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail/db.json"
-    OUTPUT_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data_synthesis/data/tau_retail_synthetic_data_v1.json"
+    
+    difficulty='easy'
+    solvable_target = 100
+    unsolvable_target = 10
+    error_target = 10
+    samples_per_user = 10
+    OUTPUT_PATH = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data_synthesis/data/retail_{difficulty}.json"
     
     synthesizer = TauBenchDataSynthesizer(DB_PATH, OUTPUT_PATH)
     
-    # 生成 10 条测试数据，难度设为 Hard 以测试复杂逻辑
-    synthesizer.generate(samples_per_user=5, target_solvable=30, target_unsolvable=10, target_error_count=10, difficulty='hard')
+    synthesizer.generate(samples_per_user=samples_per_user,
+        target_solvable=solvable_target, 
+        target_unsolvable=unsolvable_target, 
+        target_error_count=error_target, 
+        difficulty=difficulty,
+        debug=False
+        )

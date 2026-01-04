@@ -29,28 +29,36 @@ class DifficultyConfig:
         # 1. 定义预设配置 (Profiles)
         PRESETS = {
             "easy": {
-                "num_tasks": 1,
-                "condition_prob": 0.0,          # 全是直接指令，无复杂流程
-                "complex_constraints": False,   # 简单的换货/退货
-                "prob_auth_forgot": 0.0,        # 完美记忆
+                "num_tasks": 1,                 # 单任务
+                "condition_prob": 0.6, 
+                "complex_constraints": True,   
+                "prob_auth_forgot": 0.7,
                 "prob_auth_withhold": 0.0,      # 配合度高
-                "prob_forget_order_id": 0.0     # 记得所有订单号
+                "prob_forget_order_id": 0.9
             },
             "medium": {
-                "num_tasks": 2,                 # 1-2个任务
-                "condition_prob": 0.4,          # 40% 概率出现条件判断
-                "complex_constraints": False,   # 主要是属性匹配
-                "prob_auth_forgot": 0.1,        # 偶尔忘邮箱
-                "prob_auth_withhold": 0.1,      # 偶尔隐私陷阱
-                "prob_forget_order_id": 0.2     # 20% 概率忘订单号
+                "num_tasks": 2,                 # 双任务        
+                "condition_prob": 0.6,         
+                "complex_constraints": True, 
+                "prob_auth_forgot": 0.7, 
+                "prob_auth_withhold": 0.0,      # 配合度高
+                "prob_forget_order_id": 0.9 
             },
             "hard": {
-                "num_tasks": 3,                 # 多任务并发
-                "condition_prob": 0.8,          # 绝大多数是复杂流程(If-Then/Fallback)
-                "complex_constraints": True,    # 涉及价格比较、组合属性、原子操作
-                "prob_auth_forgot": 0.6,        # 经常忘
-                "prob_auth_withhold": 0.3,      # 经常拒绝提供 (高鉴权难度)
-                "prob_forget_order_id": 0.9     # 一半概率不记得订单号
+                "num_tasks": 3,                 # 多任务
+                "condition_prob": 0.6,
+                "complex_constraints": True,
+                "prob_auth_forgot": 0.7, 
+                "prob_auth_withhold": 0.1,      # 偶尔拒绝提供 (中等鉴权难度)
+                "prob_forget_order_id": 0.9 
+            },
+            "expert": {
+                "num_tasks": 4,                 # 多任务并发
+                "condition_prob": 0.6,
+                "complex_constraints": True,
+                "prob_auth_forgot": 0.7,
+                "prob_auth_withhold": 0.2,      # 较高拒绝提供概率 (高鉴权难度)
+                "prob_forget_order_id": 0.9 
             }
         }
 

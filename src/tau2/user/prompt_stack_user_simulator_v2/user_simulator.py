@@ -253,6 +253,7 @@ class PromptStackUserSimulatorV2(UserSimulator):
                     "reasoning": reasoning,
                     "operations": operations,
                     "execution_log": log_str,
+                    "raw_output": raw_output,
                     "attempts": attempt + 1
                 }
                 
@@ -269,8 +270,9 @@ class PromptStackUserSimulatorV2(UserSimulator):
                     logger.error(f"[StateTracker] All retries failed. Keeping stack unchanged.")
                     final_stack_operations = {
                         "reasoning": reasoning if 'reasoning' in locals() else "",
-                        "operations": [], # 记录为空，或者记录导致错误的 operations
+                        "operations": [], # 记录为空
                         "execution_log": f"Failed after {max_retries} retries. Error: {str(e)}",
+                        "raw_output": raw_output,
                         "error": str(e)
                     }
 
@@ -314,12 +316,17 @@ class PromptStackUserSimulatorV2(UserSimulator):
             
             response_generation = {
                 "reasoning": reasoning,
-                "response": user_response
+                "response": user_response,
+                "raw_output": raw_output
             }
         except Exception as e:
             logger.error(f"[NLG] Failed to parse response: {e}")
             user_response = raw_output
-            response_generation = {}
+            response_generation = {
+                "reasoning": reasoning if 'reasoning' in locals() else "",
+                "response": user_response,
+                "raw_output": raw_output
+                }
 
         return UserMessage(
             role="user",
