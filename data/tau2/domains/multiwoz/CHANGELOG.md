@@ -7,3 +7,4 @@
 - 记录 state 文件需覆盖连续 7 天的日期范围（YYYY-MM-DD）。
 - 扩充集成文档中的数据扩充顺序与日期覆盖要求。
 - 清洗 DB：移除 hotel 中的脏字段 `n`，规范 attraction `entrance_fee` 字段，补齐 hospital `address/postcode`，补齐 police `postcode`（当前为 CB1 1JG），并修复 taxi JSON 为结构化条目。
+- 将 hospital/police 的 postcode 统一为小写且无空格格式。
