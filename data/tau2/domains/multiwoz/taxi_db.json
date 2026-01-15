@@ -1,5 +1,62 @@
 [
-  "taxi_colors" : ["black","white","red","yellow","blue",'grey'],
-  "taxi_types":  ["toyota","skoda","bmw",'honda','ford','audi','lexus','volvo','volkswagen','tesla']
-  "taxi_phone": ["^[0-9]{10}$"]
+  {
+    "taxi_id": "taxi_1",
+    "car_type": "toyota",
+    "color": "black",
+    "phone": "0122330001"
+  },
+  {
+    "taxi_id": "taxi_2",
+    "car_type": "skoda",
+    "color": "white",
+    "phone": "0122330002"
+  },
+  {
+    "taxi_id": "taxi_3",
+    "car_type": "bmw",
+    "color": "red",
+    "phone": "0122330003"
+  },
+  {
+    "taxi_id": "taxi_4",
+    "car_type": "honda",
+    "color": "yellow",
+    "phone": "0122330004"
+  },
+  {
+    "taxi_id": "taxi_5",
+    "car_type": "ford",
+    "color": "blue",
+    "phone": "0122330005"
+  },
+  {
+    "taxi_id": "taxi_6",
+    "car_type": "audi",
+    "color": "grey",
+    "phone": "0122330006"
+  },
+  {
+    "taxi_id": "taxi_7",
+    "car_type": "lexus",
+    "color": "black",
+    "phone": "0122330007"
+  },
+  {
+    "taxi_id": "taxi_8",
+    "car_type": "volvo",
+    "color": "white",
+    "phone": "0122330008"
+  },
+  {
+    "taxi_id": "taxi_9",
+    "car_type": "volkswagen",
+    "color": "red",
+    "phone": "0122330009"
+  },
+  {
+    "taxi_id": "taxi_10",
+    "car_type": "tesla",
+    "color": "yellow",
+    "phone": "0122330010"
+  }
 ]

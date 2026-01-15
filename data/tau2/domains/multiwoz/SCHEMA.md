@@ -22,7 +22,6 @@ stars | string/int |
 takesbookings | string | yes/no
 type | string | hotel/guesthouse
 location | list[float] | [lat, lon]
-n | any | Present in data; clarify or remove
 
 ### restaurant_db.json
 Field | Type | Notes
@@ -52,7 +51,7 @@ postcode | string |
 type | string |
 location | list[float] | [lat, lon]
 openhours | string |
-entrance_fee | string | DB currently uses "entrance fee" key
+entrance_fee | string | Normalized from "entrance fee"
 pricerange | string | Present in data; unused today
 
 ### train_db.json
@@ -73,8 +72,8 @@ Field | Type | Notes
 id | string/int | Must be unique
 department | string |
 phone | string |
-address | string | Missing today
-postcode | string | Missing today
+address | string |
+postcode | string |
 
 ### police_db.json
 Field | Type | Notes
@@ -83,7 +82,7 @@ id | string/int | Must be unique
 name | string |
 address | string |
 phone | string |
-postcode | string | Missing today
+postcode | string |
 
 ### taxi_db.json
 Field | Type | Notes
