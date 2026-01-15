@@ -11,3 +11,5 @@
 - 规范 schema：各表 ID 类型为 string 并建议使用统一前缀；postcode 格式统一为小写无空格。
 - 为 police/hospital 增加 location 坐标字段，并统一更新地址与坐标数据。
 - 规范 hotel room_catalog 与 restaurant 桌型库存结构，明确时间键为 HH:MM 24h。
+- hotel 数据补齐：id 统一为 hotel_<num>；hotel_db 移除价格字段，新增 breakfast_included/checkout_time；hotel_state 新增 room_types(min_price)、inventory、daily_prices 与 calendar，并生成 2026-01-05 起 7 天的价格与库存。
+- 移除所有 state 中的 bookings 字段，简化状态结构。

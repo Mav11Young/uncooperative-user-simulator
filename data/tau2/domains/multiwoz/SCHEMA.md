@@ -16,13 +16,13 @@ internet | string | yes/no
 parking | string | yes/no
 phone | string |
 postcode | string | lowercase, no spaces (e.g., cb21ab)
-price | object | price breakdown (if used)
 pricerange | string | cheap/moderate/expensive
 stars | string/int |
 takesbookings | string | yes/no
 type | string | hotel/guesthouse
 location | list[float] | [lat, lon]
-room_catalog | list | per-hotel room types with {room_type, capacity, beds, base_price}; optional fields allowed
+breakfast_included | string | yes/no
+checkout_time | string | HH:MM 24h
 
 ### restaurant_db.json
 Field | Type | Notes
@@ -107,17 +107,16 @@ Date keys MUST use `YYYY-MM-DD` and each state file should cover at least 7
 Field | Type | Notes
 ---|---|---
 date_range | object | {start_date, end_date} in YYYY-MM-DD
+calendar | map | calendar[date] -> weekday (monday..sunday)
+room_types | map | room_types[hotel_id][room_type] -> {capacity, min_price}
 inventory | map | inventory[hotel_id][date][room_type] -> int
-room_types | map | room_types[room_type] -> {capacity,beds,base_price}
-rate_overrides | map | rate_overrides[hotel_id][date][room_type] -> price
-bookings | list | booking entries with reference/status
+daily_prices | map | daily_prices[hotel_id][date][room_type] -> price (integer)
 
 ### restaurant_state.json
 Field | Type | Notes
 ---|---|---
 date_range | object | {start_date, end_date} in YYYY-MM-DD
 table_inventory | map | table_inventory[rest_id][date][time] -> {tables_2,...}
-bookings | list | booking entries with reference/status
 
 ### train_state.json
 Field | Type | Notes
@@ -126,7 +125,6 @@ date_range | object | {start_date, end_date} in YYYY-MM-DD
 seat_inventory | map | seat_inventory[train_id][date][class] -> int
 delay | map | delay[train_id][date] -> minutes
 cancelled | map | cancelled[train_id][date] -> bool
-bookings | list | booking entries with reference/status
 
 ### taxi_state.json
 Field | Type | Notes
@@ -141,4 +139,3 @@ Field | Type | Notes
 ---|---|---
 date_range | object | {start_date, end_date} in YYYY-MM-DD
 capacity_per_slot | map | capacity_per_slot[attraction_id][date][time] -> int
-bookings | list | booking entries with reference/status
