@@ -2,7 +2,7 @@
   {
     "address": "pool way, whitehill road, off newmarket road",
     "area": "east",
-    "id": "1",
+    "id": "attraction_0",
     "location": [
       52.208789,
       0.154883
@@ -13,12 +13,13 @@
     "postcode": "cb58nt",
     "pricerange": "?",
     "type": "swimmingpool",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "park street",
     "area": "centre",
-    "id": "2",
+    "id": "attraction_1",
     "location": [
       52.208699,
       0.12006
@@ -29,12 +30,13 @@
     "postcode": "cb58as",
     "pricerange": "?",
     "type": "theatre",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "jesus lane",
     "area": "centre",
-    "id": "3",
+    "id": "attraction_2",
     "location": [
       52.2078083333333,
       0.125616666666667
@@ -45,12 +47,13 @@
     "postcode": "cb58bs",
     "pricerange": "free",
     "type": "architecture",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "heidelberg gardens, lion yard",
     "area": "centre",
-    "id": "4",
+    "id": "attraction_3",
     "location": [
       52.20478,
       0.11975
@@ -61,12 +64,13 @@
     "postcode": "cb23na",
     "pricerange": "moderate",
     "type": "nightclub",
-    "entrance_fee": "5 pounds"
+    "entrance_fee": "5 pounds",
+    "accepts_reservations": "yes"
   },
   {
     "address": "98 king street",
     "area": "centre",
-    "id": "5",
+    "id": "attraction_4",
     "location": [
       52.207409,
       0.126738
@@ -77,12 +81,13 @@
     "postcode": "cb11ln",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "14 king's parade",
     "area": "south",
-    "id": "6",
+    "id": "attraction_5",
     "location": [
       52.1725982,
       0.1112224
@@ -93,12 +98,13 @@
     "postcode": "cb21sj",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "cafe jello gallery, 13 magdalene street",
     "area": "west",
-    "id": "7",
+    "id": "attraction_6",
     "location": [
       52.221949,
       0.094948
@@ -109,12 +115,13 @@
     "postcode": "cb30af",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "the plough, green end, fen ditton,",
     "area": "east",
-    "id": "8",
+    "id": "attraction_7",
     "location": [
       52.21247,
       0.15619
@@ -125,12 +132,13 @@
     "postcode": "cb58sx",
     "pricerange": "?",
     "type": "boat",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "2-3 castle street",
     "area": "west",
-    "id": "9",
+    "id": "attraction_8",
     "location": [
       52.210766,
       0.114795
@@ -141,12 +149,13 @@
     "postcode": "cb30aq",
     "pricerange": "moderate",
     "type": "museum",
-    "entrance_fee": "3.50 pounds"
+    "entrance_fee": "3.50 pounds",
+    "accepts_reservations": "yes"
   },
   {
     "address": "6 saint edward's passage",
     "area": "centre",
-    "id": "10",
+    "id": "attraction_9",
     "location": [
       52.2034781571435,
       0.119176917855308
@@ -157,12 +166,13 @@
     "postcode": "cb23pj",
     "pricerange": "?",
     "type": "theatre",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "5 greens road",
     "area": "east",
-    "id": "11",
+    "id": "attraction_10",
     "location": [
       52.202271,
       0.14702
@@ -173,12 +183,13 @@
     "postcode": "cb13ef",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "49 newnham road",
     "area": "west",
-    "id": "12",
+    "id": "attraction_11",
     "location": [
       52.198744,
       0.113364
@@ -189,12 +200,13 @@
     "postcode": "cb39ey",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "6 trinity street",
     "area": "centre",
-    "id": "13",
+    "id": "attraction_12",
     "location": [
       52.206084,
       0.118268
@@ -205,12 +217,13 @@
     "postcode": "cb21su",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "the old pumping station, cheddars lane",
     "area": "east",
-    "id": "14",
+    "id": "attraction_13",
     "location": [
       52.21247,
       0.15619
@@ -221,12 +234,13 @@
     "postcode": "cb58ld",
     "pricerange": "expensive",
     "type": "museum",
-    "entrance_fee": "5 pounds"
+    "entrance_fee": "5 pounds",
+    "accepts_reservations": "yes"
   },
   {
     "address": "bateman street",
     "area": "centre",
-    "id": "15",
+    "id": "attraction_14",
     "location": [
       52.19525,
       0.126
@@ -237,12 +251,13 @@
     "postcode": "cb21jf",
     "pricerange": "moderate",
     "type": "park",
-    "entrance_fee": "4 pounds"
+    "entrance_fee": "4 pounds",
+    "accepts_reservations": "no"
   },
   {
     "address": "unit su43, grande arcade, saint andrews street",
     "area": "centre",
-    "id": "16",
+    "id": "attraction_15",
     "location": [
       52.204788,
       0.1214
@@ -253,12 +268,13 @@
     "postcode": "cb23bj",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "cherry hinton road",
     "area": "east",
-    "id": "17",
+    "id": "attraction_16",
     "location": [
       52.186045,
       0.157515
@@ -269,12 +285,13 @@
     "postcode": "cb18dw",
     "pricerange": "?",
     "type": "entertainment",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "cherry hinton hall, cherry hinton road",
     "area": "east",
-    "id": "18",
+    "id": "attraction_17",
     "location": [
       52.186045,
       0.157515
@@ -285,12 +302,13 @@
     "postcode": "cb18dw",
     "pricerange": "free",
     "type": "park",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "saint andrew's street",
     "area": "centre",
-    "id": "19",
+    "id": "attraction_18",
     "location": [
       52.20635,
       0.121727777777778
@@ -301,12 +319,13 @@
     "postcode": "cb23bu",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "storey's way",
     "area": "west",
-    "id": "20",
+    "id": "attraction_19",
     "location": [
       52.2128888888889,
       0.103127777777778
@@ -317,12 +336,13 @@
     "postcode": "cb30ds",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "cambridge leisure park, clifton way",
     "area": "south",
-    "id": "21",
+    "id": "attraction_20",
     "location": [
       52.1901222222222,
       0.136991666666667
@@ -333,12 +353,13 @@
     "postcode": "cb17dy",
     "pricerange": "?",
     "type": "cinema",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "trinity lane",
     "area": "west",
-    "id": "22",
+    "id": "attraction_21",
     "location": [
       52.2048527777778,
       0.115422222222222
@@ -349,12 +370,13 @@
     "postcode": "cb21tl",
     "pricerange": "moderate",
     "type": "college",
-    "entrance_fee": "2.50 pounds"
+    "entrance_fee": "2.50 pounds",
+    "accepts_reservations": "no"
   },
   {
     "address": "herschel road",
     "area": "west",
-    "id": "23",
+    "id": "attraction_22",
     "location": [
       52.2040527777778,
       0.104480555555556
@@ -365,12 +387,13 @@
     "postcode": "cb39al",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "1 station road",
     "area": "centre",
-    "id": "24",
+    "id": "attraction_23",
     "location": [
       52.195173,
       0.131644
@@ -381,12 +404,13 @@
     "postcode": "cb12jb",
     "pricerange": "moderate",
     "type": "nightclub",
-    "entrance_fee": "5 pounds"
+    "entrance_fee": "5 pounds",
+    "accepts_reservations": "yes"
   },
   {
     "address": "king's parade",
     "area": "centre",
-    "id": "25",
+    "id": "attraction_24",
     "location": [
       52.2028416666667,
       0.117844444444444
@@ -397,12 +421,13 @@
     "postcode": "cb21rh",
     "pricerange": "cheap",
     "type": "college",
-    "entrance_fee": "2 pounds"
+    "entrance_fee": "2 pounds",
+    "accepts_reservations": "no"
   },
   {
     "address": "regent street",
     "area": "centre",
-    "id": "26",
+    "id": "attraction_25",
     "location": [
       52.2013777777778,
       0.125194444444444
@@ -413,12 +438,13 @@
     "postcode": "cb21dq",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "saint andrew's street",
     "area": "centre",
-    "id": "27",
+    "id": "attraction_26",
     "location": [
       52.203572,
       0.123778
@@ -429,12 +455,13 @@
     "postcode": "cb23ap",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "8 mercers row, mercers row industrial estate",
     "area": "east",
-    "id": "28",
+    "id": "attraction_27",
     "location": [
       52.21401,
       0.14789
@@ -445,12 +472,13 @@
     "postcode": "cb58hy",
     "pricerange": "?",
     "type": "entertainment",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "fulbourn",
     "area": "east",
-    "id": "29",
+    "id": "attraction_28",
     "location": [
       52.183498,
       0.22186
@@ -461,12 +489,13 @@
     "postcode": "cb15dh",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "trinity street",
     "area": "centre",
-    "id": "30",
+    "id": "attraction_29",
     "location": [
       52.205861,
       0.117972
@@ -477,12 +506,13 @@
     "postcode": "cb21ta",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "market square",
     "area": "centre",
-    "id": "31",
+    "id": "attraction_30",
     "location": [
       52.2049472222222,
       0.118222222222222
@@ -493,12 +523,13 @@
     "postcode": "cb23pq",
     "pricerange": "cheap",
     "type": "architecture",
-    "entrance_fee": "2 pounds"
+    "entrance_fee": "2 pounds",
+    "accepts_reservations": "no"
   },
   {
     "address": "market street",
     "area": "centre",
-    "id": "32",
+    "id": "attraction_31",
     "location": [
       52.2057694444444,
       0.120033333333333
@@ -509,12 +540,13 @@
     "postcode": "cb23nz",
     "pricerange": "free",
     "type": "architecture",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "wollaston road",
     "area": "centre",
-    "id": "33",
+    "id": "attraction_32",
     "location": [
       52.200692,
       0.133253
@@ -525,12 +557,13 @@
     "postcode": "cb12ew",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "jesus lane",
     "area": "centre",
-    "id": "34",
+    "id": "attraction_33",
     "location": [
       52.209353,
       0.125342
@@ -541,12 +574,13 @@
     "postcode": "cb58bl",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "between victoria road and the river",
     "area": "north",
-    "id": "35",
+    "id": "attraction_34",
     "location": [
       52.220328,
       0.115149
@@ -557,12 +591,13 @@
     "postcode": "cb43px",
     "pricerange": "?",
     "type": "swimmingpool",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "1 wheeler street",
     "area": "centre",
-    "id": "36",
+    "id": "attraction_35",
     "location": [
       52.204192,
       0.119187
@@ -573,12 +608,13 @@
     "postcode": "cb23qb",
     "pricerange": "moderate",
     "type": "nightclub",
-    "entrance_fee": "5 pounds"
+    "entrance_fee": "5 pounds",
+    "accepts_reservations": "no"
   },
   {
     "address": "castle street",
     "area": "west",
-    "id": "37",
+    "id": "attraction_36",
     "location": [
       52.212405,
       0.113075
@@ -589,12 +625,13 @@
     "postcode": "cb30aq",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "king's parade",
     "area": "centre",
-    "id": "38",
+    "id": "attraction_37",
     "location": [
       52.204289,
       0.117269
@@ -605,12 +642,13 @@
     "postcode": "cb21st",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "jedburgh court, kings hedges",
     "area": "north",
-    "id": "39",
+    "id": "attraction_38",
     "location": [
       52.23171,
       0.122415
@@ -621,12 +659,13 @@
     "postcode": "cb42xh",
     "pricerange": "?",
     "type": "swimmingpool",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "little saint mary's lane",
     "area": "centre",
-    "id": "40",
+    "id": "attraction_39",
     "location": [
       52.2005111111111,
       0.119883333333333
@@ -637,12 +676,13 @@
     "postcode": "cb21qy",
     "pricerange": "free",
     "type": "architecture",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "23 high street, fen ditton",
     "area": "west",
-    "id": "41",
+    "id": "attraction_40",
     "location": [
       52.222053,
       0.095086
@@ -653,12 +693,13 @@
     "postcode": "cb30aq",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "magdalene street",
     "area": "west",
-    "id": "42",
+    "id": "attraction_41",
     "location": [
       52.210403,
       0.115803
@@ -669,12 +710,13 @@
     "postcode": "cb30ag",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "milton country park, milton",
     "area": "north",
-    "id": "43",
+    "id": "attraction_42",
     "location": [
       52.247361,
       0.156627
@@ -685,12 +727,13 @@
     "postcode": "cb46az",
     "pricerange": "free",
     "type": "park",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "anglia ruskin enterprise, east road",
     "area": "centre",
-    "id": "44",
+    "id": "attraction_43",
     "location": [
       52.20571,
       0.131061
@@ -701,12 +744,13 @@
     "postcode": "cb11pt",
     "pricerange": "?",
     "type": "theatre",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "university of cambridge, downing street",
     "area": "centre",
-    "id": "45",
+    "id": "attraction_44",
     "location": [
       52.205261,
       0.11664
@@ -717,12 +761,13 @@
     "postcode": "cb23dz",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "sidgwick avenue",
     "area": "west",
-    "id": "46",
+    "id": "attraction_45",
     "location": [
       52.20987,
       0.111565
@@ -733,12 +778,13 @@
     "postcode": "cb39da",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "unit g6, cambridge leisure park, clifton road",
     "area": "south",
-    "id": "47",
+    "id": "attraction_46",
     "location": [
       52.1896573155949,
       0.137541476208324
@@ -749,12 +795,13 @@
     "postcode": "cb17dy",
     "pricerange": "?",
     "type": "entertainment",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "trinity lane",
     "area": "centre",
-    "id": "48",
+    "id": "attraction_47",
     "location": [
       52.2052638888889,
       0.116641666666667
@@ -765,12 +812,13 @@
     "postcode": "cb21tt",
     "pricerange": "free",
     "type": "architecture",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "gonville place",
     "area": "centre",
-    "id": "49",
+    "id": "attraction_48",
     "location": [
       52.201275,
       0.129935
@@ -781,12 +829,13 @@
     "postcode": "cb11ly",
     "pricerange": "?",
     "type": "swimmingpool",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "trumpington street",
     "area": "centre",
-    "id": "50",
+    "id": "attraction_49",
     "location": [
       52.202611,
       0.120658
@@ -797,12 +846,13 @@
     "postcode": "cb21rf",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "girton college, huntingdon road",
     "area": "west",
-    "id": "51",
+    "id": "attraction_50",
     "location": [
       52.228375,
       0.0837527777777778
@@ -813,12 +863,13 @@
     "postcode": "cb3ojg",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "10 king s parade",
     "area": "centre",
-    "id": "52",
+    "id": "attraction_51",
     "location": [
       52.2034781571435,
       0.119176917855308
@@ -829,12 +880,13 @@
     "postcode": "cb21sj",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "silver street",
     "area": "west",
-    "id": "53",
+    "id": "attraction_52",
     "location": [
       52.2018,
       0.114239
@@ -845,12 +897,13 @@
     "postcode": "cb39et",
     "pricerange": "moderate",
     "type": "college",
-    "entrance_fee": "2.50 pounds"
+    "entrance_fee": "2.50 pounds",
+    "accepts_reservations": "yes"
   },
   {
     "address": "39 fitzroy street",
     "area": "centre",
-    "id": "54",
+    "id": "attraction_53",
     "location": [
       52.206823,
       0.131361
@@ -861,12 +914,13 @@
     "postcode": "cb11er",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "cambridge passenger cruisers, jubilee house",
     "area": "north",
-    "id": "55",
+    "id": "attraction_54",
     "location": [
       52.229515,
       0.111645
@@ -877,12 +931,13 @@
     "postcode": "cb43ax",
     "pricerange": "?",
     "type": "boat",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "anglia ruskin university, east road",
     "area": "centre",
-    "id": "56",
+    "id": "attraction_55",
     "location": [
       52.20571,
       0.131061
@@ -893,12 +948,13 @@
     "postcode": "cb11pt",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "the belfast yard, coldham's road",
     "area": "east",
-    "id": "57",
+    "id": "attraction_56",
     "location": [
       52.20858,
       0.148702
@@ -909,12 +965,13 @@
     "postcode": "cb13ew",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "king's parade",
     "area": "centre",
-    "id": "58",
+    "id": "attraction_57",
     "location": [
       52.202839,
       0.116394
@@ -925,12 +982,13 @@
     "postcode": "cb21rl",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "saint john's street",
     "area": "centre",
-    "id": "59",
+    "id": "attraction_58",
     "location": [
       52.208803,
       0.117411
@@ -941,12 +999,13 @@
     "postcode": "cb21tp",
     "pricerange": "moderate",
     "type": "college",
-    "entrance_fee": "2.50 pounds"
+    "entrance_fee": "2.50 pounds",
+    "accepts_reservations": "yes"
   },
   {
     "address": "lensfield road",
     "area": "centre",
-    "id": "60",
+    "id": "attraction_59",
     "location": [
       52.19806,
       0.123185
@@ -957,12 +1016,13 @@
     "postcode": "cb21er",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "granta place, mill lane",
     "area": "centre",
-    "id": "61",
+    "id": "attraction_60",
     "location": [
       52.200975,
       0.116298
@@ -973,12 +1033,13 @@
     "postcode": "cb21rs",
     "pricerange": "?",
     "type": "boat",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "fen causeway, newnham road,",
     "area": "south",
-    "id": "62",
+    "id": "attraction_61",
     "location": [
       52.17674,
       0.14559
@@ -989,12 +1050,13 @@
     "postcode": "cb22ad",
     "pricerange": "free",
     "type": "park",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "sidney street",
     "area": "centre",
-    "id": "63",
+    "id": "attraction_62",
     "location": [
       52.207464,
       0.121342
@@ -1005,12 +1067,13 @@
     "postcode": "cb23hu",
     "pricerange": "free",
     "type": "college",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "no"
   },
   {
     "address": "1-6 corn exchange street",
     "area": "centre",
-    "id": "64",
+    "id": "attraction_63",
     "location": [
       52.203878,
       0.12044
@@ -1021,12 +1084,13 @@
     "postcode": "cb23qf",
     "pricerange": "cheap",
     "type": "nightclub",
-    "entrance_fee": "4 pounds"
+    "entrance_fee": "4 pounds",
+    "accepts_reservations": "no"
   },
   {
     "address": "cambridge leisure park, clifton way",
     "area": "south",
-    "id": "65",
+    "id": "attraction_64",
     "location": [
       52.18568,
       0.144638
@@ -1037,12 +1101,13 @@
     "postcode": "cb17dy",
     "pricerange": "?",
     "type": "entertainment",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "wheeler street",
     "area": "centre",
-    "id": "66",
+    "id": "attraction_65",
     "location": [
       52.20431,
       0.119215
@@ -1053,12 +1118,13 @@
     "postcode": "cb23qe",
     "pricerange": "?",
     "type": "theatre",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "251a chesterton road",
     "area": "centre",
-    "id": "67",
+    "id": "attraction_66",
     "location": [
       52.211939,
       0.118661
@@ -1069,12 +1135,13 @@
     "postcode": "cb41as",
     "pricerange": "?",
     "type": "boat",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "colville road, cherry hinton",
     "area": "east",
-    "id": "68",
+    "id": "attraction_67",
     "location": [
       52.186715,
       0.17882
@@ -1085,12 +1152,13 @@
     "postcode": "cb19ej",
     "pricerange": "?",
     "type": "mutliple sports",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "8 market passage",
     "area": "centre",
-    "id": "69",
+    "id": "attraction_68",
     "location": [
       52.206144,
       0.120283
@@ -1101,12 +1169,13 @@
     "postcode": "cb23hx",
     "pricerange": "moderate",
     "type": "nightclub",
-    "entrance_fee": "5 pounds"
+    "entrance_fee": "5 pounds",
+    "accepts_reservations": "yes"
   },
   {
     "address": "trumpington street",
     "area": "centre",
-    "id": "70",
+    "id": "attraction_69",
     "location": [
       52.19855,
       0.121785
@@ -1117,12 +1186,13 @@
     "postcode": "cb21rb",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "clifton way",
     "area": "south",
-    "id": "71",
+    "id": "attraction_70",
     "location": [
       52.190325,
       0.135755
@@ -1133,12 +1203,13 @@
     "postcode": "cb17gx",
     "pricerange": "?",
     "type": "theatre",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "2 norfolk street",
     "area": "centre",
-    "id": "72",
+    "id": "attraction_71",
     "location": [
       52.204746,
       0.136515
@@ -1149,12 +1220,13 @@
     "postcode": "cb12lf",
     "pricerange": "?",
     "type": "concerthall",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "22 sidney street",
     "area": "south",
-    "id": "73",
+    "id": "attraction_72",
     "location": [
       52.1725982,
       0.1112224
@@ -1165,12 +1237,13 @@
     "postcode": "cb23hg",
     "pricerange": "moderate",
     "type": "nightclub",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "trinity street",
     "area": "centre",
-    "id": "74",
+    "id": "attraction_73",
     "location": [
       52.207081,
       0.117622
@@ -1181,12 +1254,13 @@
     "postcode": "cb21tq",
     "pricerange": "cheap",
     "type": "college",
-    "entrance_fee": "1 pound"
+    "entrance_fee": "1 pound",
+    "accepts_reservations": "yes"
   },
   {
     "address": "the grafton centre, east road",
     "area": "centre",
-    "id": "75",
+    "id": "attraction_74",
     "location": [
       52.20571,
       0.131061
@@ -1197,12 +1271,13 @@
     "postcode": "cb11ps",
     "pricerange": "?",
     "type": "cinema",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "wandlebury ring, gog magog hills, babraham",
     "area": "south",
-    "id": "76",
+    "id": "attraction_75",
     "location": [
       52.119551,
       0.181018
@@ -1213,12 +1288,13 @@
     "postcode": "cb223ae",
     "pricerange": "free",
     "type": "park",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "unit 8, viking way, bar hill",
     "area": "west",
-    "id": "77",
+    "id": "attraction_76",
     "location": [
       52.254,
       0.016478
@@ -1229,12 +1305,13 @@
     "postcode": "cb238el",
     "pricerange": "?",
     "type": "entertainment",
-    "entrance_fee": "?"
+    "entrance_fee": "?",
+    "accepts_reservations": "no"
   },
   {
     "address": "free school lane",
     "area": "centre",
-    "id": "78",
+    "id": "attraction_77",
     "location": [
       52.203117,
       0.118928
@@ -1245,12 +1322,13 @@
     "postcode": "cb23rh",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   },
   {
     "address": "gwydir street, no. 5 dale's brewery",
     "area": "centre",
-    "id": "79",
+    "id": "attraction_78",
     "location": [
       52.2002,
       0.1385
@@ -1261,6 +1339,7 @@
     "postcode": "cb12lj",
     "pricerange": "free",
     "type": "museum",
-    "entrance_fee": "free"
+    "entrance_fee": "free",
+    "accepts_reservations": "yes"
   }
 ]

@@ -57,6 +57,7 @@ location | list[float] | [lat, lon]
 openhours | string |
 entrance_fee | string | Normalized from "entrance fee"
 pricerange | string | Present in data; unused today
+accepts_reservations | string | yes/no
 
 ### train_db.json
 Field | Type | Notes
