@@ -15,3 +15,8 @@
 - 移除所有 state 中的 bookings 字段，简化状态结构。
 - restaurant 数据补齐：id 统一为 rest_<num>；新增 accepts_reservations、table_types 与 open_hours（工作日/周末，周末更早开/更晚关）；生成 2026-01-05 起 7 天的 restaurant_state（含 calendar 与 lunch/dinner 桌型库存）。24h 餐厅约 10%，全天营业约 30%，午晚分离约 60%；24h 不接受预约，其余约 80% 接受预约。
 - attraction 数据补齐：id 统一为 attraction_<num>；新增 accepts_reservations 字段。
+- train_state：保留 TR 格式 trainID；新增 2026-01-05 起 7 天的 seat_inventory（standard/first/business），并提供 seat_map（A/D 靠窗，B/C 靠过道）。
+- train_state：seat_inventory 细化到 A/B/C/D 座位数量，并新增 bookings 字段。
+- train_state：头等/商务仅保留 A/D 座位，并在 seat_map_by_class 标注为 window+aisle。
+- restaurant_state/train_state 增加 bookings 字段（空列表，供工具写入）。
+- hotel_state 增加 bookings 字段（空列表，供工具写入）。

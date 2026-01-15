@@ -113,6 +113,7 @@ calendar | map | calendar[date] -> weekday (monday..sunday)
 room_types | map | room_types[hotel_id][room_type] -> {capacity, min_price}
 inventory | map | inventory[hotel_id][date][room_type] -> int
 daily_prices | map | daily_prices[hotel_id][date][room_type] -> price (integer)
+bookings | list | booking entries (hotel_id, date, nights, room_type, people, status)
 
 ### restaurant_state.json
 Field | Type | Notes
@@ -120,14 +121,18 @@ Field | Type | Notes
 date_range | object | {start_date, end_date} in YYYY-MM-DD
 calendar | map | calendar[date] -> weekday (monday..sunday)
 table_inventory | map | table_inventory[rest_id][date][slot] -> {tables_2,tables_4,tables_6,tables_10}
+bookings | list | booking entries (rest_id, date, slot, people, status)
 
 ### train_state.json
 Field | Type | Notes
 ---|---|---
 date_range | object | {start_date, end_date} in YYYY-MM-DD
-seat_inventory | map | seat_inventory[train_id][date][class] -> int
-delay | map | delay[train_id][date] -> minutes
-cancelled | map | cancelled[train_id][date] -> bool
+calendar | map | calendar[date] -> weekday (monday..sunday)
+classes | list | ["standard","first","business"]
+seat_positions_by_class | map | seat letters per class, e.g. standard=[A,B,C,D], first=[A,D]
+seat_map_by_class | map | seat positions per class, e.g. {standard:{A:window}, first:{A:window+aisle}}
+seat_inventory | map | seat_inventory[train_id][date][class][seat] -> int
+bookings | list | booking entries (train_id, date, class, seats, people, status)
 
 ### taxi_state.json
 Field | Type | Notes
