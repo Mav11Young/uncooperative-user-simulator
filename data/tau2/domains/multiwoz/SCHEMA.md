@@ -122,7 +122,7 @@ calendar | map | calendar[date] -> weekday (monday..sunday)
 room_types | map | room_types[hotel_id][room_type] -> {capacity, min_price}
 inventory | map | inventory[hotel_id][date][room_type] -> int
 daily_prices | map | daily_prices[hotel_id][date][room_type] -> price (integer)
-bookings | list | booking entries (hotel_id, date, nights, room_type, people, status)
+bookings | list | booking entries (booking_id, reference, user_id, hotel_id, check_in_date, nights, room_request, total_price, payment_history, status, guest_info)
 
 ### restaurant_state.json
 Field | Type | Notes

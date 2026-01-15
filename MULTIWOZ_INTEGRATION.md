@@ -147,6 +147,10 @@
   释放库存并退款入余额。
 - `hotel_get_booking(booking_id)`  
   用于查询订单详情，支持“已有订单再改/退订”的场景。
+- `hotel_list_bookings(user_id)`  
+  按用户列出酒店订单列表。
+- `get_user_details(user_id)`  
+  查看用户余额与已有订单。
 - `calculate(expression)`（可选通用工具）  
   用于简单算价校验（与 airline 对齐）。
 

@@ -6,6 +6,7 @@ from pathlib import Path
 # 数据在 data/tau2/domains/multiwoz/
 
 MULTIWOZ_DATA_DIR = Path(os.environ.get("TAU2_DATA_DIR", "data")) / "tau2" / "domains" / "multiwoz"
+MULTIWOZ_STATE_DIR = MULTIWOZ_DATA_DIR / "state"
 
 RESTAURANT_DB_PATH = MULTIWOZ_DATA_DIR / "restaurant_db.json"
 HOTEL_DB_PATH = MULTIWOZ_DATA_DIR / "hotel_db.json"
@@ -14,5 +15,6 @@ TRAIN_DB_PATH = MULTIWOZ_DATA_DIR / "train_db.json"
 HOSPITAL_DB_PATH = MULTIWOZ_DATA_DIR / "hospital_db.json"
 POLICE_DB_PATH = MULTIWOZ_DATA_DIR / "police_db.json"
 USERS_DB_PATH = MULTIWOZ_DATA_DIR / "users.json"
+HOTEL_STATE_PATH = MULTIWOZ_STATE_DIR / "hotel_state.json"
 MULTIWOZ_POLICY_PATH = MULTIWOZ_DATA_DIR / "policy.md"
 MULTIWOZ_TASK_SET_PATH = MULTIWOZ_DATA_DIR / "tasks.json"

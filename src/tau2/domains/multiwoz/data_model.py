@@ -40,6 +40,8 @@ class Hotel(BaseModel):
     takesbookings: Optional[str] = None
     type: Optional[str] = None
     location: Optional[List[float]] = None
+    breakfast_included: Optional[str] = None
+    checkout_time: Optional[str] = None
 
 class Attraction(BaseModel):
     id: Union[str, int]
@@ -84,3 +86,4 @@ class MultiWOZDB(BaseModel):
     hospitals: List[Hospital] = Field(default_factory=list)
     police: List[Police] = Field(default_factory=list)
     users: Dict[str, User] = Field(default_factory=dict)
+    hotel_state: Dict[str, Any] = Field(default_factory=dict)

@@ -1,0 +1,517 @@
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional
+
+from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
+from tau2.domains.multiwoz.data_model import Hotel, MultiWOZDB, User
+
+
+class HotelTools(ToolKitBase):
+    """Hotel tools for the MultiWOZ domain."""
+
+    db: MultiWOZDB
+
+    def _get_user(self, user_id: str) -> User:
+        if user_id not in self.db.users:
+            raise ValueError(f"User {user_id} not found")
+        return self.db.users[user_id]
+
+    def _get_hotel_state(self) -> Dict[str, Any]:
+        if not self.db.hotel_state:
+            raise ValueError("Hotel state not loaded")
+        if "bookings" not in self.db.hotel_state:
+            self.db.hotel_state["bookings"] = []
+        return self.db.hotel_state
+
+    def _resolve_hotel_id(self, hotel_id_or_name: str) -> str:
+        for hotel in self.db.hotels:
+            if str(hotel.id).lower() == str(hotel_id_or_name).lower():
+                return str(hotel.id)
+        matches = [
+            hotel
+            for hotel in self.db.hotels
+            if (hotel.name or "").lower() == str(hotel_id_or_name).lower()
+        ]
+        if len(matches) == 1:
+            return str(matches[0].id)
+        if len(matches) > 1:
+            raise ValueError(f"Hotel name '{hotel_id_or_name}' is not unique")
+        raise ValueError(f"Hotel {hotel_id_or_name} not found")
+
+    def _get_hotel(self, hotel_id: str) -> Hotel:
+        resolved_id = self._resolve_hotel_id(hotel_id)
+        for hotel in self.db.hotels:
+            if str(hotel.id) == resolved_id:
+                return hotel
+        raise ValueError(f"Hotel {hotel_id} not found")
+
+    def _normalize_room_request(self, room_request: Any) -> List[Dict[str, Any]]:
+        if room_request is None:
+            raise ValueError("room_request is required")
+        normalized: List[Dict[str, Any]] = []
+        if isinstance(room_request, dict):
+            for room_type, count in room_request.items():
+                normalized.append(
+                    {"room_type": str(room_type), "count": int(count)}
+                )
+        elif isinstance(room_request, list):
+            for item in room_request:
+                if not isinstance(item, dict):
+                    raise ValueError("room_request list items must be objects")
+                room_type = item.get("room_type") or item.get("type")
+                count = item.get("count") or item.get("rooms")
+                if room_type is None or count is None:
+                    raise ValueError("room_request items need room_type and count")
+                normalized.append(
+                    {"room_type": str(room_type), "count": int(count)}
+                )
+        else:
+            raise ValueError("room_request must be a map or list of objects")
+        if not normalized:
+            raise ValueError("room_request cannot be empty")
+        for item in normalized:
+            if item["count"] <= 0:
+                raise ValueError("room_request count must be positive")
+        return normalized
+
+    def _get_stay_dates(self, check_in_date: str, nights: int) -> List[str]:
+        if nights <= 0:
+            raise ValueError("nights must be a positive integer")
+        try:
+            start = datetime.strptime(check_in_date, "%Y-%m-%d")
+        except ValueError as exc:
+            raise ValueError("check_in_date must be YYYY-MM-DD") from exc
+        return [
+            (start + timedelta(days=offset)).strftime("%Y-%m-%d")
+            for offset in range(nights)
+        ]
+
+    def _ensure_dates_in_range(self, dates: List[str]) -> None:
+        hotel_state = self._get_hotel_state()
+        date_range = hotel_state.get("date_range", {})
+        start = date_range.get("start_date")
+        end = date_range.get("end_date")
+        if not start or not end:
+            raise ValueError("Hotel state date_range is missing")
+        if dates[0] < start or dates[-1] > end:
+            raise ValueError(
+                f"Date range {dates[0]}..{dates[-1]} outside state range {start}..{end}"
+            )
+
+    def _get_new_hotel_booking_id(self) -> str:
+        bookings = self._get_hotel_state().get("bookings", [])
+        existing = {b.get("booking_id") for b in bookings}
+        index = 1
+        while True:
+            booking_id = f"hotel_booking_{index}"
+            if booking_id not in existing:
+                return booking_id
+            index += 1
+
+    def _get_new_hotel_reference(self, booking_id: str) -> str:
+        suffix = booking_id.split("_")[-1].zfill(3)
+        return f"REF_HOTEL_{suffix}"
+
+    def _apply_inventory_delta(
+        self,
+        hotel_id: str,
+        dates: List[str],
+        room_request: List[Dict[str, Any]],
+        delta: int,
+    ) -> None:
+        hotel_state = self._get_hotel_state()
+        inventory = hotel_state.get("inventory", {}).get(hotel_id)
+        if inventory is None:
+            raise ValueError(f"No inventory found for hotel {hotel_id}")
+        for date in dates:
+            if date not in inventory:
+                raise ValueError(f"Date {date} not found in inventory for {hotel_id}")
+            for item in room_request:
+                room_type = item["room_type"]
+                count = item["count"]
+                if room_type not in inventory[date]:
+                    raise ValueError(
+                        f"Room type {room_type} not found in inventory for {hotel_id}"
+                    )
+                inventory[date][room_type] += delta * count
+                if inventory[date][room_type] < 0:
+                    raise ValueError(
+                        f"Inventory would go negative for {hotel_id} {room_type} on {date}"
+                    )
+
+    def _get_hotel_booking(self, booking_id: str) -> Dict[str, Any]:
+        bookings = self._get_hotel_state().get("bookings", [])
+        for booking in bookings:
+            if booking.get("booking_id") == booking_id:
+                return booking
+        raise ValueError(f"Hotel booking {booking_id} not found")
+
+    def _check_availability_and_price(
+        self,
+        hotel_id: str,
+        check_in_date: str,
+        nights: int,
+        room_request: Any,
+    ) -> Dict[str, Any]:
+        resolved_id = self._resolve_hotel_id(hotel_id)
+        hotel_state = self._get_hotel_state()
+        inventory = hotel_state.get("inventory", {}).get(resolved_id)
+        if inventory is None:
+            raise ValueError(f"No inventory found for hotel {resolved_id}")
+        room_types = hotel_state.get("room_types", {}).get(resolved_id)
+        if room_types is None:
+            raise ValueError(f"No room types found for hotel {resolved_id}")
+        daily_prices = hotel_state.get("daily_prices", {}).get(resolved_id)
+        if daily_prices is None:
+            raise ValueError(f"No daily prices found for hotel {resolved_id}")
+
+        normalized_request = self._normalize_room_request(room_request)
+        dates = self._get_stay_dates(check_in_date, nights)
+        self._ensure_dates_in_range(dates)
+
+        shortfalls = []
+        availability = {}
+        nightly_prices = {}
+        total_price = 0
+
+        for date in dates:
+            availability[date] = {}
+            nightly_prices[date] = {}
+            date_inventory = inventory.get(date, {})
+            date_prices = daily_prices.get(date, {})
+            for item in normalized_request:
+                room_type = item["room_type"]
+                count = item["count"]
+                if room_type not in room_types:
+                    shortfalls.append(
+                        {
+                            "date": date,
+                            "room_type": room_type,
+                            "requested": count,
+                            "available": 0,
+                            "reason": "room_type_not_offered",
+                        }
+                    )
+                    continue
+                available = int(date_inventory.get(room_type, 0))
+                availability[date][room_type] = available
+                if available < count:
+                    shortfalls.append(
+                        {
+                            "date": date,
+                            "room_type": room_type,
+                            "requested": count,
+                            "available": available,
+                            "reason": "insufficient_inventory",
+                        }
+                    )
+                price = date_prices.get(room_type)
+                if price is None:
+                    raise ValueError(
+                        f"Price missing for {resolved_id} {room_type} on {date}"
+                    )
+                nightly_prices[date][room_type] = price
+                total_price += int(price) * count
+
+        return {
+            "ok": len(shortfalls) == 0,
+            "hotel_id": resolved_id,
+            "check_in_date": check_in_date,
+            "nights": nights,
+            "dates": dates,
+            "room_request": normalized_request,
+            "availability": availability,
+            "shortfalls": shortfalls,
+            "nightly_prices": nightly_prices,
+            "total_price": total_price,
+        }
+
+    @is_tool(ToolType.READ)
+    def hotel_search(
+        self,
+        hotel_id: Optional[str] = None,
+        name: Optional[str] = None,
+        area: Optional[str] = None,
+        internet: Optional[str] = None,
+        parking: Optional[str] = None,
+        pricerange: Optional[str] = None,
+        stars: Optional[str] = None,
+        type: Optional[str] = None,
+        breakfast_included: Optional[str] = None,
+        checkout_time: Optional[str] = None,
+        room_type: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Search hotels by static filters and return full static metadata."""
+        hotel_state = self._get_hotel_state()
+        results = []
+        for hotel in self.db.hotels:
+            if hotel_id and str(hotel.id).lower() != str(hotel_id).lower():
+                continue
+            if name and (hotel.name or "").lower() != name.lower():
+                continue
+            if area and (hotel.area or "").lower() != area.lower():
+                continue
+            if internet and (hotel.internet or "").lower() != internet.lower():
+                continue
+            if parking and (hotel.parking or "").lower() != parking.lower():
+                continue
+            if pricerange and (hotel.pricerange or "").lower() != pricerange.lower():
+                continue
+            if stars and str(hotel.stars).lower() != str(stars).lower():
+                continue
+            if type and (hotel.type or "").lower() != type.lower():
+                continue
+            if breakfast_included and (
+                getattr(hotel, "breakfast_included", None) or ""
+            ).lower() != breakfast_included.lower():
+                continue
+            if checkout_time and (
+                getattr(hotel, "checkout_time", None) or ""
+            ).lower() != checkout_time.lower():
+                continue
+
+            room_types = hotel_state.get("room_types", {}).get(str(hotel.id), {})
+            if room_type and room_type not in room_types:
+                continue
+
+            hotel_data = hotel.model_dump()
+            hotel_data["room_types"] = room_types
+            results.append(hotel_data)
+        return results
+
+    @is_tool(ToolType.READ)
+    def hotel_check_availability_and_price(
+        self,
+        hotel_id: str,
+        check_in_date: str,
+        nights: int,
+        room_request: Any,
+    ) -> Dict[str, Any]:
+        """Check availability and compute total price for a hotel stay."""
+        return self._check_availability_and_price(
+            hotel_id=hotel_id,
+            check_in_date=check_in_date,
+            nights=nights,
+            room_request=room_request,
+        )
+
+    @is_tool(ToolType.WRITE)
+    def hotel_book(
+        self,
+        hotel_id: str,
+        check_in_date: str,
+        nights: int,
+        room_request: Any,
+        guest_info: Optional[Dict[str, Any]],
+        user_id: str,
+        pay_amount: int,
+    ) -> Dict[str, Any]:
+        """Book a hotel stay and deduct user balance."""
+        availability = self._check_availability_and_price(
+            hotel_id=hotel_id,
+            check_in_date=check_in_date,
+            nights=nights,
+            room_request=room_request,
+        )
+        if not availability["ok"]:
+            raise ValueError(f"Hotel not available: {availability['shortfalls']}")
+        total_price = availability["total_price"]
+        if pay_amount != total_price:
+            raise ValueError(
+                f"pay_amount {pay_amount} does not match total_price {total_price}"
+            )
+
+        user = self._get_user(user_id)
+        if user.balance < pay_amount:
+            raise ValueError(
+                f"Insufficient balance: {user.balance} < {pay_amount}"
+            )
+        user.balance -= pay_amount
+
+        booking_id = self._get_new_hotel_booking_id()
+        reference = self._get_new_hotel_reference(booking_id)
+        payment_entry = {
+            "payment_id": f"payment_{booking_id}_1",
+            "amount": pay_amount,
+        }
+
+        self._apply_inventory_delta(
+            availability["hotel_id"],
+            availability["dates"],
+            availability["room_request"],
+            delta=-1,
+        )
+
+        booking = {
+            "booking_id": booking_id,
+            "reference": reference,
+            "user_id": user_id,
+            "hotel_id": availability["hotel_id"],
+            "check_in_date": check_in_date,
+            "nights": nights,
+            "room_request": availability["room_request"],
+            "total_price": total_price,
+            "payment_history": [payment_entry],
+            "status": "booked",
+            "guest_info": guest_info,
+        }
+        self._get_hotel_state()["bookings"].append(booking)
+        if booking_id not in user.bookings:
+            user.bookings.append(booking_id)
+        return booking
+
+    @is_tool(ToolType.WRITE)
+    def hotel_modify(
+        self,
+        booking_id: str,
+        changes: Dict[str, Any],
+        user_id: str,
+        pay_amount: int,
+    ) -> Dict[str, Any]:
+        """Modify a hotel booking and charge/refund balance difference."""
+        booking = self._get_hotel_booking(booking_id)
+        if booking.get("status") != "booked":
+            raise ValueError(f"Booking {booking_id} is not active")
+        if booking.get("user_id") != user_id:
+            raise ValueError(f"Booking {booking_id} does not belong to {user_id}")
+
+        hotel_id = booking["hotel_id"]
+        current_dates = self._get_stay_dates(
+            booking["check_in_date"], int(booking["nights"])
+        )
+        current_request = self._normalize_room_request(booking["room_request"])
+
+        self._apply_inventory_delta(
+            hotel_id,
+            current_dates,
+            current_request,
+            delta=1,
+        )
+
+        new_check_in_date = changes.get("check_in_date", booking["check_in_date"])
+        new_nights = int(changes.get("nights", booking["nights"]))
+        new_room_request = changes.get("room_request", booking["room_request"])
+
+        availability = self._check_availability_and_price(
+            hotel_id=hotel_id,
+            check_in_date=new_check_in_date,
+            nights=new_nights,
+            room_request=new_room_request,
+        )
+        if not availability["ok"]:
+            self._apply_inventory_delta(
+                hotel_id,
+                current_dates,
+                current_request,
+                delta=-1,
+            )
+            raise ValueError(f"Hotel not available: {availability['shortfalls']}")
+
+        new_total = availability["total_price"]
+        old_total = booking["total_price"]
+        delta = new_total - old_total
+
+        if pay_amount != delta:
+            self._apply_inventory_delta(
+                hotel_id,
+                current_dates,
+                current_request,
+                delta=-1,
+            )
+            raise ValueError(
+                f"pay_amount {pay_amount} does not match price delta {delta}"
+            )
+
+        user = self._get_user(user_id)
+        if delta > 0 and user.balance < delta:
+            self._apply_inventory_delta(
+                hotel_id,
+                current_dates,
+                current_request,
+                delta=-1,
+            )
+            raise ValueError(
+                f"Insufficient balance: {user.balance} < {delta}"
+            )
+
+        if delta > 0:
+            user.balance -= delta
+        elif delta < 0:
+            user.balance += abs(delta)
+
+        self._apply_inventory_delta(
+            availability["hotel_id"],
+            availability["dates"],
+            availability["room_request"],
+            delta=-1,
+        )
+
+        if delta != 0:
+            booking.setdefault("payment_history", []).append(
+                {
+                    "payment_id": f"payment_{booking_id}_{len(booking['payment_history']) + 1}",
+                    "amount": delta,
+                }
+            )
+
+        booking.update(
+            {
+                "check_in_date": new_check_in_date,
+                "nights": new_nights,
+                "room_request": availability["room_request"],
+                "total_price": new_total,
+            }
+        )
+        return booking
+
+    @is_tool(ToolType.WRITE)
+    def hotel_cancel(self, booking_id: str) -> Dict[str, Any]:
+        """Cancel a hotel booking and refund full amount."""
+        booking = self._get_hotel_booking(booking_id)
+        if booking.get("status") != "booked":
+            raise ValueError(f"Booking {booking_id} is not active")
+
+        hotel_id = booking["hotel_id"]
+        dates = self._get_stay_dates(booking["check_in_date"], int(booking["nights"]))
+        room_request = self._normalize_room_request(booking["room_request"])
+        self._apply_inventory_delta(hotel_id, dates, room_request, delta=1)
+
+        user = self._get_user(booking["user_id"])
+        refund_amount = int(booking["total_price"])
+        user.balance += refund_amount
+
+        booking.setdefault("payment_history", []).append(
+            {
+                "payment_id": f"payment_{booking_id}_{len(booking['payment_history']) + 1}",
+                "amount": -refund_amount,
+            }
+        )
+        booking["status"] = "cancelled"
+        return booking
+
+    @is_tool(ToolType.READ)
+    def hotel_get_booking(self, booking_id: str) -> Dict[str, Any]:
+        """Get the details of a hotel booking."""
+        return self._get_hotel_booking(booking_id)
+
+    @is_tool(ToolType.READ)
+    def hotel_list_bookings(self, user_id: str) -> List[Dict[str, Any]]:
+        """List hotel bookings for a user."""
+        user = self._get_user(user_id)
+        booking_ids = set(user.bookings)
+        bookings = []
+        for booking in self._get_hotel_state().get("bookings", []):
+            if booking.get("booking_id") in booking_ids:
+                bookings.append(booking)
+        return bookings
+
+    @is_tool(ToolType.READ)
+    def get_user_details(self, user_id: str) -> User:
+        """Get user details including balance and bookings."""
+        return self._get_user(user_id)
+
+    @is_tool(ToolType.GENERIC)
+    def calculate(self, expression: str) -> str:
+        """Calculate the result of a mathematical expression."""
+        if not all(char in "0123456789+-*/(). " for char in expression):
+            raise ValueError("Invalid characters in expression")
+        return str(round(float(eval(expression, {"__builtins__": None}, {})), 2))
