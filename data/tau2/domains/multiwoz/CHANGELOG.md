@@ -13,3 +13,4 @@
 - 规范 hotel room_catalog 与 restaurant 桌型库存结构，明确时间键为 HH:MM 24h。
 - hotel 数据补齐：id 统一为 hotel_<num>；hotel_db 移除价格字段，新增 breakfast_included/checkout_time；hotel_state 新增 room_types(min_price)、inventory、daily_prices 与 calendar，并生成 2026-01-05 起 7 天的价格与库存。
 - 移除所有 state 中的 bookings 字段，简化状态结构。
+- restaurant 数据补齐：id 统一为 rest_<num>；新增 accepts_reservations、table_types 与 open_hours（工作日/周末，周末更早开/更晚关）；生成 2026-01-05 起 7 天的 restaurant_state（含 calendar 与 lunch/dinner 桌型库存）。24h 餐厅约 10%，全天营业约 30%，午晚分离约 60%；24h 不接受预约，其余约 80% 接受预约。

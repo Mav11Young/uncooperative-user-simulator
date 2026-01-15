@@ -39,7 +39,9 @@ type | string |
 introduction | string |
 signature | string |
 location | list[float] | [lat, lon]
-table_types | list | optional table capacities, e.g. [2,4,6]
+table_types | list | table capacities, e.g. [2,4,6,10]
+accepts_reservations | string | yes/no
+open_hours | object | opening hours by day type, e.g. {weekday:[{start,end}], weekend:[{start,end}], ...}
 
 ### attraction_db.json
 Field | Type | Notes
@@ -100,8 +102,7 @@ capacity | int | Optional
 ## State Schemas (Type-Level State)
 
 Date keys MUST use `YYYY-MM-DD` and each state file should cover at least 7
-    consecutive days. `date_range` defines the coverage window. Time keys use
-    HH:MM 24h format.
+consecutive days. `date_range` defines the coverage window.
 
 ### hotel_state.json
 Field | Type | Notes
@@ -116,7 +117,8 @@ daily_prices | map | daily_prices[hotel_id][date][room_type] -> price (integer)
 Field | Type | Notes
 ---|---|---
 date_range | object | {start_date, end_date} in YYYY-MM-DD
-table_inventory | map | table_inventory[rest_id][date][time] -> {tables_2,...}
+calendar | map | calendar[date] -> weekday (monday..sunday)
+table_inventory | map | table_inventory[rest_id][date][slot] -> {tables_2,tables_4,tables_6,tables_10}
 
 ### train_state.json
 Field | Type | Notes
