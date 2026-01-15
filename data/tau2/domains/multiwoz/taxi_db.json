@@ -3,60 +3,400 @@
     "taxi_id": "taxi_1",
     "car_type": "toyota",
     "color": "black",
-    "phone": "0122330001"
+    "phone": "0122330001",
+    "capacity": 6,
+    "accepts_reservations": "yes"
   },
   {
     "taxi_id": "taxi_2",
     "car_type": "skoda",
     "color": "white",
-    "phone": "0122330002"
+    "phone": "0122330002",
+    "capacity": 6,
+    "accepts_reservations": "yes"
   },
   {
     "taxi_id": "taxi_3",
     "car_type": "bmw",
     "color": "red",
-    "phone": "0122330003"
+    "phone": "0122330003",
+    "capacity": 4,
+    "accepts_reservations": "yes"
   },
   {
     "taxi_id": "taxi_4",
     "car_type": "honda",
     "color": "yellow",
-    "phone": "0122330004"
+    "phone": "0122330004",
+    "capacity": 4,
+    "accepts_reservations": "no"
   },
   {
     "taxi_id": "taxi_5",
     "car_type": "ford",
     "color": "blue",
-    "phone": "0122330005"
+    "phone": "0122330005",
+    "capacity": 6,
+    "accepts_reservations": "yes"
   },
   {
     "taxi_id": "taxi_6",
     "car_type": "audi",
     "color": "grey",
-    "phone": "0122330006"
+    "phone": "0122330006",
+    "capacity": 5,
+    "accepts_reservations": "yes"
   },
   {
     "taxi_id": "taxi_7",
     "car_type": "lexus",
     "color": "black",
-    "phone": "0122330007"
+    "phone": "0122330007",
+    "capacity": 4,
+    "accepts_reservations": "yes"
   },
   {
     "taxi_id": "taxi_8",
     "car_type": "volvo",
     "color": "white",
-    "phone": "0122330008"
+    "phone": "0122330008",
+    "capacity": 6,
+    "accepts_reservations": "no"
   },
   {
     "taxi_id": "taxi_9",
     "car_type": "volkswagen",
     "color": "red",
-    "phone": "0122330009"
+    "phone": "0122330009",
+    "capacity": 6,
+    "accepts_reservations": "yes"
   },
   {
     "taxi_id": "taxi_10",
     "car_type": "tesla",
     "color": "yellow",
-    "phone": "0122330010"
+    "phone": "0122330010",
+    "capacity": 6,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_11",
+    "car_type": "toyota",
+    "color": "blue",
+    "phone": "0122330011",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_12",
+    "car_type": "skoda",
+    "color": "grey",
+    "phone": "0122330012",
+    "capacity": 6,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_13",
+    "car_type": "bmw",
+    "color": "black",
+    "phone": "0122330013",
+    "capacity": 4,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_14",
+    "car_type": "honda",
+    "color": "white",
+    "phone": "0122330014",
+    "capacity": 4,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_15",
+    "car_type": "ford",
+    "color": "red",
+    "phone": "0122330015",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_16",
+    "car_type": "audi",
+    "color": "yellow",
+    "phone": "0122330016",
+    "capacity": 4,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_17",
+    "car_type": "lexus",
+    "color": "blue",
+    "phone": "0122330017",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_18",
+    "car_type": "volvo",
+    "color": "grey",
+    "phone": "0122330018",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_19",
+    "car_type": "volkswagen",
+    "color": "black",
+    "phone": "0122330019",
+    "capacity": 5,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_20",
+    "car_type": "tesla",
+    "color": "white",
+    "phone": "0122330020",
+    "capacity": 4,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_21",
+    "car_type": "toyota",
+    "color": "red",
+    "phone": "0122330021",
+    "capacity": 6,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_22",
+    "car_type": "skoda",
+    "color": "yellow",
+    "phone": "0122330022",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_23",
+    "car_type": "bmw",
+    "color": "blue",
+    "phone": "0122330023",
+    "capacity": 5,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_24",
+    "car_type": "honda",
+    "color": "grey",
+    "phone": "0122330024",
+    "capacity": 6,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_25",
+    "car_type": "ford",
+    "color": "black",
+    "phone": "0122330025",
+    "capacity": 5,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_26",
+    "car_type": "audi",
+    "color": "white",
+    "phone": "0122330026",
+    "capacity": 6,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_27",
+    "car_type": "lexus",
+    "color": "red",
+    "phone": "0122330027",
+    "capacity": 6,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_28",
+    "car_type": "volvo",
+    "color": "yellow",
+    "phone": "0122330028",
+    "capacity": 5,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_29",
+    "car_type": "volkswagen",
+    "color": "blue",
+    "phone": "0122330029",
+    "capacity": 4,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_30",
+    "car_type": "tesla",
+    "color": "grey",
+    "phone": "0122330030",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_31",
+    "car_type": "toyota",
+    "color": "black",
+    "phone": "0122330031",
+    "capacity": 6,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_32",
+    "car_type": "skoda",
+    "color": "white",
+    "phone": "0122330032",
+    "capacity": 4,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_33",
+    "car_type": "bmw",
+    "color": "red",
+    "phone": "0122330033",
+    "capacity": 4,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_34",
+    "car_type": "honda",
+    "color": "yellow",
+    "phone": "0122330034",
+    "capacity": 6,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_35",
+    "car_type": "ford",
+    "color": "blue",
+    "phone": "0122330035",
+    "capacity": 6,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_36",
+    "car_type": "audi",
+    "color": "grey",
+    "phone": "0122330036",
+    "capacity": 6,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_37",
+    "car_type": "lexus",
+    "color": "black",
+    "phone": "0122330037",
+    "capacity": 6,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_38",
+    "car_type": "volvo",
+    "color": "white",
+    "phone": "0122330038",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_39",
+    "car_type": "volkswagen",
+    "color": "red",
+    "phone": "0122330039",
+    "capacity": 6,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_40",
+    "car_type": "tesla",
+    "color": "yellow",
+    "phone": "0122330040",
+    "capacity": 4,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_41",
+    "car_type": "toyota",
+    "color": "blue",
+    "phone": "0122330041",
+    "capacity": 4,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_42",
+    "car_type": "skoda",
+    "color": "grey",
+    "phone": "0122330042",
+    "capacity": 4,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_43",
+    "car_type": "bmw",
+    "color": "black",
+    "phone": "0122330043",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_44",
+    "car_type": "honda",
+    "color": "white",
+    "phone": "0122330044",
+    "capacity": 4,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_45",
+    "car_type": "ford",
+    "color": "red",
+    "phone": "0122330045",
+    "capacity": 6,
+    "accepts_reservations": "no"
+  },
+  {
+    "taxi_id": "taxi_46",
+    "car_type": "audi",
+    "color": "yellow",
+    "phone": "0122330046",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_47",
+    "car_type": "lexus",
+    "color": "blue",
+    "phone": "0122330047",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_48",
+    "car_type": "volvo",
+    "color": "grey",
+    "phone": "0122330048",
+    "capacity": 6,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_49",
+    "car_type": "volkswagen",
+    "color": "black",
+    "phone": "0122330049",
+    "capacity": 5,
+    "accepts_reservations": "yes"
+  },
+  {
+    "taxi_id": "taxi_50",
+    "car_type": "tesla",
+    "color": "white",
+    "phone": "0122330050",
+    "capacity": 6,
+    "accepts_reservations": "no"
   }
 ]

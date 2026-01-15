@@ -98,7 +98,8 @@ taxi_id | string | Must be unique, recommended format: taxi_<num>
 car_type | string |
 color | string |
 phone | string |
-capacity | int | Optional
+capacity | int |
+accepts_reservations | string | yes/no
 
 ## State Schemas (Type-Level State)
 
@@ -138,9 +139,9 @@ bookings | list | booking entries (train_id, date, class, seats, people, status)
 Field | Type | Notes
 ---|---|---
 date_range | object | {start_date, end_date} in YYYY-MM-DD
-assignments | list | active taxi jobs
-driver_shifts | map | driver_shifts[vehicle_id] -> [{start,end}]
-traffic_multiplier | map | traffic_multiplier[key] -> float
+calendar | map | calendar[date] -> weekday (monday..sunday)
+driver_shifts | map | driver_shifts[taxi_id][date] -> {start,end}
+bookings | list | booking entries (taxi_id, date, start, end, people, status)
 
 ### attraction_state.json (optional)
 Field | Type | Notes
