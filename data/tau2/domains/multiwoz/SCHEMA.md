@@ -101,6 +101,14 @@ phone | string |
 capacity | int |
 accepts_reservations | string | yes/no
 
+### users.json
+Field | Type | Notes
+---|---|---
+user_id | string | Must be unique, recommended format: user_<num>
+name | string |
+balance | int | Remaining balance for payments
+bookings | list | Booking IDs for this user
+
 ## State Schemas (Type-Level State)
 
 Date keys MUST use `YYYY-MM-DD` and each state file should cover at least 7

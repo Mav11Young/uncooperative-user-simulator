@@ -1,6 +1,16 @@
 from typing import List, Optional, Dict, Any, Union
 from pydantic import BaseModel, Field
 
+class Payment(BaseModel):
+    payment_id: str
+    amount: int
+
+class User(BaseModel):
+    user_id: str
+    name: str
+    balance: int
+    bookings: List[str] = Field(default_factory=list)
+
 class Restaurant(BaseModel):
     id: Union[str, int]
     name: str
@@ -73,4 +83,4 @@ class MultiWOZDB(BaseModel):
     trains: List[Train] = Field(default_factory=list)
     hospitals: List[Hospital] = Field(default_factory=list)
     police: List[Police] = Field(default_factory=list)
-
+    users: Dict[str, User] = Field(default_factory=dict)

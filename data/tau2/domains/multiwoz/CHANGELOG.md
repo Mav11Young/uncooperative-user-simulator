@@ -21,3 +21,4 @@
 - restaurant_state/train_state 增加 bookings 字段（空列表，供工具写入）。
 - hotel_state 增加 bookings 字段（空列表，供工具写入）。
 - taxi 数据扩充：生成 50 辆车（capacity 4/5/6，已扣除司机座位），新增 accepts_reservations（55% yes），新增 7 天 taxi_state（driver_shifts 9 小时，bookings 空列表）。
+- 新增用户余额体系：增加 `users.json`，MultiWOZDB 增加 users 字段，并在 schema 中记录用户字段格式。

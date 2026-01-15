@@ -1,0 +1,10 @@
+{
+  "users": {
+    "user_001": {
+      "user_id": "user_001",
+      "name": "MultiWOZ User",
+      "balance": 5000,
+      "bookings": []
+    }
+  }
+}

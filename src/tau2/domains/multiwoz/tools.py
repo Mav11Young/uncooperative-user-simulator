@@ -2,27 +2,40 @@ import json
 from typing import List, Optional, Any, Dict
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
 from tau2.domains.multiwoz.data_model import (
-    MultiWOZDB, Restaurant, Hotel, Attraction, Train, Hospital, Police
+    MultiWOZDB, Restaurant, Hotel, Attraction, Train, Hospital, Police, User
 )
 from tau2.domains.multiwoz.utils import (
     RESTAURANT_DB_PATH, HOTEL_DB_PATH, ATTRACTION_DB_PATH,
-    TRAIN_DB_PATH, HOSPITAL_DB_PATH, POLICE_DB_PATH
+    TRAIN_DB_PATH, HOSPITAL_DB_PATH, POLICE_DB_PATH, USERS_DB_PATH
 )
 
 def load_db() -> MultiWOZDB:
-    def load_json(path):
+    def load_json_list(path):
         if path.exists():
             with open(path, 'r') as f:
                 return json.load(f)
         return []
 
+    def load_json_obj(path):
+        if path.exists():
+            with open(path, 'r') as f:
+                return json.load(f)
+        return {}
+
+    users_payload = load_json_obj(USERS_DB_PATH)
+    users = {
+        user_id: User(**user_data)
+        for user_id, user_data in users_payload.get("users", {}).items()
+    }
+
     return MultiWOZDB(
-        restaurants=[Restaurant(**item) for item in load_json(RESTAURANT_DB_PATH)],
-        hotels=[Hotel(**item) for item in load_json(HOTEL_DB_PATH)],
-        attractions=[Attraction(**item) for item in load_json(ATTRACTION_DB_PATH)],
-        trains=[Train(**item) for item in load_json(TRAIN_DB_PATH)],
-        hospitals=[Hospital(**item) for item in load_json(HOSPITAL_DB_PATH)],
-        police=[Police(**item) for item in load_json(POLICE_DB_PATH)]
+        restaurants=[Restaurant(**item) for item in load_json_list(RESTAURANT_DB_PATH)],
+        hotels=[Hotel(**item) for item in load_json_list(HOTEL_DB_PATH)],
+        attractions=[Attraction(**item) for item in load_json_list(ATTRACTION_DB_PATH)],
+        trains=[Train(**item) for item in load_json_list(TRAIN_DB_PATH)],
+        hospitals=[Hospital(**item) for item in load_json_list(HOSPITAL_DB_PATH)],
+        police=[Police(**item) for item in load_json_list(POLICE_DB_PATH)],
+        users=users,
     )
 
 class MultiWOZTools(ToolKitBase):
@@ -186,4 +199,3 @@ class MultiWOZTools(ToolKitBase):
     def book_train(self, trainID: str, people: str) -> str:
         """Book a train. Returns a reference number."""
         return "REF_TRAIN_123"
-

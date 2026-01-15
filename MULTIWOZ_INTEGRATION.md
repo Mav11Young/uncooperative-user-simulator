@@ -77,6 +77,7 @@
 - `train_state`
 - `taxi_state`
 - （可选）`attraction_state`
+- `users`（用于支付与余额）
 
 这些 state 都是 MultiWOZDB 的一部分，以确保 `get_db_hash()` 能反映写操作结果。
 
@@ -87,6 +88,7 @@
 - `data/tau2/domains/multiwoz/state/train_state.json`
 - `data/tau2/domains/multiwoz/state/taxi_state.json`
 - （可选）`data/tau2/domains/multiwoz/state/attraction_state.json`
+- `data/tau2/domains/multiwoz/users.json`（用户余额与订单索引）
 
 `load_db()` 将静态 DB 与 state JSON 合并进 MultiWOZDB。
 
@@ -128,19 +130,25 @@
 ## 三、工具改造（分层 + 可写）
 
 ### 通用原则
-- `*_search` 返回摘要，不含电话/地址等敏感字段
-- `*_get_details` 才返回全字段
-- `*_check_*` 只返回可用性与原因
-- `*_book/modify/cancel` 必须写入 state 并可失败
+- 搜索工具返回**静态信息**（是否包含地址/电话取决于场景；酒店当前设计为全量静态返回）。
+- 动态信息（库存/每日价格/可预订时段）用独立工具查询，避免一次调用拿到所有动态细节。
+- `*_book/modify/cancel` 必须写入 state 并可失败。
 
-### Hotel
-- `hotel_search(filters, sort_by, limit)`
-- `hotel_get_details(hotel_id)`
-- `hotel_check_availability(hotel_id, start_date, nights, room_request, people)`
-- `hotel_quote(hotel_id, start_date, nights, room_request, people)`
-- `hotel_book(...) -> {booking_id, reference}`
-- `hotel_modify(booking_id, changes)`
-- `hotel_cancel(booking_id)`
+### Hotel（当前决定）
+- `hotel_search(filters)`  
+  返回完整静态信息（地址/电话/postcode/parking/breakfast/checkout_time/room_types 等）。
+- `hotel_check_availability_and_price(hotel_id, check_in_date, nights, room_request)`  
+  返回库存 + 每日价格 + 总价。
+- `hotel_book(hotel_id, check_in_date, nights, room_request, guest_info, user_id, pay_amount)`  
+  校验 `pay_amount == total_price`，扣余额，写 booking + 扣库存。
+- `hotel_modify(booking_id, changes, user_id, pay_amount)`  
+  计算差价：`delta > 0` 时校验支付并扣余额；`delta < 0` 退款入余额。
+- `hotel_cancel(booking_id)`  
+  释放库存并退款入余额。
+- `hotel_get_booking(booking_id)`  
+  用于查询订单详情，支持“已有订单再改/退订”的场景。
+- `calculate(expression)`（可选通用工具）  
+  用于简单算价校验（与 airline 对齐）。
 
 ### Restaurant
 - `restaurant_search(filters, sort_by, limit)`
@@ -166,6 +174,18 @@
 ### Geo（跨域耦合）
 - `geo_distance(place_id_a, place_id_b) -> km`
 - `geo_nearby(place_id, category, max_k, max_distance_km)`
+
+## 支付系统（简化版，带余额）
+
+- 用户数据源：`users.json`，每个用户包含 `user_id`、`name`、`balance`、`bookings`。
+- 订单记录：每个 booking 保存 `total_price` 与 `payment_history`。
+- 支付校验（对齐 airline 逻辑，但只保留余额）：
+  - `pay_amount` 必须等于系统计算出的 `total_price`（或改订的 `delta`）。
+  - `user.balance` 必须 >= `pay_amount`。
+  - 成功后扣余额并记录 payment。
+- 退款规则：
+  - `modify` 造成 `delta < 0` 时，将差额退回余额并记录负数 payment。
+  - `cancel` 退回全额到余额并记录负数 payment。
 
 ## 四、评测逻辑建议
 
