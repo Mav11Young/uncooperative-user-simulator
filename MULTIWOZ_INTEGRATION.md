@@ -168,12 +168,20 @@
   按用户列出餐厅订单列表。
 
 ### Train
-- `train_search(departure, destination, day, leave_after, arrive_by, sort_by, limit)`
-- `train_get_details(train_id)`
-- `train_check_seats(train_id, day, class, people)`
-- `train_book(...)`
-- `train_modify(booking_id, changes)`
-- `train_cancel(booking_id)`
+- `train_search(departure, destination, date, leave_after=None, arrive_by=None)`  
+  强制使用 date（YYYY-MM-DD），用 date 匹配 weekday。
+- `train_check_seats(train_id, date, class, people, seat_preference=None)`  
+  返回可用座位与建议分配；偏好不足时允许 fallback。
+- `train_book(train_id, date, class, people, user_id, pay_amount, seat_preference=None, passenger_names=None)`  
+  校验 `pay_amount == total_price`，扣余额，写 booking + 扣座位。
+- `train_modify(booking_id, changes, user_id, pay_amount)`  
+  改期/改舱/改人数/改偏好，差价补退。
+- `train_cancel(booking_id)`  
+  释放座位并退款。
+- `train_get_booking(booking_id)`  
+  查询订单详情。
+- `train_list_bookings(user_id)`  
+  按用户列出火车订单列表。
 
 ### Taxi
 - `taxi_estimate(pickup_place_id, dropoff_place_id, depart_time, people)`

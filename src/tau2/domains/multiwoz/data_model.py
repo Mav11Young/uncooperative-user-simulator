@@ -91,3 +91,4 @@ class MultiWOZDB(BaseModel):
     users: Dict[str, User] = Field(default_factory=dict)
     hotel_state: Dict[str, Any] = Field(default_factory=dict)
     restaurant_state: Dict[str, Any] = Field(default_factory=dict)
+    train_state: Dict[str, Any] = Field(default_factory=dict)
