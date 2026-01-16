@@ -44,3 +44,6 @@
 - 更新文档：补充 Attraction/Geo/公共服务工具说明与场景示例。
 - 调整 Attraction 预约逻辑为“按日期、不分时段、不做容量限制”。
 - 移除 attraction_state.json 文件，Attraction 预约不再依赖独立 state。
+
+## 2026-01-18
+- 移除旧版 find_*/book_* 简化工具，统一使用新工具集。
