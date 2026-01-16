@@ -119,9 +119,8 @@
 - `bookings[]`
 
 ### 4) TaxiState
-- `assignments[]`（包含 ref, vehicle_id, pickup/dropoff, eta 等）
-- `driver_shifts[vehicle_id] -> [{start,end}]`
-- `traffic_multiplier[area_or_event] -> float`
+- `driver_shifts[taxi_id][date] -> {start,end}`（缺失日期表示休息）
+- `bookings[]`
 
 ### 5) AttractionState（可选）
 - `capacity_per_slot[attraction_id][date][time] -> int`

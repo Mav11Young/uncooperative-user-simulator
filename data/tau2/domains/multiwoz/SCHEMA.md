@@ -62,7 +62,7 @@ accepts_reservations | string | yes/no
 ### train_db.json
 Field | Type | Notes
 ---|---|---
-trainID | string | Must be unique, recommended format: train_<num>
+trainID | string | Must be unique, current format: TR<4-digit>
 day | string |
 departure | string |
 destination | string |

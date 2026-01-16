@@ -37,3 +37,4 @@
 - hotel_search 增加可订与价格筛选（date/nights/room_request/available_only/max_total_price），并返回可订摘要字段。
 - restaurant_search 增加可订筛选（date/time/people/available_only），并返回可订摘要字段。
 - train_search 增加座位与价格筛选（train_class/people/seat_preference/max_price/available_only），并返回可订摘要字段。
+- 规范 trainID 文档说明为 TR<4-digit>，并更新 TaxiState 文档与实际结构一致。
