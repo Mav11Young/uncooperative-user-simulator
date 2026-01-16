@@ -30,3 +30,10 @@
 - 新增餐厅工具集（restaurant_search/restaurant_check_availability/restaurant_book/restaurant_modify/restaurant_cancel/restaurant_get_booking/restaurant_list_bookings），并引入联系人姓名或电话校验逻辑。
 - taxi 数据增强：新增 base_fare 与 price_per_km（按车型区间生成并对容量做轻微加成）；driver_shifts 改为每车每周仅 5 天上班，其余日期缺失表示休息。
 - 新增火车工具集（train_search/train_check_seats/train_book/train_modify/train_cancel/train_get_booking/train_list_bookings），并支持座位偏好与余额支付。
+- 新增出租车工具集（taxi_search/taxi_estimate_by_route/taxi_request/taxi_modify/taxi_cancel/taxi_get_booking/taxi_list_bookings），支持路线估价与联系人校验。
+- 用户余额字段允许小数，以支持按公里计价与小数票价。
+
+## 2026-01-16
+- hotel_search 增加可订与价格筛选（date/nights/room_request/available_only/max_total_price），并返回可订摘要字段。
+- restaurant_search 增加可订筛选（date/time/people/available_only），并返回可订摘要字段。
+- train_search 增加座位与价格筛选（train_class/people/seat_preference/max_price/available_only），并返回可订摘要字段。

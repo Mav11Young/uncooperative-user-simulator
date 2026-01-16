@@ -209,8 +209,20 @@ class RestaurantTools(ToolKitBase):
         food: Optional[str] = None,
         pricerange: Optional[str] = None,
         accepts_reservations: Optional[str] = None,
+        date: Optional[str] = None,
+        time: Optional[str] = None,
+        people: Optional[int] = None,
+        available_only: Optional[bool] = None,
     ) -> List[Dict[str, Any]]:
-        """Search restaurants by static filters and return full static metadata."""
+        """Search restaurants by static filters with optional availability checks."""
+        use_availability = any(
+            value is not None for value in [date, time, people, available_only]
+        )
+        if use_availability and (date is None or time is None or people is None):
+            raise ValueError(
+                "date, time, and people are required for availability filtering"
+            )
+
         results = []
         for rest in self.db.restaurants:
             if rest_id and str(rest.id).lower() != str(rest_id).lower():
@@ -228,7 +240,20 @@ class RestaurantTools(ToolKitBase):
                 != accepts_reservations.lower()
             ):
                 continue
-            results.append(rest.model_dump())
+
+            rest_data = rest.model_dump()
+            if use_availability:
+                availability = self._check_availability(
+                    str(rest.id), date, time, int(people)
+                )
+                if available_only and not availability["ok"]:
+                    continue
+                rest_data["availability_ok"] = availability["ok"]
+                rest_data["availability_reasons"] = availability["reasons"]
+                rest_data["availability_slot"] = availability["slot"]
+                rest_data["availability_table_type"] = availability["table_type"]
+
+            results.append(rest_data)
         return results
 
     @is_tool(ToolType.READ)

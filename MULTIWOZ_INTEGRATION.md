@@ -136,7 +136,7 @@
 
 ### Hotel（当前决定）
 - `hotel_search(filters)`  
-  返回完整静态信息（地址/电话/postcode/parking/breakfast/checkout_time/room_types 等）。
+  返回完整静态信息（地址/电话/postcode/parking/breakfast/checkout_time/room_types 等）；可选 `date/nights/room_request/available_only/max_total_price` 进行可订与价格筛选。
 - `hotel_check_availability_and_price(hotel_id, check_in_date, nights, room_request)`  
   返回库存 + 每日价格 + 总价。
 - `hotel_book(hotel_id, check_in_date, nights, room_request, guest_info, user_id, pay_amount)`  
@@ -152,7 +152,7 @@
 
 ### Restaurant
 - `restaurant_search(filters)`  
-  返回完整静态信息（地址/电话/postcode/location/food/pricerange/accepts_reservations/open_hours/table_types）。
+  返回完整静态信息（地址/电话/postcode/location/food/pricerange/accepts_reservations/open_hours/table_types）；可选 `date/time/people/available_only` 进行可订筛选。
 - `restaurant_check_availability(rest_id, date, time, people)`  
   校验是否接受预约、是否在营业时间、是否有合适桌型库存。
 - `restaurant_book(rest_id, date, time, people, user_id, special_requests=None)`  
@@ -168,8 +168,8 @@
   按用户列出餐厅订单列表。
 
 ### Train
-- `train_search(departure, destination, date, leave_after=None, arrive_by=None)`  
-  强制使用 date（YYYY-MM-DD），用 date 匹配 weekday。
+- `train_search(departure, destination, date, leave_after=None, arrive_by=None, train_class=None, people=None, seat_preference=None, max_price=None, available_only=None)`  
+  强制使用 date（YYYY-MM-DD），用 date 匹配 weekday；可选筛选座位可用性与最高价格。
 - `train_check_seats(train_id, date, class, people, seat_preference=None)`  
   返回可用座位与建议分配；偏好不足时允许 fallback。
 - `train_book(train_id, date, class, people, user_id, pay_amount, seat_preference=None, passenger_names=None)`  
@@ -184,9 +184,20 @@
   按用户列出火车订单列表。
 
 ### Taxi
-- `taxi_estimate(pickup_place_id, dropoff_place_id, depart_time, people)`
-- `taxi_request(pickup_place_id, dropoff_place_id, latest_arrival_time, people, luggage)`
-- `taxi_cancel(ref)`
+- `taxi_search(pickup_place_id, dropoff_place_id, date=None, time=None, people=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None, max_fare=None)`  
+  仅支持 A→B 路线；可按时间/容量/价格筛选有班次可用的车。
+- `taxi_estimate_by_route(pickup_place_id, dropoff_place_id, taxi_id=None, people=None, date=None, time=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None)`  
+  Haversine 距离估价；若未指定 taxi_id，则返回当前可用的最便宜方案。
+- `taxi_request(taxi_id, pickup_place_id, dropoff_place_id, date, time, people, user_id, pay_amount, contact_name=None, contact_phone=None)`  
+  必须提供 contact_name 或 contact_phone；校验 `pay_amount` 与估价一致，扣余额并写 booking。
+- `taxi_modify(booking_id, changes, user_id, pay_amount)`  
+  改时间/人数/路线/车辆，差价补退。
+- `taxi_cancel(booking_id)`  
+  取消并退款。
+- `taxi_get_booking(booking_id)`  
+  查询订单详情。
+- `taxi_list_bookings(user_id)`  
+  按用户列出出租车订单列表。
 
 ### Geo（跨域耦合）
 - `geo_distance(place_id_a, place_id_b) -> km`

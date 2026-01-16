@@ -108,7 +108,7 @@ Field | Type | Notes
 ---|---|---
 user_id | string | Must be unique, recommended format: user_<num>
 name | string |
-balance | int | Remaining balance for payments
+balance | number | Remaining balance for payments (float allowed)
 bookings | list | Booking IDs for this user
 
 ## State Schemas (Type-Level State)
@@ -151,7 +151,7 @@ Field | Type | Notes
 date_range | object | {start_date, end_date} in YYYY-MM-DD
 calendar | map | calendar[date] -> weekday (monday..sunday)
 driver_shifts | map | driver_shifts[taxi_id][date] -> {start,end}; missing date means off
-bookings | list | booking entries (taxi_id, date, start, end, people, status)
+bookings | list | booking entries (booking_id, reference, user_id, taxi_id, pickup_place_id, dropoff_place_id, date, time, people, distance_km, estimated_fare, contact_name?, contact_phone?, payment_history, status)
 
 ### attraction_state.json (optional)
 Field | Type | Notes

@@ -8,7 +8,7 @@ class Payment(BaseModel):
 class User(BaseModel):
     user_id: str
     name: str
-    balance: int
+    balance: float
     bookings: List[str] = Field(default_factory=list)
 
 class Restaurant(BaseModel):
@@ -68,6 +68,16 @@ class Train(BaseModel):
     duration: Optional[str] = None
     price: Optional[str] = None
 
+class Taxi(BaseModel):
+    taxi_id: str
+    car_type: Optional[str] = None
+    color: Optional[str] = None
+    phone: Optional[str] = None
+    capacity: Optional[int] = None
+    accepts_reservations: Optional[str] = None
+    base_fare: Optional[int] = None
+    price_per_km: Optional[int] = None
+
 class Hospital(BaseModel):
     id: Union[str, int]
     department: Optional[str] = None
@@ -86,9 +96,11 @@ class MultiWOZDB(BaseModel):
     hotels: List[Hotel] = Field(default_factory=list)
     attractions: List[Attraction] = Field(default_factory=list)
     trains: List[Train] = Field(default_factory=list)
+    taxis: List[Taxi] = Field(default_factory=list)
     hospitals: List[Hospital] = Field(default_factory=list)
     police: List[Police] = Field(default_factory=list)
     users: Dict[str, User] = Field(default_factory=dict)
     hotel_state: Dict[str, Any] = Field(default_factory=dict)
     restaurant_state: Dict[str, Any] = Field(default_factory=dict)
     train_state: Dict[str, Any] = Field(default_factory=dict)
+    taxi_state: Dict[str, Any] = Field(default_factory=dict)

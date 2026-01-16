@@ -193,10 +193,23 @@ class TrainTools(ToolKitBase):
         date: str,
         leave_after: Optional[str] = None,
         arrive_by: Optional[str] = None,
-    ) -> List[Train]:
-        """Search trains by route and date."""
+        train_class: Optional[str] = None,
+        people: Optional[int] = None,
+        seat_preference: Optional[str] = None,
+        max_price: Optional[float] = None,
+        available_only: Optional[bool] = None,
+    ) -> List[Dict[str, Any]]:
+        """Search trains by route and date with optional availability checks."""
         self._ensure_date_in_range(date)
         weekday = self._date_to_weekday(date)
+        if seat_preference and not train_class:
+            raise ValueError("train_class is required when seat_preference is provided")
+        if people is not None and not train_class:
+            raise ValueError("train_class is required when people is provided")
+        if available_only and (train_class is None or people is None):
+            raise ValueError(
+                "train_class and people are required when available_only is set"
+            )
 
         results = []
         for train in self.db.trains:
@@ -208,7 +221,50 @@ class TrainTools(ToolKitBase):
                 continue
             if arrive_by and train.arriveBy and train.arriveBy > arrive_by:
                 continue
-            results.append(train)
+            train_data = train.model_dump()
+
+            if max_price is not None:
+                per_seat_price = self._parse_price(train.price)
+                total_price = (
+                    per_seat_price * int(people)
+                    if people is not None
+                    else per_seat_price
+                )
+                if total_price > float(max_price):
+                    continue
+                train_data["price_per_seat"] = per_seat_price
+                if people is not None:
+                    train_data["total_price"] = total_price
+
+            if train_class is not None:
+                state = self._get_train_state()
+                class_inventory = (
+                    state.get("seat_inventory", {})
+                    .get(train.trainID, {})
+                    .get(date, {})
+                    .get(train_class)
+                )
+                if class_inventory is None:
+                    continue
+
+            if people is not None and train_class is not None:
+                assignment = self._assign_seats(
+                    train_id=train.trainID,
+                    date=date,
+                    train_class=train_class,
+                    people=int(people),
+                    seat_preference=seat_preference,
+                )
+                if available_only and not assignment["ok"]:
+                    continue
+                train_data["availability_ok"] = assignment["ok"]
+                train_data["availability_reasons"] = assignment["reasons"]
+                train_data["assigned_seats"] = assignment["assigned_seats"]
+                train_data["preference_satisfied"] = assignment[
+                    "preference_satisfied"
+                ]
+
+            results.append(train_data)
         return results
 
     @is_tool(ToolType.READ)

@@ -250,9 +250,22 @@ class HotelTools(ToolKitBase):
         breakfast_included: Optional[str] = None,
         checkout_time: Optional[str] = None,
         room_type: Optional[str] = None,
+        date: Optional[str] = None,
+        nights: Optional[int] = None,
+        room_request: Any = None,
+        max_total_price: Optional[float] = None,
+        available_only: Optional[bool] = None,
     ) -> List[Dict[str, Any]]:
         """Search hotels by static filters and return full static metadata."""
         hotel_state = self._get_hotel_state()
+        use_availability = any(
+            value is not None
+            for value in [date, nights, room_request, max_total_price, available_only]
+        )
+        if use_availability and (date is None or nights is None or room_request is None):
+            raise ValueError(
+                "date, nights, and room_request are required for availability filtering"
+            )
         results = []
         for hotel in self.db.hotels:
             if hotel_id and str(hotel.id).lower() != str(hotel_id).lower():
@@ -286,6 +299,22 @@ class HotelTools(ToolKitBase):
 
             hotel_data = hotel.model_dump()
             hotel_data["room_types"] = room_types
+            if use_availability:
+                availability = self._check_availability_and_price(
+                    hotel_id=str(hotel.id),
+                    check_in_date=date,
+                    nights=int(nights),
+                    room_request=room_request,
+                )
+                if available_only and not availability["ok"]:
+                    continue
+                if max_total_price is not None and availability["total_price"] > float(
+                    max_total_price
+                ):
+                    continue
+                hotel_data["availability_ok"] = availability["ok"]
+                hotel_data["availability_shortfalls"] = availability["shortfalls"]
+                hotel_data["total_price"] = availability["total_price"]
             results.append(hotel_data)
         return results
 
