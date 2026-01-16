@@ -57,6 +57,7 @@ class Attraction(BaseModel):
     type: Optional[str] = None
     location: Optional[List[float]] = None
     openhours: Optional[str] = None
+    accepts_reservations: Optional[str] = None
 
 class Train(BaseModel):
     trainID: str
