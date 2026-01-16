@@ -71,6 +71,16 @@ arriveBy | string | HH:MM
 duration | string |
 price | string |
 
+### hospital_meta.json
+Field | Type | Notes
+---|---|---
+hospital_id | string | Optional id for the hospital (e.g., hospital_0)
+name | string | Hospital name
+address | string |
+phone | string |
+postcode | string | lowercase, no spaces (e.g., cb21ab)
+location | list[float] | [lat, lon]
+
 ### hospital_db.json
 Field | Type | Notes
 ---|---|---

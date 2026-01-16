@@ -53,7 +53,7 @@
 MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，但评测断言仍待进一步完善。
 
 ### 数据与状态
-- 静态 DB：`hotel_db.json` / `restaurant_db.json` / `attraction_db.json` / `train_db.json` / `taxi_db.json` / `hospital_db.json` / `police_db.json`
+- 静态 DB：`hotel_db.json` / `restaurant_db.json` / `attraction_db.json` / `train_db.json` / `taxi_db.json` / `hospital_db.json` / `hospital_meta.json` / `police_db.json`
 - 状态文件（7 天覆盖）：`state/hotel_state.json` / `state/restaurant_state.json` / `state/train_state.json` / `state/taxi_state.json`
 - 联系人与余额：`users.json`
 - Attraction 无独立 state 文件，仅维护内存 booking 列表
@@ -196,12 +196,13 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 
 ### Hospital / Police
 - `hospital_search(filters)` / `hospital_get_details(hospital_id)`  
-  按科室/电话/地址/邮编检索医院信息。
+  `hospital_get_details` 支持医院名/id 返回医院元信息；科室仍通过 hospital_search 或 department 名称查询。
 - `police_search(filters)` / `police_get_details(police_id)`  
   按名称/电话/地址/邮编检索警局信息。
 
 #### Public Service 逻辑细节
 - **匹配规范化**：`postcode` 与 `phone` 查询会自动去空格并转小写。
+- **医院元信息**：`hospital_meta.json` 提供医院级别元信息，`hospital_get_details` 对医院名/id 返回元信息。
 
 ### Geo
 - `geo_distance(place_id_a, place_id_b)`  

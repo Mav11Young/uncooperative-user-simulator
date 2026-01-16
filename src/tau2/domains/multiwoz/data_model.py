@@ -87,6 +87,14 @@ class Hospital(BaseModel):
     postcode: Optional[str] = None
     location: Optional[List[float]] = None
 
+class HospitalMeta(BaseModel):
+    hospital_id: Optional[str] = None
+    name: str
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    postcode: Optional[str] = None
+    location: Optional[List[float]] = None
+
 class Police(BaseModel):
     id: Union[str, int]
     name: str
@@ -103,6 +111,7 @@ class MultiWOZDB(BaseModel):
     trains: List[Train] = Field(default_factory=list)
     taxis: List[Taxi] = Field(default_factory=list)
     hospitals: List[Hospital] = Field(default_factory=list)
+    hospital_meta: Optional[HospitalMeta] = None
     police: List[Police] = Field(default_factory=list)
     contacts: Dict[str, Contact] = Field(default_factory=dict)
     hotel_state: Dict[str, Any] = Field(default_factory=dict)

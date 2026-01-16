@@ -1,7 +1,7 @@
 from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
-from tau2.domains.multiwoz.data_model import MultiWOZDB, Hospital, Police
+from tau2.domains.multiwoz.data_model import MultiWOZDB, Hospital, HospitalMeta, Police
 
 
 class PublicServiceTools(ToolKitBase):
@@ -9,10 +9,28 @@ class PublicServiceTools(ToolKitBase):
 
     db: MultiWOZDB
 
+    def _get_hospital_meta(self) -> Optional[HospitalMeta]:
+        return self.db.hospital_meta
+
+    def _hospital_meta_matches(self, hospital_id_or_name: str) -> bool:
+        meta = self._get_hospital_meta()
+        if meta is None:
+            return False
+        target = str(hospital_id_or_name).strip().lower()
+        name_match = (meta.name or "").strip().lower() == target
+        id_match = (meta.hospital_id or "").strip().lower() == target
+        generic_match = target in {"hospital", "the hospital"}
+        return name_match or id_match or generic_match
+
     def _normalize_text(self, value: Optional[str]) -> Optional[str]:
         if value is None:
             return None
         return str(value).strip().lower()
+
+    def _normalize_postcode(self, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        return str(value).replace(" ", "").strip().lower()
 
     def _normalize_phone(self, value: Optional[str]) -> Optional[str]:
         if value is None:
@@ -83,14 +101,19 @@ class PublicServiceTools(ToolKitBase):
                 continue
             if address and (hosp.address or "").lower() != address.lower():
                 continue
-            if postcode and self._normalize_text(hosp.postcode) != self._normalize_text(postcode):
+            if postcode and self._normalize_postcode(hosp.postcode) != self._normalize_postcode(postcode):
                 continue
             results.append(hosp.model_dump())
         return results
 
     @is_tool(ToolType.READ)
     def hospital_get_details(self, hospital_id: str) -> Dict[str, Any]:
-        """Get hospital details by id or unique department."""
+        """Get hospital metadata by name/id or department details by department."""
+        if self._hospital_meta_matches(hospital_id):
+            meta = self._get_hospital_meta()
+            if meta is None:
+                raise ValueError("Hospital metadata not available")
+            return meta.model_dump()
         return self._get_hospital(hospital_id).model_dump()
 
     @is_tool(ToolType.READ)
@@ -113,7 +136,7 @@ class PublicServiceTools(ToolKitBase):
                 continue
             if address and (police.address or "").lower() != address.lower():
                 continue
-            if postcode and self._normalize_text(police.postcode) != self._normalize_text(postcode):
+            if postcode and self._normalize_postcode(police.postcode) != self._normalize_postcode(postcode):
                 continue
             results.append(police.model_dump())
         return results

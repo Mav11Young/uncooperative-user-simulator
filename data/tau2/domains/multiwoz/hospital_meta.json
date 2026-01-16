@@ -1,0 +1,11 @@
+{
+  "hospital_id": "hospital_0",
+  "name": "Addenbrooke's Hospital",
+  "address": "Hills Road, Cambridge",
+  "phone": "01223217118",
+  "postcode": "cb20qq",
+  "location": [
+    52.17506,
+    0.14172
+  ]
+}

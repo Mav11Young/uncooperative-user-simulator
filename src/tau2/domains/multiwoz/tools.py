@@ -8,6 +8,7 @@ from tau2.domains.multiwoz.data_model import (
     Train,
     Taxi,
     Hospital,
+    HospitalMeta,
     Police,
     Contact,
 )
@@ -18,6 +19,7 @@ from tau2.domains.multiwoz.utils import (
     TRAIN_DB_PATH,
     TAXI_DB_PATH,
     HOSPITAL_DB_PATH,
+    HOSPITAL_META_PATH,
     POLICE_DB_PATH,
     USERS_DB_PATH,
     HOTEL_STATE_PATH,
@@ -60,6 +62,11 @@ def load_db() -> MultiWOZDB:
             )
         contacts[key] = contact
 
+    hospital_meta_payload = load_json_obj(HOSPITAL_META_PATH)
+    hospital_meta = (
+        HospitalMeta(**hospital_meta_payload) if hospital_meta_payload else None
+    )
+
     hotel_state = load_json_obj(HOTEL_STATE_PATH)
     restaurant_state = load_json_obj(RESTAURANT_STATE_PATH)
     train_state = load_json_obj(TRAIN_STATE_PATH)
@@ -73,6 +80,7 @@ def load_db() -> MultiWOZDB:
         trains=[Train(**item) for item in load_json_list(TRAIN_DB_PATH)],
         taxis=[Taxi(**item) for item in load_json_list(TAXI_DB_PATH)],
         hospitals=[Hospital(**item) for item in load_json_list(HOSPITAL_DB_PATH)],
+        hospital_meta=hospital_meta,
         police=[Police(**item) for item in load_json_list(POLICE_DB_PATH)],
         contacts=contacts,
         hotel_state=hotel_state,

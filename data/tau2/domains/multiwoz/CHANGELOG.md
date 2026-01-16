@@ -62,3 +62,8 @@
 - hotel/train/taxi/attraction 工具签名与 booking 结构更新为联系人字段，修改/取消需匹配联系人。
 - tasks.json 与文档同步更新联系人参数与说明。
 - 移除 train_list_bookings，统一用 train_get_booking 的联系人查询返回多笔订单。
+
+## 2026-01-18
+- hospital_db 去重保留唯一科室记录，防止同科室多条冲突。
+- 新增 hospital_meta.json 用于医院级别元信息。
+- hospital_get_details 支持医院名/id 返回元信息，department 仍返回科室详情。

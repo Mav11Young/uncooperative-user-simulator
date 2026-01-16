@@ -143,17 +143,6 @@
     ]
   },
   {
-    "department": "children's surgical and medicine",
-    "id": 13,
-    "phone": "01223217250",
-    "address": "Hills Road, Cambridge",
-    "postcode": "cb20qq",
-    "location": [
-      52.17506,
-      0.14172
-    ]
-  },
-  {
     "department": "intermediate dependancy area",
     "id": 14,
     "phone": "01223348144",
@@ -201,17 +190,6 @@
     "department": "surgery",
     "id": 18,
     "phone": "01223217303",
-    "address": "Hills Road, Cambridge",
-    "postcode": "cb20qq",
-    "location": [
-      52.17506,
-      0.14172
-    ]
-  },
-  {
-    "department": "trauma and orthopaedics",
-    "id": 19,
-    "phone": "01223217282",
     "address": "Hills Road, Cambridge",
     "postcode": "cb20qq",
     "location": [
@@ -319,17 +297,6 @@
     ]
   },
   {
-    "department": "medicine for the elderly",
-    "id": 29,
-    "phone": "01223274744",
-    "address": "Hills Road, Cambridge",
-    "postcode": "cb20qq",
-    "location": [
-      52.17506,
-      0.14172
-    ]
-  },
-  {
     "department": "transplant high dependency unit",
     "id": 30,
     "phone": "01223216811",
@@ -363,42 +330,9 @@
     ]
   },
   {
-    "department": "medicine for the elderly",
-    "id": 33,
-    "phone": "01223217484",
-    "address": "Hills Road, Cambridge",
-    "postcode": "cb20qq",
-    "location": [
-      52.17506,
-      0.14172
-    ]
-  },
-  {
-    "department": "medicine for the elderly",
-    "id": 34,
-    "phone": "01223217498",
-    "address": "Hills Road, Cambridge",
-    "postcode": "cb20qq",
-    "location": [
-      52.17506,
-      0.14172
-    ]
-  },
-  {
     "department": "transplant unit",
     "id": 35,
     "phone": "01223217711",
-    "address": "Hills Road, Cambridge",
-    "postcode": "cb20qq",
-    "location": [
-      52.17506,
-      0.14172
-    ]
-  },
-  {
-    "department": "medicine for the elderly",
-    "id": 36,
-    "phone": "01223217428",
     "address": "Hills Road, Cambridge",
     "postcode": "cb20qq",
     "location": [
@@ -630,17 +564,6 @@
     "department": "paediatric intensive care unit",
     "id": 57,
     "phone": "01223217715",
-    "address": "Hills Road, Cambridge",
-    "postcode": "cb20qq",
-    "location": [
-      52.17506,
-      0.14172
-    ]
-  },
-  {
-    "department": "paediatric day unit",
-    "id": 58,
-    "phone": "01223257157",
     "address": "Hills Road, Cambridge",
     "postcode": "cb20qq",
     "location": [
