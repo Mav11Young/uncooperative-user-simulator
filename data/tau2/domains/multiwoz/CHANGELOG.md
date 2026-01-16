@@ -44,15 +44,14 @@
 - 更新文档：补充 Attraction/Geo/公共服务工具说明与场景示例。
 - 调整 Attraction 预约逻辑为“按日期、不分时段、不做容量限制”。
 - 移除 attraction_state.json 文件，Attraction 预约不再依赖独立 state。
-
-## 2026-01-18
 - 移除旧版 find_*/book_* 简化工具，统一使用新工具集。
-
-## 2026-01-19
 - train_search 支持可选 train_id，并改为线路条件大小写不敏感。
 - 移除 multiwoz 的 get_user_details 工具，支付场景强制通过 user_id 询问用户。
 - taxi_state 增加 allowed_taxi_ids 以便任务锁定可用车辆。
 - taxi 在有 contact_name 时忽略 contact_phone，避免 DB hash 波动。
-- restaurant 在有 contact_name 时忽略 contact_phone，避免 DB hash 波动。
+- restaurant 预订/修改/取消改为使用 contact_name + contact_phone，不再使用 user_id。
 - attraction 预订与修改不写入联系人信息，保证 DB 可预测性。
 - 更新基础任务文本与参数（train 乘客姓名、taxi 仅要求联系人姓名、attraction 不要求联系人信息）。
+- train 支持 train_class 与 seat_preference 的大小写归一化。
+- hotel 仅保留 guest_info 的 name 与 phone，忽略其他字段。
+- hotel room_request 支持 {room_type, number_of_rooms} 结构。

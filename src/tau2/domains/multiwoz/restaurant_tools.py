@@ -2,18 +2,13 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
-from tau2.domains.multiwoz.data_model import MultiWOZDB, Restaurant, User
+from tau2.domains.multiwoz.data_model import MultiWOZDB, Restaurant
 
 
 class RestaurantTools(ToolKitBase):
     """Restaurant tools for the MultiWOZ domain."""
 
     db: MultiWOZDB
-
-    def _get_user(self, user_id: str) -> User:
-        if user_id not in self.db.users:
-            raise ValueError(f"User {user_id} not found")
-        return self.db.users[user_id]
 
     def _get_restaurant_state(self) -> Dict[str, Any]:
         if not self.db.restaurant_state:
@@ -146,9 +141,9 @@ class RestaurantTools(ToolKitBase):
 
     def _require_contact(
         self, contact_name: Optional[str], contact_phone: Optional[str]
-    ) -> tuple[Optional[str], Optional[str]]:
-        if not contact_name and not contact_phone:
-            raise ValueError("contact_name or contact_phone is required")
+    ) -> tuple[str, str]:
+        if not contact_name or not contact_phone:
+            raise ValueError("contact_name and contact_phone are required")
         return contact_name, contact_phone
 
     def _get_restaurant_booking(self, booking_id: str) -> Dict[str, Any]:
@@ -270,18 +265,14 @@ class RestaurantTools(ToolKitBase):
         date: str,
         time: str,
         people: int,
-        user_id: str,
-        contact_name: Optional[str] = None,
-        contact_phone: Optional[str] = None,
+        contact_name: str,
+        contact_phone: str,
         special_requests: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Book a restaurant and reserve a table."""
         contact_name, contact_phone = self._require_contact(
             contact_name, contact_phone
         )
-        if contact_name:
-            contact_phone = None
-        user = self._get_user(user_id)
 
         availability = self._check_availability(rest_id, date, time, int(people))
         if not availability["ok"]:
@@ -303,7 +294,6 @@ class RestaurantTools(ToolKitBase):
         booking = {
             "booking_id": booking_id,
             "reference": reference,
-            "user_id": user_id,
             "rest_id": availability["rest_id"],
             "date": availability["date"],
             "time": availability["time"],
@@ -316,8 +306,6 @@ class RestaurantTools(ToolKitBase):
             "status": "booked",
         }
         self._get_restaurant_state()["bookings"].append(booking)
-        if booking_id not in user.bookings:
-            user.bookings.append(booking_id)
         return booking
 
     @is_tool(ToolType.WRITE)
@@ -325,14 +313,15 @@ class RestaurantTools(ToolKitBase):
         self,
         booking_id: str,
         changes: Dict[str, Any],
-        user_id: str,
+        contact_name: str,
+        contact_phone: str,
     ) -> Dict[str, Any]:
         """Modify an existing restaurant booking."""
         booking = self._get_restaurant_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
-        if booking.get("user_id") != user_id:
-            raise ValueError(f"Booking {booking_id} does not belong to {user_id}")
+        if booking.get("contact_name") != contact_name or booking.get("contact_phone") != contact_phone:
+            raise ValueError("Contact does not match booking")
 
         current_rest_id = booking["rest_id"]
         current_date = booking["date"]
@@ -354,15 +343,9 @@ class RestaurantTools(ToolKitBase):
         new_time = changes.get("time", booking["time"])
         new_people = int(changes.get("people", booking["people"]))
 
-        new_contact_name = (
-            changes["contact_name"] if "contact_name" in changes else booking.get("contact_name")
-        )
-        new_contact_phone = (
-            changes["contact_phone"] if "contact_phone" in changes else booking.get("contact_phone")
-        )
+        new_contact_name = changes.get("contact_name", booking.get("contact_name"))
+        new_contact_phone = changes.get("contact_phone", booking.get("contact_phone"))
         self._require_contact(new_contact_name, new_contact_phone)
-        if new_contact_name:
-            new_contact_phone = None
 
         availability = self._check_availability(
             new_rest_id, new_date, new_time, new_people
@@ -405,11 +388,15 @@ class RestaurantTools(ToolKitBase):
         return booking
 
     @is_tool(ToolType.WRITE)
-    def restaurant_cancel(self, booking_id: str) -> Dict[str, Any]:
+    def restaurant_cancel(
+        self, booking_id: str, contact_name: str, contact_phone: str
+    ) -> Dict[str, Any]:
         """Cancel a restaurant booking and release the table."""
         booking = self._get_restaurant_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
+        if booking.get("contact_name") != contact_name or booking.get("contact_phone") != contact_phone:
+            raise ValueError("Contact does not match booking")
 
         self._apply_table_delta(
             booking["rest_id"],
@@ -427,12 +414,13 @@ class RestaurantTools(ToolKitBase):
         return self._get_restaurant_booking(booking_id)
 
     @is_tool(ToolType.READ)
-    def restaurant_list_bookings(self, user_id: str) -> List[Dict[str, Any]]:
-        """List restaurant bookings for a user."""
-        user = self._get_user(user_id)
-        booking_ids = set(user.bookings)
-        bookings = []
-        for booking in self._get_restaurant_state().get("bookings", []):
-            if booking.get("booking_id") in booking_ids:
-                bookings.append(booking)
-        return bookings
+    def restaurant_list_bookings(
+        self, contact_name: str, contact_phone: str
+    ) -> List[Dict[str, Any]]:
+        """List restaurant bookings by contact info."""
+        return [
+            booking
+            for booking in self._get_restaurant_state().get("bookings", [])
+            if booking.get("contact_name") == contact_name
+            and booking.get("contact_phone") == contact_phone
+        ]

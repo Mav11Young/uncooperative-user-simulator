@@ -40,7 +40,7 @@
 - 若 contact_name 存在则忽略 contact_phone（避免模型传不同电话导致 DB hash 不一致）。
 
 ### Restaurant 联系人
-- 若 contact_name 存在则忽略 contact_phone，减少 DB hash 漂移。
+- 预订/修改/取消必须提供 contact_name 与 contact_phone，用于锁定预订人。
 
 ### Attraction 联系人
 - attraction_book/modify 不保存联系人信息，避免模型自由补全导致 DB hash 波动。

@@ -132,7 +132,7 @@ Field | Type | Notes
 date_range | object | {start_date, end_date} in YYYY-MM-DD
 calendar | map | calendar[date] -> weekday (monday..sunday)
 table_inventory | map | table_inventory[rest_id][date][slot] -> {tables_2,tables_4,tables_6,tables_10}; slot in {lunch,dinner}
-bookings | list | booking entries (booking_id, reference, user_id, rest_id, date, time, slot, people, table_type, contact_name?, contact_phone?, special_requests, status)
+bookings | list | booking entries (booking_id, reference, rest_id, date, time, slot, people, table_type, contact_name, contact_phone, special_requests, status)
 
 ### train_state.json
 Field | Type | Notes

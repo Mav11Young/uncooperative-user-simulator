@@ -24,6 +24,24 @@ class TrainTools(ToolKitBase):
                 return train
         raise ValueError(f"Train {train_id} not found")
 
+    def _normalize_train_class(self, train_class: Optional[str]) -> Optional[str]:
+        if train_class is None:
+            return None
+        return str(train_class).lower()
+
+    def _normalize_seat_preference(
+        self, seat_preference: Optional[str]
+    ) -> Optional[str]:
+        if seat_preference is None:
+            return None
+        pref = str(seat_preference)
+        lower = pref.lower()
+        if lower in {"window", "aisle", "any"}:
+            return lower
+        if len(pref) == 1:
+            return pref.upper()
+        return pref
+
     def _parse_time_minutes(self, time_str: str) -> int:
         try:
             parsed = datetime.strptime(time_str, "%H:%M")
@@ -201,6 +219,8 @@ class TrainTools(ToolKitBase):
         available_only: Optional[bool] = None,
     ) -> List[Dict[str, Any]]:
         """Search trains by route and date with optional availability checks."""
+        train_class = self._normalize_train_class(train_class)
+        seat_preference = self._normalize_seat_preference(seat_preference)
         self._ensure_date_in_range(date)
         weekday = self._date_to_weekday(date)
         if seat_preference and not train_class:
@@ -283,6 +303,8 @@ class TrainTools(ToolKitBase):
         seat_preference: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Check seat availability and propose assignments."""
+        train_class = self._normalize_train_class(train_class)
+        seat_preference = self._normalize_seat_preference(seat_preference)
         if people <= 0:
             raise ValueError("people must be a positive integer")
         self._ensure_date_in_range(date)
@@ -319,6 +341,8 @@ class TrainTools(ToolKitBase):
         passenger_names: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """Book train seats and deduct user balance."""
+        train_class = self._normalize_train_class(train_class)
+        seat_preference = self._normalize_seat_preference(seat_preference)
         if passenger_names and len(passenger_names) != int(people):
             raise ValueError("passenger_names length must match people")
 
@@ -408,9 +432,13 @@ class TrainTools(ToolKitBase):
 
         new_train_id = changes.get("train_id", current_train_id)
         new_date = changes.get("date", current_date)
-        new_class = changes.get("class", current_class)
+        new_class = self._normalize_train_class(
+            changes.get("class", current_class)
+        )
         new_people = int(changes.get("people", booking["people"]))
-        new_preference = changes.get("seat_preference", booking.get("seat_preference"))
+        new_preference = self._normalize_seat_preference(
+            changes.get("seat_preference", booking.get("seat_preference"))
+        )
         new_passengers = changes.get("passenger_names", booking.get("passenger_names"))
         if new_passengers and len(new_passengers) != new_people:
             self._apply_seat_delta(

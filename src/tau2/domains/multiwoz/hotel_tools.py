@@ -51,10 +51,23 @@ class HotelTools(ToolKitBase):
             raise ValueError("room_request is required")
         normalized: List[Dict[str, Any]] = []
         if isinstance(room_request, dict):
-            for room_type, count in room_request.items():
+            if "room_type" in room_request or "type" in room_request:
+                room_type = room_request.get("room_type") or room_request.get("type")
+                count = (
+                    room_request.get("count")
+                    or room_request.get("rooms")
+                    or room_request.get("number_of_rooms")
+                )
+                if room_type is None or count is None:
+                    raise ValueError("room_request needs room_type and count")
                 normalized.append(
                     {"room_type": str(room_type), "count": int(count)}
                 )
+            else:
+                for room_type, count in room_request.items():
+                    normalized.append(
+                        {"room_type": str(room_type), "count": int(count)}
+                    )
         elif isinstance(room_request, list):
             for item in room_request:
                 if not isinstance(item, dict):
@@ -108,7 +121,7 @@ class HotelTools(ToolKitBase):
             raise ValueError("guest_info.name is required")
         if not phone:
             raise ValueError("guest_info.phone is required")
-        return guest_info
+        return {"name": name, "phone": phone}
 
     def _get_new_hotel_booking_id(self) -> str:
         bookings = self._get_hotel_state().get("bookings", [])

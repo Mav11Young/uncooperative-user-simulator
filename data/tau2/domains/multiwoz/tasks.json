@@ -52,7 +52,7 @@
     "user_scenario": {
       "persona": null,
       "instructions": {
-        "task_instructions": "Book a table at Pizza Hut City Centre (rest_0) for 2 people on 2026-01-06 at 12:30. Use contact name 'Liu Wei'.",
+        "task_instructions": "Book a table at Pizza Hut City Centre (rest_0) for 2 people on 2026-01-06 at 12:30. Use contact name 'Liu Wei' and phone '07123 456789'.",
         "domain": "multiwoz",
         "reason_for_call": "I want to reserve lunch.",
         "known_info": "Your user id is user_001.",
@@ -71,8 +71,8 @@
             "date": "2026-01-06",
             "time": "12:30",
             "people": 2,
-            "user_id": "user_001",
-            "contact_name": "Liu Wei"
+            "contact_name": "Liu Wei",
+            "contact_phone": "07123 456789"
           },
           "compare_args": null
         }
