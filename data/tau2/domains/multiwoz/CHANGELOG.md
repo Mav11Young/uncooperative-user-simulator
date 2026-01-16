@@ -26,3 +26,5 @@
 - 新增酒店工具集（hotel_search/hotel_check_availability_and_price/hotel_book/hotel_modify/hotel_cancel/hotel_get_booking/calculate），并引入余额支付校验逻辑。
 - 新增用户与订单查询工具：get_user_details 与 hotel_list_bookings。
 - 酒店工具拆分为独立模块 `src/tau2/domains/multiwoz/hotel_tools.py`，主工具文件保持轻量。
+- 酒店预订要求 `guest_info` 必填且包含 name 与 phone；文档与 schema 同步更新。
+- 新增餐厅工具集（restaurant_search/restaurant_check_availability/restaurant_book/restaurant_modify/restaurant_cancel/restaurant_get_booking/restaurant_list_bookings），并引入联系人姓名或电话校验逻辑。

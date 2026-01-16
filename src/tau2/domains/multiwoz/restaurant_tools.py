@@ -1,0 +1,409 @@
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
+from tau2.domains.multiwoz.data_model import MultiWOZDB, Restaurant, User
+
+
+class RestaurantTools(ToolKitBase):
+    """Restaurant tools for the MultiWOZ domain."""
+
+    db: MultiWOZDB
+
+    def _get_user(self, user_id: str) -> User:
+        if user_id not in self.db.users:
+            raise ValueError(f"User {user_id} not found")
+        return self.db.users[user_id]
+
+    def _get_restaurant_state(self) -> Dict[str, Any]:
+        if not self.db.restaurant_state:
+            raise ValueError("Restaurant state not loaded")
+        if "bookings" not in self.db.restaurant_state:
+            self.db.restaurant_state["bookings"] = []
+        return self.db.restaurant_state
+
+    def _resolve_restaurant_id(self, rest_id_or_name: str) -> str:
+        for rest in self.db.restaurants:
+            if str(rest.id).lower() == str(rest_id_or_name).lower():
+                return str(rest.id)
+        matches = [
+            rest
+            for rest in self.db.restaurants
+            if (rest.name or "").lower() == str(rest_id_or_name).lower()
+        ]
+        if len(matches) == 1:
+            return str(matches[0].id)
+        if len(matches) > 1:
+            raise ValueError(f"Restaurant name '{rest_id_or_name}' is not unique")
+        raise ValueError(f"Restaurant {rest_id_or_name} not found")
+
+    def _get_restaurant(self, rest_id: str) -> Restaurant:
+        resolved_id = self._resolve_restaurant_id(rest_id)
+        for rest in self.db.restaurants:
+            if str(rest.id) == resolved_id:
+                return rest
+        raise ValueError(f"Restaurant {rest_id} not found")
+
+    def _parse_time_minutes(self, time_str: str) -> int:
+        try:
+            parsed = datetime.strptime(time_str, "%H:%M")
+        except ValueError as exc:
+            raise ValueError("time must be HH:MM") from exc
+        return parsed.hour * 60 + parsed.minute
+
+    def _ensure_date_in_range(self, date: str) -> str:
+        state = self._get_restaurant_state()
+        date_range = state.get("date_range", {})
+        start = date_range.get("start_date")
+        end = date_range.get("end_date")
+        if not start or not end:
+            raise ValueError("Restaurant state date_range is missing")
+        if date < start or date > end:
+            raise ValueError(
+                f"Date {date} outside state range {start}..{end}"
+            )
+        calendar = state.get("calendar", {})
+        if date not in calendar:
+            raise ValueError(f"Date {date} not found in restaurant calendar")
+        return calendar[date]
+
+    def _get_day_type(self, date: str) -> str:
+        weekday = self._ensure_date_in_range(date)
+        if weekday in {"saturday", "sunday"}:
+            return "weekend"
+        return "weekday"
+
+    def _time_in_open_hours(self, time_minutes: int, intervals: List[Dict[str, str]]) -> bool:
+        for interval in intervals:
+            start = self._parse_time_minutes(interval["start"])
+            end = self._parse_time_minutes(interval["end"])
+            if start <= time_minutes <= end:
+                return True
+        return False
+
+    def _get_slot(self, time_minutes: int) -> str:
+        return "lunch" if time_minutes < 16 * 60 else "dinner"
+
+    def _get_table_inventory(self, rest_id: str, date: str, slot: str) -> Dict[str, int]:
+        state = self._get_restaurant_state()
+        table_inventory = state.get("table_inventory", {})
+        if rest_id not in table_inventory:
+            raise ValueError(f"No table inventory found for restaurant {rest_id}")
+        if date not in table_inventory[rest_id]:
+            raise ValueError(f"Date {date} not found in table inventory for {rest_id}")
+        if slot not in table_inventory[rest_id][date]:
+            raise ValueError(
+                f"Slot {slot} not found in table inventory for {rest_id} on {date}"
+            )
+        return table_inventory[rest_id][date][slot]
+
+    def _select_table_type(
+        self, rest: Restaurant, people: int, inventory: Dict[str, int]
+    ) -> Optional[int]:
+        if not rest.table_types:
+            raise ValueError(f"Restaurant {rest.id} missing table_types")
+        table_types = sorted(int(t) for t in rest.table_types)
+        for table_type in table_types:
+            if table_type >= people:
+                key = f"tables_{table_type}"
+                if int(inventory.get(key, 0)) > 0:
+                    return table_type
+        return None
+
+    def _get_new_restaurant_booking_id(self) -> str:
+        bookings = self._get_restaurant_state().get("bookings", [])
+        existing = {b.get("booking_id") for b in bookings}
+        index = 1
+        while True:
+            booking_id = f"restaurant_booking_{index}"
+            if booking_id not in existing:
+                return booking_id
+            index += 1
+
+    def _get_new_restaurant_reference(self, booking_id: str) -> str:
+        suffix = booking_id.split("_")[-1].zfill(3)
+        return f"REF_REST_{suffix}"
+
+    def _apply_table_delta(
+        self,
+        rest_id: str,
+        date: str,
+        slot: str,
+        table_type: int,
+        delta: int,
+    ) -> None:
+        inventory = self._get_table_inventory(rest_id, date, slot)
+        key = f"tables_{table_type}"
+        if key not in inventory:
+            raise ValueError(
+                f"Table type {table_type} not found in inventory for {rest_id}"
+            )
+        inventory[key] += delta
+        if inventory[key] < 0:
+            raise ValueError(
+                f"Inventory would go negative for {rest_id} {key} on {date} {slot}"
+            )
+
+    def _require_contact(
+        self, contact_name: Optional[str], contact_phone: Optional[str]
+    ) -> tuple[Optional[str], Optional[str]]:
+        if not contact_name and not contact_phone:
+            raise ValueError("contact_name or contact_phone is required")
+        return contact_name, contact_phone
+
+    def _get_restaurant_booking(self, booking_id: str) -> Dict[str, Any]:
+        bookings = self._get_restaurant_state().get("bookings", [])
+        for booking in bookings:
+            if booking.get("booking_id") == booking_id:
+                return booking
+        raise ValueError(f"Restaurant booking {booking_id} not found")
+
+    def _check_availability(
+        self, rest_id: str, date: str, time: str, people: int
+    ) -> Dict[str, Any]:
+        resolved_id = self._resolve_restaurant_id(rest_id)
+        rest = self._get_restaurant(resolved_id)
+        if people <= 0:
+            raise ValueError("people must be a positive integer")
+
+        time_minutes = self._parse_time_minutes(time)
+        day_type = self._get_day_type(date)
+        open_hours = rest.open_hours or {}
+        intervals = open_hours.get(day_type)
+        if not intervals:
+            raise ValueError(f"Open hours missing for restaurant {resolved_id}")
+
+        slot = self._get_slot(time_minutes)
+        inventory = self._get_table_inventory(resolved_id, date, slot)
+
+        reasons = []
+        if (rest.accepts_reservations or "").lower() != "yes":
+            reasons.append("reservations_not_accepted")
+        if not self._time_in_open_hours(time_minutes, intervals):
+            reasons.append("outside_open_hours")
+
+        table_type = None
+        if not reasons:
+            table_type = self._select_table_type(rest, people, inventory)
+            if table_type is None:
+                reasons.append("no_table_available")
+
+        return {
+            "ok": len(reasons) == 0,
+            "rest_id": resolved_id,
+            "date": date,
+            "time": time,
+            "slot": slot,
+            "people": people,
+            "table_type": table_type,
+            "available_tables": dict(inventory),
+            "reasons": reasons,
+        }
+
+    @is_tool(ToolType.READ)
+    def restaurant_search(
+        self,
+        rest_id: Optional[str] = None,
+        name: Optional[str] = None,
+        area: Optional[str] = None,
+        food: Optional[str] = None,
+        pricerange: Optional[str] = None,
+        accepts_reservations: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Search restaurants by static filters and return full static metadata."""
+        results = []
+        for rest in self.db.restaurants:
+            if rest_id and str(rest.id).lower() != str(rest_id).lower():
+                continue
+            if name and (rest.name or "").lower() != name.lower():
+                continue
+            if area and (rest.area or "").lower() != area.lower():
+                continue
+            if food and (rest.food or "").lower() != food.lower():
+                continue
+            if pricerange and (rest.pricerange or "").lower() != pricerange.lower():
+                continue
+            if accepts_reservations and (
+                (rest.accepts_reservations or "").lower()
+                != accepts_reservations.lower()
+            ):
+                continue
+            results.append(rest.model_dump())
+        return results
+
+    @is_tool(ToolType.READ)
+    def restaurant_check_availability(
+        self, rest_id: str, date: str, time: str, people: int
+    ) -> Dict[str, Any]:
+        """Check restaurant availability for a given time and party size."""
+        return self._check_availability(rest_id, date, time, int(people))
+
+    @is_tool(ToolType.WRITE)
+    def restaurant_book(
+        self,
+        rest_id: str,
+        date: str,
+        time: str,
+        people: int,
+        user_id: str,
+        contact_name: Optional[str] = None,
+        contact_phone: Optional[str] = None,
+        special_requests: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Book a restaurant and reserve a table."""
+        contact_name, contact_phone = self._require_contact(
+            contact_name, contact_phone
+        )
+        user = self._get_user(user_id)
+
+        availability = self._check_availability(rest_id, date, time, int(people))
+        if not availability["ok"]:
+            raise ValueError(
+                f"Restaurant not available: {availability['reasons']}"
+            )
+
+        booking_id = self._get_new_restaurant_booking_id()
+        reference = self._get_new_restaurant_reference(booking_id)
+
+        self._apply_table_delta(
+            availability["rest_id"],
+            availability["date"],
+            availability["slot"],
+            availability["table_type"],
+            delta=-1,
+        )
+
+        booking = {
+            "booking_id": booking_id,
+            "reference": reference,
+            "user_id": user_id,
+            "rest_id": availability["rest_id"],
+            "date": availability["date"],
+            "time": availability["time"],
+            "slot": availability["slot"],
+            "people": availability["people"],
+            "table_type": availability["table_type"],
+            "contact_name": contact_name,
+            "contact_phone": contact_phone,
+            "special_requests": special_requests,
+            "status": "booked",
+        }
+        self._get_restaurant_state()["bookings"].append(booking)
+        if booking_id not in user.bookings:
+            user.bookings.append(booking_id)
+        return booking
+
+    @is_tool(ToolType.WRITE)
+    def restaurant_modify(
+        self,
+        booking_id: str,
+        changes: Dict[str, Any],
+        user_id: str,
+    ) -> Dict[str, Any]:
+        """Modify an existing restaurant booking."""
+        booking = self._get_restaurant_booking(booking_id)
+        if booking.get("status") != "booked":
+            raise ValueError(f"Booking {booking_id} is not active")
+        if booking.get("user_id") != user_id:
+            raise ValueError(f"Booking {booking_id} does not belong to {user_id}")
+
+        current_rest_id = booking["rest_id"]
+        current_date = booking["date"]
+        current_slot = booking["slot"]
+        current_table_type = booking["table_type"]
+
+        self._apply_table_delta(
+            current_rest_id,
+            current_date,
+            current_slot,
+            current_table_type,
+            delta=1,
+        )
+
+        new_rest_id = changes.get("rest_id", changes.get("restaurant_id"))
+        if new_rest_id is None:
+            new_rest_id = current_rest_id
+        new_date = changes.get("date", current_date)
+        new_time = changes.get("time", booking["time"])
+        new_people = int(changes.get("people", booking["people"]))
+
+        new_contact_name = (
+            changes["contact_name"] if "contact_name" in changes else booking.get("contact_name")
+        )
+        new_contact_phone = (
+            changes["contact_phone"] if "contact_phone" in changes else booking.get("contact_phone")
+        )
+        self._require_contact(new_contact_name, new_contact_phone)
+
+        availability = self._check_availability(
+            new_rest_id, new_date, new_time, new_people
+        )
+        if not availability["ok"]:
+            self._apply_table_delta(
+                current_rest_id,
+                current_date,
+                current_slot,
+                current_table_type,
+                delta=-1,
+            )
+            raise ValueError(
+                f"Restaurant not available: {availability['reasons']}"
+            )
+
+        self._apply_table_delta(
+            availability["rest_id"],
+            availability["date"],
+            availability["slot"],
+            availability["table_type"],
+            delta=-1,
+        )
+
+        booking.update(
+            {
+                "rest_id": availability["rest_id"],
+                "date": availability["date"],
+                "time": availability["time"],
+                "slot": availability["slot"],
+                "people": availability["people"],
+                "table_type": availability["table_type"],
+                "contact_name": new_contact_name,
+                "contact_phone": new_contact_phone,
+                "special_requests": changes.get(
+                    "special_requests", booking.get("special_requests")
+                ),
+            }
+        )
+        return booking
+
+    @is_tool(ToolType.WRITE)
+    def restaurant_cancel(self, booking_id: str) -> Dict[str, Any]:
+        """Cancel a restaurant booking and release the table."""
+        booking = self._get_restaurant_booking(booking_id)
+        if booking.get("status") != "booked":
+            raise ValueError(f"Booking {booking_id} is not active")
+
+        self._apply_table_delta(
+            booking["rest_id"],
+            booking["date"],
+            booking["slot"],
+            booking["table_type"],
+            delta=1,
+        )
+        booking["status"] = "cancelled"
+        return booking
+
+    @is_tool(ToolType.READ)
+    def restaurant_get_booking(self, booking_id: str) -> Dict[str, Any]:
+        """Get the details of a restaurant booking."""
+        return self._get_restaurant_booking(booking_id)
+
+    @is_tool(ToolType.READ)
+    def restaurant_list_bookings(self, user_id: str) -> List[Dict[str, Any]]:
+        """List restaurant bookings for a user."""
+        user = self._get_user(user_id)
+        booking_ids = set(user.bookings)
+        bookings = []
+        for booking in self._get_restaurant_state().get("bookings", []):
+            if booking.get("booking_id") in booking_ids:
+                bookings.append(booking)
+        return bookings

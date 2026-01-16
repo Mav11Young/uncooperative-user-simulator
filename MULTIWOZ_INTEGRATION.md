@@ -140,27 +140,32 @@
 - `hotel_check_availability_and_price(hotel_id, check_in_date, nights, room_request)`  
   返回库存 + 每日价格 + 总价。
 - `hotel_book(hotel_id, check_in_date, nights, room_request, guest_info, user_id, pay_amount)`  
-  校验 `pay_amount == total_price`，扣余额，写 booking + 扣库存。
+  `guest_info` 必须包含 `name` 与 `phone`；校验 `pay_amount == total_price`，扣余额，写 booking + 扣库存。
 - `hotel_modify(booking_id, changes, user_id, pay_amount)`  
   计算差价：`delta > 0` 时校验支付并扣余额；`delta < 0` 退款入余额。
 - `hotel_cancel(booking_id)`  
   释放库存并退款入余额。
 - `hotel_get_booking(booking_id)`  
   用于查询订单详情，支持“已有订单再改/退订”的场景。
-- `hotel_list_bookings(user_id)`  
-  按用户列出酒店订单列表。
-- `get_user_details(user_id)`  
-  查看用户余额与已有订单。
 - `calculate(expression)`（可选通用工具）  
   用于简单算价校验（与 airline 对齐）。
 
 ### Restaurant
-- `restaurant_search(filters, sort_by, limit)`
-- `restaurant_get_details(rest_id)`
-- `restaurant_check_availability(rest_id, date, time, people, allow_split_tables)`
-- `restaurant_book(...) -> {booking_id, reference}`
-- `restaurant_modify(booking_id, changes)`
-- `restaurant_cancel(booking_id)`
+- `restaurant_search(filters)`  
+  返回完整静态信息（地址/电话/postcode/location/food/pricerange/accepts_reservations/open_hours/table_types）。
+- `restaurant_check_availability(rest_id, date, time, people)`  
+  校验是否接受预约、是否在营业时间、是否有合适桌型库存。
+- `restaurant_book(rest_id, date, time, people, user_id, special_requests=None)`  
+- `restaurant_book(rest_id, date, time, people, user_id, contact_name=None, contact_phone=None, special_requests=None)`  
+  需提供 `contact_name` 或 `contact_phone`（至少一个）；写 booking + 扣库存（餐厅暂不计算价格、不走支付）。
+- `restaurant_modify(booking_id, changes, user_id)`  
+  改时间/人数/餐厅，重新校验库存与营业时间。
+- `restaurant_cancel(booking_id)`  
+  释放库存。
+- `restaurant_get_booking(booking_id)`  
+  查询订单详情。
+- `restaurant_list_bookings(user_id)`  
+  按用户列出餐厅订单列表。
 
 ### Train
 - `train_search(departure, destination, day, leave_after, arrive_by, sort_by, limit)`

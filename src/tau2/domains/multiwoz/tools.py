@@ -21,8 +21,10 @@ from tau2.domains.multiwoz.utils import (
     POLICE_DB_PATH,
     USERS_DB_PATH,
     HOTEL_STATE_PATH,
+    RESTAURANT_STATE_PATH,
 )
 from tau2.domains.multiwoz.hotel_tools import HotelTools
+from tau2.domains.multiwoz.restaurant_tools import RestaurantTools
 
 
 def load_db() -> MultiWOZDB:
@@ -45,6 +47,7 @@ def load_db() -> MultiWOZDB:
     }
 
     hotel_state = load_json_obj(HOTEL_STATE_PATH)
+    restaurant_state = load_json_obj(RESTAURANT_STATE_PATH)
 
     return MultiWOZDB(
         restaurants=[Restaurant(**item) for item in load_json_list(RESTAURANT_DB_PATH)],
@@ -55,10 +58,11 @@ def load_db() -> MultiWOZDB:
         police=[Police(**item) for item in load_json_list(POLICE_DB_PATH)],
         users=users,
         hotel_state=hotel_state,
+        restaurant_state=restaurant_state,
     )
 
 
-class MultiWOZTools(HotelTools):
+class MultiWOZTools(HotelTools, RestaurantTools):
     """Tools for querying the MultiWOZ database."""
 
     db: MultiWOZDB

@@ -24,6 +24,9 @@ class Restaurant(BaseModel):
     introduction: Optional[str] = None
     location: Optional[List[float]] = None
     signature: Optional[str] = None
+    table_types: Optional[List[int]] = None
+    open_hours: Optional[Dict[str, List[Dict[str, str]]]] = None
+    accepts_reservations: Optional[str] = None
 
 class Hotel(BaseModel):
     id: Union[str, int]
@@ -87,3 +90,4 @@ class MultiWOZDB(BaseModel):
     police: List[Police] = Field(default_factory=list)
     users: Dict[str, User] = Field(default_factory=dict)
     hotel_state: Dict[str, Any] = Field(default_factory=dict)
+    restaurant_state: Dict[str, Any] = Field(default_factory=dict)

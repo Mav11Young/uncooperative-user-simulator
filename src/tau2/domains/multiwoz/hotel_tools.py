@@ -97,6 +97,17 @@ class HotelTools(ToolKitBase):
                 f"Date range {dates[0]}..{dates[-1]} outside state range {start}..{end}"
             )
 
+    def _require_guest_info(self, guest_info: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        if not isinstance(guest_info, dict):
+            raise ValueError("guest_info is required and must be an object")
+        name = guest_info.get("name")
+        phone = guest_info.get("phone")
+        if not name:
+            raise ValueError("guest_info.name is required")
+        if not phone:
+            raise ValueError("guest_info.phone is required")
+        return guest_info
+
     def _get_new_hotel_booking_id(self) -> str:
         bookings = self._get_hotel_state().get("bookings", [])
         existing = {b.get("booking_id") for b in bookings}
@@ -306,6 +317,7 @@ class HotelTools(ToolKitBase):
         pay_amount: int,
     ) -> Dict[str, Any]:
         """Book a hotel stay and deduct user balance."""
+        guest_info = self._require_guest_info(guest_info)
         availability = self._check_availability_and_price(
             hotel_id=hotel_id,
             check_in_date=check_in_date,
@@ -390,6 +402,11 @@ class HotelTools(ToolKitBase):
         new_check_in_date = changes.get("check_in_date", booking["check_in_date"])
         new_nights = int(changes.get("nights", booking["nights"]))
         new_room_request = changes.get("room_request", booking["room_request"])
+        new_guest_info = changes.get("guest_info")
+        if new_guest_info is not None:
+            new_guest_info = self._require_guest_info(new_guest_info)
+        else:
+            new_guest_info = booking.get("guest_info")
 
         availability = self._check_availability_and_price(
             hotel_id=hotel_id,
@@ -459,6 +476,7 @@ class HotelTools(ToolKitBase):
                 "nights": new_nights,
                 "room_request": availability["room_request"],
                 "total_price": new_total,
+                "guest_info": new_guest_info,
             }
         )
         return booking
