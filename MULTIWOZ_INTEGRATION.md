@@ -164,8 +164,8 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
   改时间/人数/路线/车辆，差价补退。
 - `taxi_cancel(booking_id, contact_name, contact_phone)`  
   取消并退款。
-- `taxi_get_booking(booking_id)`  
-  查询订单详情。
+- `taxi_get_booking(booking_id=None, contact_name=None, contact_phone=None)`  
+  支持通过 booking_id 直查；或使用姓名+电话返回该联系人名下的所有订单（可能为空列表）。
 - `taxi_list_bookings(contact_name, contact_phone)`  
   按联系人列出出租车订单列表。
 
@@ -180,8 +180,8 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
   改日期/人数/景点，重新校验可预约条件。
 - `attraction_cancel(booking_id, contact_name, contact_phone)`  
   取消预约。
-- `attraction_get_booking(booking_id)`  
-  查询订单详情。
+- `attraction_get_booking(booking_id=None, contact_name=None, contact_phone=None)`  
+  支持通过 booking_id 直查；或使用姓名+电话返回该联系人名下的所有订单（可能为空列表）。
 - `attraction_list_bookings(contact_name, contact_phone)`  
   按联系人列出景点订单列表。
 

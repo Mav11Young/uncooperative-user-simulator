@@ -501,9 +501,26 @@ class TaxiTools(ToolKitBase):
         return booking
 
     @is_tool(ToolType.READ)
-    def taxi_get_booking(self, booking_id: str) -> Dict[str, Any]:
-        """Get taxi booking details."""
-        return self._get_taxi_booking(booking_id)
+    def taxi_get_booking(
+        self,
+        booking_id: Optional[str] = None,
+        contact_name: Optional[str] = None,
+        contact_phone: Optional[str] = None,
+    ) -> Any:
+        """Get taxi booking(s) by id or contact."""
+        if booking_id:
+            return self._get_taxi_booking(booking_id)
+        if not contact_name or not contact_phone:
+            raise ValueError("booking_id or contact_name+contact_phone is required")
+        target_key = contact_key(contact_name, contact_phone)
+        return [
+            booking
+            for booking in self._get_taxi_state().get("bookings", [])
+            if contact_key(
+                booking.get("contact_name", ""), booking.get("contact_phone", "")
+            )
+            == target_key
+        ]
 
     @is_tool(ToolType.READ)
     def taxi_list_bookings(
