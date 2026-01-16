@@ -5,7 +5,9 @@
     "color": "black",
     "phone": "0122330001",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 8,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_2",
@@ -13,7 +15,9 @@
     "color": "white",
     "phone": "0122330002",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 5,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_3",
@@ -21,7 +25,9 @@
     "color": "red",
     "phone": "0122330003",
     "capacity": 4,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 6,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_4",
@@ -29,7 +35,9 @@
     "color": "yellow",
     "phone": "0122330004",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 4,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_5",
@@ -37,7 +45,9 @@
     "color": "blue",
     "phone": "0122330005",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 7,
+    "price_per_km": 1
   },
   {
     "taxi_id": "taxi_6",
@@ -45,7 +55,9 @@
     "color": "grey",
     "phone": "0122330006",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 9,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_7",
@@ -53,7 +65,9 @@
     "color": "black",
     "phone": "0122330007",
     "capacity": 4,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 6,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_8",
@@ -61,7 +75,9 @@
     "color": "white",
     "phone": "0122330008",
     "capacity": 6,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 7,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_9",
@@ -69,7 +85,9 @@
     "color": "red",
     "phone": "0122330009",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 5,
+    "price_per_km": 1
   },
   {
     "taxi_id": "taxi_10",
@@ -77,7 +95,9 @@
     "color": "yellow",
     "phone": "0122330010",
     "capacity": 6,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 10,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_11",
@@ -85,7 +105,9 @@
     "color": "blue",
     "phone": "0122330011",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 7,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_12",
@@ -93,7 +115,9 @@
     "color": "grey",
     "phone": "0122330012",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 5,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_13",
@@ -101,7 +125,9 @@
     "color": "black",
     "phone": "0122330013",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 8,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_14",
@@ -109,7 +135,9 @@
     "color": "white",
     "phone": "0122330014",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 4,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_15",
@@ -117,7 +145,9 @@
     "color": "red",
     "phone": "0122330015",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 6,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_16",
@@ -125,7 +155,9 @@
     "color": "yellow",
     "phone": "0122330016",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 7,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_17",
@@ -133,7 +165,9 @@
     "color": "blue",
     "phone": "0122330017",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 7,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_18",
@@ -141,7 +175,9 @@
     "color": "grey",
     "phone": "0122330018",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 7,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_19",
@@ -149,7 +185,9 @@
     "color": "black",
     "phone": "0122330019",
     "capacity": 5,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 4,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_20",
@@ -157,7 +195,9 @@
     "color": "white",
     "phone": "0122330020",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 6,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_21",
@@ -165,7 +205,9 @@
     "color": "red",
     "phone": "0122330021",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 7,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_22",
@@ -173,7 +215,9 @@
     "color": "yellow",
     "phone": "0122330022",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 4,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_23",
@@ -181,7 +225,9 @@
     "color": "blue",
     "phone": "0122330023",
     "capacity": 5,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 9,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_24",
@@ -189,7 +235,9 @@
     "color": "grey",
     "phone": "0122330024",
     "capacity": 6,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 7,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_25",
@@ -197,7 +245,9 @@
     "color": "black",
     "phone": "0122330025",
     "capacity": 5,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 6,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_26",
@@ -205,7 +255,9 @@
     "color": "white",
     "phone": "0122330026",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 10,
+    "price_per_km": 5
   },
   {
     "taxi_id": "taxi_27",
@@ -213,7 +265,9 @@
     "color": "red",
     "phone": "0122330027",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 9,
+    "price_per_km": 5
   },
   {
     "taxi_id": "taxi_28",
@@ -221,7 +275,9 @@
     "color": "yellow",
     "phone": "0122330028",
     "capacity": 5,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 6,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_29",
@@ -229,7 +285,9 @@
     "color": "blue",
     "phone": "0122330029",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 3,
+    "price_per_km": 1
   },
   {
     "taxi_id": "taxi_30",
@@ -237,7 +295,9 @@
     "color": "grey",
     "phone": "0122330030",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 9,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_31",
@@ -245,7 +305,9 @@
     "color": "black",
     "phone": "0122330031",
     "capacity": 6,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 7,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_32",
@@ -253,7 +315,9 @@
     "color": "white",
     "phone": "0122330032",
     "capacity": 4,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 3,
+    "price_per_km": 1
   },
   {
     "taxi_id": "taxi_33",
@@ -261,7 +325,9 @@
     "color": "red",
     "phone": "0122330033",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 7,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_34",
@@ -269,7 +335,9 @@
     "color": "yellow",
     "phone": "0122330034",
     "capacity": 6,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 7,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_35",
@@ -277,7 +345,9 @@
     "color": "blue",
     "phone": "0122330035",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 5,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_36",
@@ -285,7 +355,9 @@
     "color": "grey",
     "phone": "0122330036",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 9,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_37",
@@ -293,7 +365,9 @@
     "color": "black",
     "phone": "0122330037",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 10,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_38",
@@ -301,7 +375,9 @@
     "color": "white",
     "phone": "0122330038",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 8,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_39",
@@ -309,7 +385,9 @@
     "color": "red",
     "phone": "0122330039",
     "capacity": 6,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 7,
+    "price_per_km": 1
   },
   {
     "taxi_id": "taxi_40",
@@ -317,7 +395,9 @@
     "color": "yellow",
     "phone": "0122330040",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 8,
+    "price_per_km": 5
   },
   {
     "taxi_id": "taxi_41",
@@ -325,7 +405,9 @@
     "color": "blue",
     "phone": "0122330041",
     "capacity": 4,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 4,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_42",
@@ -333,7 +415,9 @@
     "color": "grey",
     "phone": "0122330042",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 3,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_43",
@@ -341,7 +425,9 @@
     "color": "black",
     "phone": "0122330043",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 8,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_44",
@@ -349,7 +435,9 @@
     "color": "white",
     "phone": "0122330044",
     "capacity": 4,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 6,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_45",
@@ -357,7 +445,9 @@
     "color": "red",
     "phone": "0122330045",
     "capacity": 6,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 7,
+    "price_per_km": 2
   },
   {
     "taxi_id": "taxi_46",
@@ -365,7 +455,9 @@
     "color": "yellow",
     "phone": "0122330046",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 7,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_47",
@@ -373,7 +465,9 @@
     "color": "blue",
     "phone": "0122330047",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 7,
+    "price_per_km": 4
   },
   {
     "taxi_id": "taxi_48",
@@ -381,7 +475,9 @@
     "color": "grey",
     "phone": "0122330048",
     "capacity": 6,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 8,
+    "price_per_km": 3
   },
   {
     "taxi_id": "taxi_49",
@@ -389,7 +485,9 @@
     "color": "black",
     "phone": "0122330049",
     "capacity": 5,
-    "accepts_reservations": "yes"
+    "accepts_reservations": "yes",
+    "base_fare": 4,
+    "price_per_km": 1
   },
   {
     "taxi_id": "taxi_50",
@@ -397,6 +495,8 @@
     "color": "white",
     "phone": "0122330050",
     "capacity": 6,
-    "accepts_reservations": "no"
+    "accepts_reservations": "no",
+    "base_fare": 10,
+    "price_per_km": 5
   }
 ]

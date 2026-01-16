@@ -28,3 +28,4 @@
 - 酒店工具拆分为独立模块 `src/tau2/domains/multiwoz/hotel_tools.py`，主工具文件保持轻量。
 - 酒店预订要求 `guest_info` 必填且包含 name 与 phone；文档与 schema 同步更新。
 - 新增餐厅工具集（restaurant_search/restaurant_check_availability/restaurant_book/restaurant_modify/restaurant_cancel/restaurant_get_booking/restaurant_list_bookings），并引入联系人姓名或电话校验逻辑。
+- taxi 数据增强：新增 base_fare 与 price_per_km（按车型区间生成并对容量做轻微加成）；driver_shifts 改为每车每周仅 5 天上班，其余日期缺失表示休息。

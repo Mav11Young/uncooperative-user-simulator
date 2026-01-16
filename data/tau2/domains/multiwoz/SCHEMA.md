@@ -100,6 +100,8 @@ color | string |
 phone | string |
 capacity | int |
 accepts_reservations | string | yes/no
+base_fare | int | Base fare for a trip
+price_per_km | int | Per-kilometer fare
 
 ### users.json
 Field | Type | Notes
@@ -148,7 +150,7 @@ Field | Type | Notes
 ---|---|---
 date_range | object | {start_date, end_date} in YYYY-MM-DD
 calendar | map | calendar[date] -> weekday (monday..sunday)
-driver_shifts | map | driver_shifts[taxi_id][date] -> {start,end}
+driver_shifts | map | driver_shifts[taxi_id][date] -> {start,end}; missing date means off
 bookings | list | booking entries (taxi_id, date, start, end, people, status)
 
 ### attraction_state.json (optional)
