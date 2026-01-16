@@ -95,13 +95,21 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 - `hotel_book(hotel_id, check_in_date, nights, room_request, guest_info, pay_amount)`  
   `guest_info` 必须包含 `name` 与 `phone`；校验 `pay_amount == total_price`，按联系人余额扣款并写 booking + 扣库存。
 - `hotel_modify(booking_id, changes, contact_name, contact_phone, pay_amount)`  
-  计算差价：`delta > 0` 时校验支付并扣余额；`delta < 0` 退款入余额。
+  计算差价：`delta > 0` 时校验支付并扣余额；`delta <= 0` 时要求 `pay_amount == 0` 并退款入余额。
 - `hotel_cancel(booking_id, contact_name, contact_phone)`  
   释放库存并退款入余额。
-- `hotel_get_booking(booking_id)`  
-  用于查询订单详情，支持“已有订单再改/退订”的场景。
+- `hotel_get_booking(booking_id=None, contact_name=None, contact_phone=None)`  
+  支持通过 booking_id 直查；或使用姓名+电话返回该联系人名下的所有订单（可能为空列表）。
 - `calculate(expression)`（可选通用工具）  
   用于简单算价校验（与 airline 对齐）。
+
+#### Hotel 逻辑细节
+- **身份与订单绑定**：`hotel_book` 用 `guest_info{name,phone}` 锁定联系人；`hotel_modify/hotel_cancel` 必须提供同名同号，否则拒绝。
+- **库存一致性**：`hotel_modify` 会先释放旧库存以便重新校验可订性；任意异常都会恢复旧库存，避免中途污染。
+- **库存原子性**：库存写入前会做完整校验，任何房型/日期不满足时不修改状态。
+- **退款策略**：改订差价为负时直接退款；不允许提交负数 `pay_amount`。
+- **查单逻辑**：`hotel_list_bookings(contact_name, contact_phone)` 通过姓名+电话匹配订单；若联系人不在余额表也可查。
+- **订单直查**：`hotel_get_booking` 支持 id 查询；联系人查询返回全部匹配订单。
 
 ### Restaurant
 - `restaurant_search(filters)`  
@@ -184,8 +192,10 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 - 联系人数据源：`users.json`，每个联系人包含 `name`、`phone`、`balance`、`bookings`。
 - 订单记录：每个 booking 保存 `total_price` 与 `payment_history`。
 - 支付校验（对齐 airline 逻辑，但只保留余额）：
-  - `pay_amount` 必须等于系统计算出的 `total_price`（或改订的 `delta`）。
-  - `contact.balance` 必须 >= `pay_amount`。
+  - `pay_amount` 必须等于系统计算出的 `total_price`；改订时一般要求与 `delta` 匹配。
+  - hotel 改订在 `delta <= 0` 时要求 `pay_amount == 0`，仅做退款与记录。
+  - train/taxi 改订仍要求 `pay_amount == delta`（可能为负数）。
+  - `contact.balance` 必须 >= `pay_amount`（仅当 `pay_amount > 0` 时生效）。
   - 成功后扣余额并记录 payment。
 - 退款规则：
   - `modify` 造成 `delta < 0` 时，将差额退回余额并记录负数 payment。
