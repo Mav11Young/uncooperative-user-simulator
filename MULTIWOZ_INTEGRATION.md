@@ -144,10 +144,14 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
   改期/改舱/改人数/改偏好，差价补退。
 - `train_cancel(booking_id, contact_name, contact_phone)`  
   释放座位并退款。
-- `train_get_booking(booking_id)`  
-  查询订单详情。
-- `train_list_bookings(contact_name, contact_phone)`  
-  按联系人列出火车订单列表。
+- `train_get_booking(booking_id=None, contact_name=None, contact_phone=None)`  
+  支持通过 booking_id 直查；或使用姓名+电话返回该联系人名下的所有订单（可能为空列表）。
+
+#### Train 逻辑细节
+- **联系人一致性**：改签/退票必须提供相同联系人；不允许转让联系人。
+- **座位原子性**：座位扣减先校验再写入，避免负库存污染。
+- **改签回滚**：`train_modify` 任意异常都会恢复旧座位并回滚新座位扣减。
+- **查单方式**：`train_get_booking` 支持 id 直查或联系人返回多笔订单。
 
 ### Taxi
 - `taxi_search(pickup_place_id, dropoff_place_id, date=None, time=None, people=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None, max_fare=None)`  

@@ -206,14 +206,19 @@ class TrainTools(ToolKitBase):
             raise ValueError(
                 f"No seat inventory for {train_id} {date} {train_class}"
             )
+        seat_counts: Dict[str, int] = {}
         for seat in seats:
             if seat not in inventory:
                 raise ValueError(f"Seat {seat} not found for class {train_class}")
-            inventory[seat] += delta
-            if inventory[seat] < 0:
+            seat_counts[seat] = seat_counts.get(seat, 0) + 1
+        for seat, count in seat_counts.items():
+            new_value = inventory[seat] + delta * count
+            if new_value < 0:
                 raise ValueError(
                     f"Inventory would go negative for {train_id} {date} {train_class} {seat}"
                 )
+        for seat, count in seat_counts.items():
+            inventory[seat] += delta * count
 
     def _get_train_booking(self, booking_id: str) -> Dict[str, Any]:
         bookings = self._get_train_state().get("bookings", [])
@@ -447,95 +452,120 @@ class TrainTools(ToolKitBase):
         current_class = booking["class"]
         current_seats = booking["seat_assignments"]
 
-        self._apply_seat_delta(
-            current_train_id, current_date, current_class, current_seats, delta=1
-        )
-
-        new_train_id = changes.get("train_id", current_train_id)
-        new_date = changes.get("date", current_date)
-        new_class = self._normalize_train_class(
-            changes.get("class", current_class)
-        )
-        new_people = int(changes.get("people", booking["people"]))
-        new_preference = self._normalize_seat_preference(
-            changes.get("seat_preference", booking.get("seat_preference"))
-        )
-        new_passengers = changes.get("passenger_names", booking.get("passenger_names"))
-        if new_passengers and len(new_passengers) != new_people:
+        released = False
+        new_applied = False
+        assignment: Optional[Dict[str, Any]] = None
+        new_train_id = current_train_id
+        new_date = current_date
+        new_class = current_class
+        try:
             self._apply_seat_delta(
-                current_train_id, current_date, current_class, current_seats, delta=-1
+                current_train_id, current_date, current_class, current_seats, delta=1
             )
-            raise ValueError("passenger_names length must match people")
+            released = True
 
-        self._ensure_date_in_range(new_date)
-        train = self._get_train(new_train_id)
-        assignment = self._assign_seats(
-            train_id=new_train_id,
-            date=new_date,
-            train_class=new_class,
-            people=new_people,
-            seat_preference=new_preference,
-        )
-        if not assignment["ok"]:
+            if "contact_name" in changes or "contact_phone" in changes:
+                proposed_name = changes.get("contact_name", contact_name)
+                proposed_phone = changes.get("contact_phone", contact_phone)
+                if contact_key(proposed_name, proposed_phone) != contact_key(
+                    contact_name, contact_phone
+                ):
+                    raise ValueError("Contact change is not allowed")
+
+            new_train_id = changes.get("train_id", current_train_id)
+            new_date = changes.get("date", current_date)
+            new_class = self._normalize_train_class(
+                changes.get("class", current_class)
+            )
+            new_people = int(changes.get("people", booking["people"]))
+            new_preference = self._normalize_seat_preference(
+                changes.get("seat_preference", booking.get("seat_preference"))
+            )
+            new_passengers = changes.get(
+                "passenger_names", booking.get("passenger_names")
+            )
+            if new_passengers and len(new_passengers) != new_people:
+                raise ValueError("passenger_names length must match people")
+
+            self._ensure_date_in_range(new_date)
+            train = self._get_train(new_train_id)
+            assignment = self._assign_seats(
+                train_id=new_train_id,
+                date=new_date,
+                train_class=new_class,
+                people=new_people,
+                seat_preference=new_preference,
+            )
+            if not assignment["ok"]:
+                raise ValueError(f"Seats not available: {assignment['reasons']}")
+
+            new_total = round(self._parse_price(train.price) * new_people, 2)
+            old_total = float(booking["total_price"])
+            delta = round(new_total - old_total, 2)
+
+            if round(float(pay_amount), 2) != delta:
+                raise ValueError(
+                    f"pay_amount {pay_amount} does not match price delta {delta}"
+                )
+
+            contact = self._get_contact(contact_name, contact_phone)
+            if delta > 0 and contact.balance < delta:
+                raise ValueError(f"Insufficient balance: {contact.balance} < {delta}")
+
             self._apply_seat_delta(
-                current_train_id, current_date, current_class, current_seats, delta=-1
+                new_train_id,
+                new_date,
+                new_class,
+                assignment["assigned_seats"],
+                delta=-1,
             )
-            raise ValueError(f"Seats not available: {assignment['reasons']}")
+            new_applied = True
 
-        new_total = round(self._parse_price(train.price) * new_people, 2)
-        old_total = float(booking["total_price"])
-        delta = round(new_total - old_total, 2)
+            if delta > 0:
+                contact.balance -= delta
+            elif delta < 0:
+                contact.balance += abs(delta)
 
-        if round(float(pay_amount), 2) != delta:
-            self._apply_seat_delta(
-                current_train_id, current_date, current_class, current_seats, delta=-1
-            )
-            raise ValueError(
-                f"pay_amount {pay_amount} does not match price delta {delta}"
-            )
+            if delta != 0:
+                booking.setdefault("payment_history", []).append(
+                    {
+                        "payment_id": f"payment_{booking_id}_{len(booking['payment_history']) + 1}",
+                        "amount": delta,
+                    }
+                )
 
-        contact = self._get_contact(contact_name, contact_phone)
-        if delta > 0 and contact.balance < delta:
-            self._apply_seat_delta(
-                current_train_id, current_date, current_class, current_seats, delta=-1
-            )
-            raise ValueError(f"Insufficient balance: {contact.balance} < {delta}")
-
-        if delta > 0:
-            contact.balance -= delta
-        elif delta < 0:
-            contact.balance += abs(delta)
-
-        self._apply_seat_delta(
-            new_train_id,
-            new_date,
-            new_class,
-            assignment["assigned_seats"],
-            delta=-1,
-        )
-
-        if delta != 0:
-            booking.setdefault("payment_history", []).append(
+            booking.update(
                 {
-                    "payment_id": f"payment_{booking_id}_{len(booking['payment_history']) + 1}",
-                    "amount": delta,
+                    "train_id": new_train_id,
+                    "date": new_date,
+                    "class": new_class,
+                    "people": new_people,
+                    "seat_preference": new_preference,
+                    "preference_satisfied": assignment["preference_satisfied"],
+                    "seat_assignments": assignment["assigned_seats"],
+                    "passenger_names": new_passengers,
+                    "total_price": new_total,
                 }
             )
-
-        booking.update(
-            {
-                "train_id": new_train_id,
-                "date": new_date,
-                "class": new_class,
-                "people": new_people,
-                "seat_preference": new_preference,
-                "preference_satisfied": assignment["preference_satisfied"],
-                "seat_assignments": assignment["assigned_seats"],
-                "passenger_names": new_passengers,
-                "total_price": new_total,
-            }
-        )
-        return booking
+            return booking
+        except Exception:
+            if new_applied and assignment is not None:
+                self._apply_seat_delta(
+                    new_train_id,
+                    new_date,
+                    new_class,
+                    assignment["assigned_seats"],
+                    delta=1,
+                )
+            if released:
+                self._apply_seat_delta(
+                    current_train_id,
+                    current_date,
+                    current_class,
+                    current_seats,
+                    delta=-1,
+                )
+            raise
 
     @is_tool(ToolType.WRITE)
     def train_cancel(
@@ -569,23 +599,23 @@ class TrainTools(ToolKitBase):
         return booking
 
     @is_tool(ToolType.READ)
-    def train_get_booking(self, booking_id: str) -> Dict[str, Any]:
-        """Get the details of a train booking."""
-        return self._get_train_booking(booking_id)
-
-    @is_tool(ToolType.READ)
-    def train_list_bookings(
-        self, contact_name: str, contact_phone: str
-    ) -> List[Dict[str, Any]]:
-        """List train bookings for a contact."""
-        contact = self._get_contact(contact_name, contact_phone)
-        booking_ids = set(contact.bookings)
+    def train_get_booking(
+        self,
+        booking_id: Optional[str] = None,
+        contact_name: Optional[str] = None,
+        contact_phone: Optional[str] = None,
+    ) -> Any:
+        """Get train booking(s) by id or contact."""
+        if booking_id:
+            return self._get_train_booking(booking_id)
+        if not contact_name or not contact_phone:
+            raise ValueError("booking_id or contact_name+contact_phone is required")
         target_key = contact_key(contact_name, contact_phone)
-        bookings = []
-        for booking in self._get_train_state().get("bookings", []):
-            booking_key = contact_key(
+        return [
+            booking
+            for booking in self._get_train_state().get("bookings", [])
+            if contact_key(
                 booking.get("contact_name", ""), booking.get("contact_phone", "")
             )
-            if booking.get("booking_id") in booking_ids or booking_key == target_key:
-                bookings.append(booking)
-        return bookings
+            == target_key
+        ]
