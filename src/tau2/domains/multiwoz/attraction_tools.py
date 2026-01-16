@@ -40,7 +40,7 @@ class AttractionTools(ToolKitBase):
         raise ValueError(f"Attraction {attr_id} not found")
 
     def _ensure_date_format(self, date: str) -> None:
-        if not re.match(r"^\\d{4}-\\d{2}-\\d{2}$", date):
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
             raise ValueError("date must be YYYY-MM-DD")
 
     def _has_paid_entry(self, attraction: Attraction) -> bool:
@@ -70,7 +70,7 @@ class AttractionTools(ToolKitBase):
                 return booking
         raise ValueError(f"Attraction booking {booking_id} not found")
 
-    def _check_availability(
+    def _check_attraction_availability(
         self, attr_id: str, date: str, people: int
     ) -> Dict[str, Any]:
         resolved_id = self._resolve_attraction_id(attr_id)
@@ -127,7 +127,7 @@ class AttractionTools(ToolKitBase):
         self, attraction_id: str, date: str, people: int
     ) -> Dict[str, Any]:
         """Check attraction availability for a date."""
-        return self._check_availability(attraction_id, date, int(people))
+        return self._check_attraction_availability(attraction_id, date, int(people))
 
     @is_tool(ToolType.WRITE)
     def attraction_book(
@@ -143,7 +143,9 @@ class AttractionTools(ToolKitBase):
         if user_id not in self.db.users:
             raise ValueError(f"User {user_id} not found")
 
-        availability = self._check_availability(attraction_id, date, int(people))
+        availability = self._check_attraction_availability(
+            attraction_id, date, int(people)
+        )
         if not availability["ok"]:
             raise ValueError(
                 f"Attraction not available: {availability['reasons']}"
@@ -181,7 +183,9 @@ class AttractionTools(ToolKitBase):
         new_date = changes.get("date", booking["date"])
         new_people = int(changes.get("people", booking["people"]))
 
-        availability = self._check_availability(new_attr_id, new_date, new_people)
+        availability = self._check_attraction_availability(
+            new_attr_id, new_date, new_people
+        )
         if not availability["ok"]:
             raise ValueError(
                 f"Attraction not available: {availability['reasons']}"
