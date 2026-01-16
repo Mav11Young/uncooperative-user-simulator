@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
 from tau2.domains.multiwoz.data_model import MultiWOZDB, Restaurant
+from tau2.domains.multiwoz.utils import contact_key
 
 
 class RestaurantTools(ToolKitBase):
@@ -133,11 +134,12 @@ class RestaurantTools(ToolKitBase):
             raise ValueError(
                 f"Table type {table_type} not found in inventory for {rest_id}"
             )
-        inventory[key] += delta
-        if inventory[key] < 0:
+        new_value = inventory[key] + delta
+        if new_value < 0:
             raise ValueError(
                 f"Inventory would go negative for {rest_id} {key} on {date} {slot}"
             )
+        inventory[key] = new_value
 
     def _require_contact(
         self, contact_name: Optional[str], contact_phone: Optional[str]
@@ -145,6 +147,20 @@ class RestaurantTools(ToolKitBase):
         if not contact_name or not contact_phone:
             raise ValueError("contact_name and contact_phone are required")
         return contact_name, contact_phone
+
+    def _contact_matches(
+        self,
+        booking: Dict[str, Any],
+        contact_name: Optional[str],
+        contact_phone: Optional[str],
+    ) -> bool:
+        if not contact_name or not contact_phone:
+            return False
+        booking_key = contact_key(
+            booking.get("contact_name", ""), booking.get("contact_phone", "")
+        )
+        provided_key = contact_key(contact_name, contact_phone)
+        return booking_key == provided_key
 
     def _get_restaurant_booking(self, booking_id: str) -> Dict[str, Any]:
         bookings = self._get_restaurant_state().get("bookings", [])
@@ -320,7 +336,7 @@ class RestaurantTools(ToolKitBase):
         booking = self._get_restaurant_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
-        if booking.get("contact_name") != contact_name or booking.get("contact_phone") != contact_phone:
+        if not self._contact_matches(booking, contact_name, contact_phone):
             raise ValueError("Contact does not match booking")
 
         current_rest_id = booking["rest_id"]
@@ -328,64 +344,79 @@ class RestaurantTools(ToolKitBase):
         current_slot = booking["slot"]
         current_table_type = booking["table_type"]
 
-        self._apply_table_delta(
-            current_rest_id,
-            current_date,
-            current_slot,
-            current_table_type,
-            delta=1,
-        )
-
-        new_rest_id = changes.get("rest_id", changes.get("restaurant_id"))
-        if new_rest_id is None:
-            new_rest_id = current_rest_id
-        new_date = changes.get("date", current_date)
-        new_time = changes.get("time", booking["time"])
-        new_people = int(changes.get("people", booking["people"]))
-
-        new_contact_name = changes.get("contact_name", booking.get("contact_name"))
-        new_contact_phone = changes.get("contact_phone", booking.get("contact_phone"))
-        self._require_contact(new_contact_name, new_contact_phone)
-
-        availability = self._check_availability(
-            new_rest_id, new_date, new_time, new_people
-        )
-        if not availability["ok"]:
+        released = False
+        try:
             self._apply_table_delta(
                 current_rest_id,
                 current_date,
                 current_slot,
                 current_table_type,
+                delta=1,
+            )
+            released = True
+
+            new_rest_id = changes.get("rest_id", changes.get("restaurant_id"))
+            if new_rest_id is None:
+                new_rest_id = current_rest_id
+            new_date = changes.get("date", current_date)
+            new_time = changes.get("time", booking["time"])
+            new_people = int(changes.get("people", booking["people"]))
+
+            new_contact_name = booking.get("contact_name")
+            new_contact_phone = booking.get("contact_phone")
+            if "contact_name" in changes or "contact_phone" in changes:
+                proposed_name = changes.get("contact_name", new_contact_name)
+                proposed_phone = changes.get("contact_phone", new_contact_phone)
+                if not self._contact_matches(
+                    booking, proposed_name, proposed_phone
+                ):
+                    raise ValueError("Contact change is not allowed")
+                new_contact_name = proposed_name
+                new_contact_phone = proposed_phone
+            self._require_contact(new_contact_name, new_contact_phone)
+
+            availability = self._check_availability(
+                new_rest_id, new_date, new_time, new_people
+            )
+            if not availability["ok"]:
+                raise ValueError(
+                    f"Restaurant not available: {availability['reasons']}"
+                )
+
+            self._apply_table_delta(
+                availability["rest_id"],
+                availability["date"],
+                availability["slot"],
+                availability["table_type"],
                 delta=-1,
             )
-            raise ValueError(
-                f"Restaurant not available: {availability['reasons']}"
+
+            booking.update(
+                {
+                    "rest_id": availability["rest_id"],
+                    "date": availability["date"],
+                    "time": availability["time"],
+                    "slot": availability["slot"],
+                    "people": availability["people"],
+                    "table_type": availability["table_type"],
+                    "contact_name": new_contact_name,
+                    "contact_phone": new_contact_phone,
+                    "special_requests": changes.get(
+                        "special_requests", booking.get("special_requests")
+                    ),
+                }
             )
-
-        self._apply_table_delta(
-            availability["rest_id"],
-            availability["date"],
-            availability["slot"],
-            availability["table_type"],
-            delta=-1,
-        )
-
-        booking.update(
-            {
-                "rest_id": availability["rest_id"],
-                "date": availability["date"],
-                "time": availability["time"],
-                "slot": availability["slot"],
-                "people": availability["people"],
-                "table_type": availability["table_type"],
-                "contact_name": new_contact_name,
-                "contact_phone": new_contact_phone,
-                "special_requests": changes.get(
-                    "special_requests", booking.get("special_requests")
-                ),
-            }
-        )
-        return booking
+            return booking
+        except Exception:
+            if released:
+                self._apply_table_delta(
+                    current_rest_id,
+                    current_date,
+                    current_slot,
+                    current_table_type,
+                    delta=-1,
+                )
+            raise
 
     @is_tool(ToolType.WRITE)
     def restaurant_cancel(
@@ -395,7 +426,7 @@ class RestaurantTools(ToolKitBase):
         booking = self._get_restaurant_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
-        if booking.get("contact_name") != contact_name or booking.get("contact_phone") != contact_phone:
+        if not self._contact_matches(booking, contact_name, contact_phone):
             raise ValueError("Contact does not match booking")
 
         self._apply_table_delta(
@@ -409,18 +440,38 @@ class RestaurantTools(ToolKitBase):
         return booking
 
     @is_tool(ToolType.READ)
-    def restaurant_get_booking(self, booking_id: str) -> Dict[str, Any]:
-        """Get the details of a restaurant booking."""
-        return self._get_restaurant_booking(booking_id)
+    def restaurant_get_booking(
+        self,
+        booking_id: Optional[str] = None,
+        contact_name: Optional[str] = None,
+        contact_phone: Optional[str] = None,
+    ) -> Any:
+        """Get restaurant booking(s) by id or contact."""
+        if booking_id:
+            return self._get_restaurant_booking(booking_id)
+        if not contact_name or not contact_phone:
+            raise ValueError("booking_id or contact_name+contact_phone is required")
+        target_key = contact_key(contact_name, contact_phone)
+        return [
+            booking
+            for booking in self._get_restaurant_state().get("bookings", [])
+            if contact_key(
+                booking.get("contact_name", ""), booking.get("contact_phone", "")
+            )
+            == target_key
+        ]
 
     @is_tool(ToolType.READ)
     def restaurant_list_bookings(
         self, contact_name: str, contact_phone: str
     ) -> List[Dict[str, Any]]:
         """List restaurant bookings by contact info."""
+        target_key = contact_key(contact_name, contact_phone)
         return [
             booking
             for booking in self._get_restaurant_state().get("bookings", [])
-            if booking.get("contact_name") == contact_name
-            and booking.get("contact_phone") == contact_phone
+            if contact_key(
+                booking.get("contact_name", ""), booking.get("contact_phone", "")
+            )
+            == target_key
         ]

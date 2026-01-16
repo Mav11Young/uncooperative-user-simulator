@@ -127,6 +127,12 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 - `restaurant_list_bookings(contact_name, contact_phone)`  
   按联系人列出餐厅订单列表。
 
+#### Restaurant 逻辑细节
+- **联系人一致性**：预订/修改/取消均使用姓名+电话匹配；联系人不可转让。
+- **库存原子性**：`_apply_table_delta` 先校验再写入，避免负库存污染。
+- **改订回滚**：`restaurant_modify` 任意异常都会回滚旧桌位，避免“白加库存”。
+- **查单方式**：`restaurant_get_booking` 支持 id 直查或联系人返回多笔订单。
+
 ### Train
 - `train_search(departure, destination, date, leave_after=None, arrive_by=None, train_class=None, people=None, seat_preference=None, max_price=None, available_only=None)`  
   强制使用 date（YYYY-MM-DD），用 date 匹配 weekday；可选筛选座位可用性与最高价格。
