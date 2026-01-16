@@ -131,7 +131,7 @@ Field | Type | Notes
 ---|---|---
 date_range | object | {start_date, end_date} in YYYY-MM-DD
 calendar | map | calendar[date] -> weekday (monday..sunday)
-table_inventory | map | table_inventory[rest_id][date][slot] -> {tables_2,tables_4,tables_6,tables_10}
+table_inventory | map | table_inventory[rest_id][date][slot] -> {tables_2,tables_4,tables_6,tables_10}; slot in {lunch,dinner}
 bookings | list | booking entries (booking_id, reference, user_id, rest_id, date, time, slot, people, table_type, contact_name?, contact_phone?, special_requests, status)
 
 ### train_state.json
@@ -153,8 +153,9 @@ calendar | map | calendar[date] -> weekday (monday..sunday)
 driver_shifts | map | driver_shifts[taxi_id][date] -> {start,end}; missing date means off
 bookings | list | booking entries (booking_id, reference, user_id, taxi_id, pickup_place_id, dropoff_place_id, date, time, people, distance_km, estimated_fare, contact_name?, contact_phone?, payment_history, status)
 
-### attraction_state.json (optional)
+## In-Memory State
+
+### attraction_state (no JSON file)
 Field | Type | Notes
 ---|---|---
-date_range | object | {start_date, end_date} in YYYY-MM-DD
-capacity_per_slot | map | capacity_per_slot[attraction_id][date][time] -> int
+bookings | list | booking entries (booking_id, reference, user_id, attraction_id, date, people, contact_name?, contact_phone?, status)

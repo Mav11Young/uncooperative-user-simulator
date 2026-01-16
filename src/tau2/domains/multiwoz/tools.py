@@ -26,11 +26,15 @@ from tau2.domains.multiwoz.utils import (
     RESTAURANT_STATE_PATH,
     TRAIN_STATE_PATH,
     TAXI_STATE_PATH,
+    ATTRACTION_STATE_PATH,
 )
 from tau2.domains.multiwoz.hotel_tools import HotelTools
 from tau2.domains.multiwoz.restaurant_tools import RestaurantTools
 from tau2.domains.multiwoz.train_tools import TrainTools
 from tau2.domains.multiwoz.taxi_tools import TaxiTools
+from tau2.domains.multiwoz.attraction_tools import AttractionTools
+from tau2.domains.multiwoz.geo_tools import GeoTools
+from tau2.domains.multiwoz.public_service_tools import PublicServiceTools
 
 
 def load_db() -> MultiWOZDB:
@@ -56,6 +60,7 @@ def load_db() -> MultiWOZDB:
     restaurant_state = load_json_obj(RESTAURANT_STATE_PATH)
     train_state = load_json_obj(TRAIN_STATE_PATH)
     taxi_state = load_json_obj(TAXI_STATE_PATH)
+    attraction_state = load_json_obj(ATTRACTION_STATE_PATH)
 
     return MultiWOZDB(
         restaurants=[Restaurant(**item) for item in load_json_list(RESTAURANT_DB_PATH)],
@@ -70,10 +75,19 @@ def load_db() -> MultiWOZDB:
         restaurant_state=restaurant_state,
         train_state=train_state,
         taxi_state=taxi_state,
+        attraction_state=attraction_state,
     )
 
 
-class MultiWOZTools(HotelTools, RestaurantTools, TrainTools, TaxiTools):
+class MultiWOZTools(
+    HotelTools,
+    RestaurantTools,
+    TrainTools,
+    TaxiTools,
+    GeoTools,
+    AttractionTools,
+    PublicServiceTools,
+):
     """Tools for querying the MultiWOZ database."""
 
     db: MultiWOZDB

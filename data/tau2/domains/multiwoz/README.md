@@ -5,7 +5,7 @@
 - 房型不足触发替代：double 不够 -> 2x single 或 family + single。
 - 多晚部分可用：某几天无库存 -> 改日期或换酒店。
 - 价格波动决策：先 quote 再根据预算调整房型/天数。
-- 细节约束依赖详情：需要早餐/晚退房 -> 必须调用详情工具确认。
+- 细节约束依赖静态字段：需要早餐/晚退房 -> 用 hotel_search 的字段确认。
 - 跨域时间耦合：火车到达晚于入住 -> 改酒店或改行程。
 
 ## Restaurant 交互场景（用于验证多步工具链）
@@ -15,6 +15,40 @@
 - 人数与桌型匹配：3 人必须选择 4 人桌 -> 查库存后再确认。
 - 不接受预约：accepts_reservations=no -> 只能换餐厅或放弃预约。
 - 联系方式缺失：没有姓名/电话 -> 必须补充后才能预订。
+
+## Attraction 交互场景（用于验证多步工具链）
+
+- 无票价不可订：entrance_fee 为 free/? -> 预约失败，需换景点。
+- 修改与取消：改订后日期或人数更新；取消后状态更新（不分时段/不做容量）。
+
+## Train 交互场景（用于验证多步工具链）
+
+- 偏好座位不足：seat_preference 不满足 -> fallback 到任意座位并提示。
+- 支付校验：pay_amount 不匹配 -> 报错不写 booking。
+- 改签改舱：修改日期/舱位/人数，触发差价补退。
+
+## Taxi 交互场景（用于验证多步工具链）
+
+- 班次限制：司机休息日不可预约，必须换车或改日。
+- 容量不足：人数超载 -> 换车型或换车辆。
+- 费用核验：pay_amount 不匹配估价 -> 报错不写 booking。
+
+## Hospital/Police 查询场景
+
+- 按部门/名称查询并返回地址、电话、邮编。
+
+## Geo 场景（跨域耦合）
+
+- 附近筛选：先用 geo_nearby 找最近餐厅/酒店，再做可订校验。
+- 距离约束：用 geo_distance 判断是否在半径内。
+
+## 更多任务构造想法（Brainstorm）
+
+- 酒店与餐厅时间耦合：先订酒店，再找步行距离最近且可预约的餐厅。
+- 火车到站 + 酒店入住：列车到站过晚触发改订酒店日期或取消。
+- 出租车班次限制：指定日期无班次 -> 只能改日或改路线。
+- 预算约束：酒店/火车/出租车三段合计预算内，需多次试算与改订。
+- 位置约束：要求“离某景点最近的餐厅”，通过 geo_nearby + restaurant_search 筛选。
 
 ## 可评测交互场景（DB/工具轨迹可判定）
 
@@ -34,6 +68,22 @@
 - 余额不足：报错，DB 不应变化。
 - 改订差价：`hotel_modify` 后 `payment_history` 新增正/负记录，`user.balance` 相应变化。
 - 取消成功：`hotel_cancel` 后 status=cancelled，库存回加，余额退回。
+
+### Attraction（只看 DB/工具调用就能判定）
+
+- 预订成功：`attraction_book` 后 `bookings` 新增。
+- 不可预约：`attraction_check_availability` 返回 `reservations_not_accepted` 或 `no_fee`，不产生 booking。
+
+### Train（只看 DB/工具调用就能判定）
+
+- 预订成功：`train_book` 后 `bookings` 新增，座位库存扣减，余额减少。
+- 偏好不足：`train_check_seats` 返回 `preference_satisfied=false` 但 `ok=true`。
+- 取消成功：`train_cancel` 后 status=cancelled，库存回加，余额退回。
+
+### Taxi（只看 DB/工具调用就能判定）
+
+- 预订成功：`taxi_request` 后 `bookings` 新增，余额减少。
+- 班次失败：`taxi_search`/`taxi_request` 报错且不产生 booking。
 
 ### 工具轨迹约束（适合 action assertion）
 

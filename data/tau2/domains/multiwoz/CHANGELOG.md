@@ -38,3 +38,9 @@
 - restaurant_search 增加可订筛选（date/time/people/available_only），并返回可订摘要字段。
 - train_search 增加座位与价格筛选（train_class/people/seat_preference/max_price/available_only），并返回可订摘要字段。
 - 规范 trainID 文档说明为 TR<4-digit>，并更新 TaxiState 文档与实际结构一致。
+- 新增 Geo 工具（geo_distance/geo_nearby），支持跨域“最近/距离”约束。
+- 新增 Attraction 工具集（search/check/book/modify/cancel/get/list）。
+- 新增 Hospital/Police 查询工具。
+- 更新文档：补充 Attraction/Geo/公共服务工具说明与场景示例。
+- 调整 Attraction 预约逻辑为“按日期、不分时段、不做容量限制”。
+- 移除 attraction_state.json 文件，Attraction 预约不再依赖独立 state。

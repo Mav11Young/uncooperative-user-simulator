@@ -48,92 +48,46 @@
     - `registry.register_domain(..., "multiwoz")`
     - `registry.register_tasks(..., "multiwoz")`
 
-## PS：
+## 当前实现概览
 
-- ### 目前没有直接修改数据库的工具，只有从数据库查询各种信息的工具，例如预定酒店工具就是查询酒店的reference number然后返回给user
+MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，但评测断言仍待进一步完善。
 
-- ### 评估方式也没有检测DB，目前只检测user会不会输出 ##Stop
+### 数据与状态
+- 静态 DB：`hotel_db.json` / `restaurant_db.json` / `attraction_db.json` / `train_db.json` / `taxi_db.json` / `hospital_db.json` / `police_db.json`
+- 状态文件（7 天覆盖）：`state/hotel_state.json` / `state/restaurant_state.json` / `state/train_state.json` / `state/taxi_state.json`
+- 用户余额：`users.json`
+- Attraction 无独立 state 文件，仅维护内存 booking 列表
 
-- ### 数据库也还没有调整过
+### 评测现状
+- `tasks.json` 仍是从 MultiWOZ 转换得到的基础版本
+- `evaluation_criteria` 与 `initial_state` 还未系统化补齐
 
----
+## 状态结构（当前实现）
 
-# MultiWOZ 后续调整方案（按类型 state 方案）
+- **HotelState**
+  - `room_types[hotel_id][room_type] -> {capacity, min_price}`
+  - `inventory[hotel_id][date][room_type] -> int`
+  - `daily_prices[hotel_id][date][room_type] -> int`
+  - `bookings[]`
+- **RestaurantState**
+  - `table_inventory[rest_id][date][slot] -> {tables_2,tables_4,tables_6,tables_10}`
+  - `bookings[]`
+- **TrainState**
+  - `seat_inventory[train_id][date][class][seat] -> int`
+  - `bookings[]`
+- **TaxiState**
+  - `driver_shifts[taxi_id][date] -> {start,end}`（缺失日期表示休息）
+  - `bookings[]`
+- **Attraction（内存态）**
+  - `bookings[]`
 
-本文档记录后续 MultiWOZ domain 的完整调整方案，目标是做成“可控、可写、可评测”的复杂交互环境，同时保持 DB 按类型拆分，不引入全局 world_state。
+## 工具清单（当前实现）
 
-## 目标与原则
-- **可控**：每个 task 通过 `initial_state` 控制状态（库存、延误、满座等），保证任务可复现。
-- **可写**：工具必须真实写入状态（book/modify/cancel），否则 DB 评测失效。
-- **限权**：搜索工具只返回摘要，必须二次调用才能获取细节。
-- **可评测**：使用 DB hash 或 env assertions 判断正确性，避免仅靠 “Stop”。
+### 通用说明
+- 搜索工具返回**完整静态信息**，并支持按可订/价格等进行筛选（见各工具签名）。
+- `*_book/modify/cancel` 会写入 state，并校验库存/班次/余额等约束。
 
-## 一、按类型 state 的数据结构
-
-### 1) MultiWOZDB 扩展
-在 `MultiWOZDB` 中增加以下字段（按类型拆分）：
-- `hotel_state`
-- `restaurant_state`
-- `train_state`
-- `taxi_state`
-- （可选）`attraction_state`
-- `users`（用于支付与余额）
-
-这些 state 都是 MultiWOZDB 的一部分，以确保 `get_db_hash()` 能反映写操作结果。
-
-### 2) State JSON 文件
-建议新增独立文件，便于维护与 patch：
-- `data/tau2/domains/multiwoz/state/hotel_state.json`
-- `data/tau2/domains/multiwoz/state/restaurant_state.json`
-- `data/tau2/domains/multiwoz/state/train_state.json`
-- `data/tau2/domains/multiwoz/state/taxi_state.json`
-- （可选）`data/tau2/domains/multiwoz/state/attraction_state.json`
-- `data/tau2/domains/multiwoz/users.json`（用户余额与订单索引）
-
-`load_db()` 将静态 DB 与 state JSON 合并进 MultiWOZDB。
-
-**时间范围约束**：state 中的日期键使用 `YYYY-MM-DD`，每个 state 文件需覆盖至少连续 7 天（详见 `data/tau2/domains/multiwoz/SCHEMA.md`）。
-
-### 3) 必需字段补齐
-- `hospital_db.json` 补 `address`、`postcode`
-- `taxi_db.json` 修成合法 JSON
-- 所有地点/服务统一唯一 ID（建议 `place_id` 或保证现有 `id` 全局唯一）
-
-## 二、各类型 state 字段建议
-
-### 1) HotelState
-- `inventory[hotel_id][date][room_type] -> int`
-- `room_types[room_type] -> {capacity, beds, base_price}`
-- `rate_overrides[hotel_id][date][room_type] -> price`（可选）
-- `bookings[]`（包含 booking_id, reference, room_allocation, status 等）
-
-### 2) RestaurantState
-- `table_inventory[rest_id][date][time] -> {tables_2, tables_4, ...}`
-- `open_hours[rest_id][weekday] -> [{start,end}, ...]`
-- `bookings[]`
-
-### 3) TrainState
-- `seat_inventory[train_id][day][class] -> int`
-- `delay[train_id][day] -> delay_minutes`
-- `cancelled[train_id][day] -> bool`
-- `bookings[]`
-
-### 4) TaxiState
-- `driver_shifts[taxi_id][date] -> {start,end}`（缺失日期表示休息）
-- `bookings[]`
-
-### 5) AttractionState（可选）
-- `capacity_per_slot[attraction_id][date][time] -> int`
-- `bookings[]`
-
-## 三、工具改造（分层 + 可写）
-
-### 通用原则
-- 搜索工具返回**静态信息**（是否包含地址/电话取决于场景；酒店当前设计为全量静态返回）。
-- 动态信息（库存/每日价格/可预订时段）用独立工具查询，避免一次调用拿到所有动态细节。
-- `*_book/modify/cancel` 必须写入 state 并可失败。
-
-### Hotel（当前决定）
+### Hotel
 - `hotel_search(filters)`  
   返回完整静态信息（地址/电话/postcode/parking/breakfast/checkout_time/room_types 等）；可选 `date/nights/room_request/available_only/max_total_price` 进行可订与价格筛选。
 - `hotel_check_availability_and_price(hotel_id, check_in_date, nights, room_request)`  
@@ -154,7 +108,6 @@
   返回完整静态信息（地址/电话/postcode/location/food/pricerange/accepts_reservations/open_hours/table_types）；可选 `date/time/people/available_only` 进行可订筛选。
 - `restaurant_check_availability(rest_id, date, time, people)`  
   校验是否接受预约、是否在营业时间、是否有合适桌型库存。
-- `restaurant_book(rest_id, date, time, people, user_id, special_requests=None)`  
 - `restaurant_book(rest_id, date, time, people, user_id, contact_name=None, contact_phone=None, special_requests=None)`  
   需提供 `contact_name` 或 `contact_phone`（至少一个）；写 booking + 扣库存（餐厅暂不计算价格、不走支付）。
 - `restaurant_modify(booking_id, changes, user_id)`  
@@ -198,9 +151,33 @@
 - `taxi_list_bookings(user_id)`  
   按用户列出出租车订单列表。
 
-### Geo（跨域耦合）
-- `geo_distance(place_id_a, place_id_b) -> km`
-- `geo_nearby(place_id, category, max_k, max_distance_km)`
+### Attraction
+- `attraction_search(filters)`  
+  返回完整静态信息（地址/电话/postcode/location/type/accepts_reservations/openhours/entrance_fee 等）。
+- `attraction_check_availability(attraction_id, date, people)`  
+  校验是否接受预约、是否有票价（entrance_fee 含数字），不分时段/不做容量限制。
+- `attraction_book(attraction_id, date, people, user_id, contact_name=None, contact_phone=None)`  
+  写 booking（不分时段/不做容量限制）。
+- `attraction_modify(booking_id, changes, user_id)`  
+  改日期/人数/景点，重新校验可预约条件。
+- `attraction_cancel(booking_id)`  
+  取消预约。
+- `attraction_get_booking(booking_id)`  
+  查询订单详情。
+- `attraction_list_bookings(user_id)`  
+  按用户列出景点订单列表。
+
+### Hospital / Police
+- `hospital_search(filters)` / `hospital_get_details(hospital_id)`  
+  按科室/电话/地址/邮编检索医院信息。
+- `police_search(filters)` / `police_get_details(police_id)`  
+  按名称/电话/地址/邮编检索警局信息。
+
+### Geo
+- `geo_distance(place_id_a, place_id_b)`  
+  计算两地点的直线距离（km），place 支持 id 或唯一名称。
+- `geo_nearby(place_id, category, max_k=5, max_distance_km=None)`  
+  查询指定类别的最近地点列表（hotel/restaurant/attraction/hospital/police）。
 
 ## 支付系统（简化版，带余额）
 
