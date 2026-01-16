@@ -198,6 +198,8 @@ class TaxiTools(ToolKitBase):
         max_fare: Optional[float] = None,
     ) -> List[Dict[str, Any]]:
         """Search taxis by filters and route."""
+        if people is not None and int(people) <= 0:
+            raise ValueError("people must be a positive integer")
         distance_km = self._route_distance_km(pickup_place_id, dropoff_place_id)
         allowed_taxis = self._get_allowed_taxi_ids()
         results = []
@@ -268,6 +270,8 @@ class TaxiTools(ToolKitBase):
         min_capacity: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Estimate fare for a route. Returns the cheapest matching taxi if no taxi_id is provided."""
+        if people is not None and int(people) <= 0:
+            raise ValueError("people must be a positive integer")
         allowed_taxis = self._get_allowed_taxi_ids()
         if taxi_id:
             taxi = self._get_taxi(taxi_id)
@@ -334,6 +338,8 @@ class TaxiTools(ToolKitBase):
         contact_phone: str,
     ) -> Dict[str, Any]:
         """Book a taxi ride."""
+        if int(people) <= 0:
+            raise ValueError("people must be a positive integer")
         self._require_contact(contact_name, contact_phone)
         contact = self._get_contact(contact_name, contact_phone)
         taxi = self._get_taxi(taxi_id)
@@ -409,6 +415,8 @@ class TaxiTools(ToolKitBase):
         new_date = changes.get("date", booking["date"])
         new_time = changes.get("time", booking["time"])
         new_people = int(changes.get("people", booking["people"]))
+        if new_people <= 0:
+            raise ValueError("people must be a positive integer")
 
         new_contact_name = booking.get("contact_name")
         new_contact_phone = booking.get("contact_phone")
@@ -423,6 +431,9 @@ class TaxiTools(ToolKitBase):
             new_contact_phone = proposed_phone
 
         taxi = self._get_taxi(new_taxi_id)
+        allowed_taxis = self._get_allowed_taxi_ids()
+        if allowed_taxis and taxi.taxi_id not in allowed_taxis:
+            raise ValueError("Taxi is not available for this task")
         if (taxi.accepts_reservations or "").lower() != "yes":
             raise ValueError("Taxi does not accept reservations")
         if taxi.capacity is not None and new_people > taxi.capacity:
@@ -439,9 +450,13 @@ class TaxiTools(ToolKitBase):
         old_total = float(booking["estimated_fare"])
         delta = round(new_total - old_total, 2)
 
-        if round(float(pay_amount), 2) != delta:
+        if delta > 0 and round(float(pay_amount), 2) != delta:
             raise ValueError(
                 f"pay_amount {pay_amount} does not match price delta {delta}"
+            )
+        if delta <= 0 and round(float(pay_amount), 2) != 0:
+            raise ValueError(
+                "pay_amount must be 0 when no additional charge is required"
             )
 
         contact = self._get_contact(contact_name, contact_phone)
@@ -527,14 +542,12 @@ class TaxiTools(ToolKitBase):
         self, contact_name: str, contact_phone: str
     ) -> List[Dict[str, Any]]:
         """List taxi bookings for a contact."""
-        contact = self._get_contact(contact_name, contact_phone)
-        booking_ids = set(contact.bookings)
         target_key = contact_key(contact_name, contact_phone)
         bookings = []
         for booking in self._get_taxi_state().get("bookings", []):
             booking_key = contact_key(
                 booking.get("contact_name", ""), booking.get("contact_phone", "")
             )
-            if booking.get("booking_id") in booking_ids or booking_key == target_key:
+            if booking_key == target_key:
                 bookings.append(booking)
         return bookings

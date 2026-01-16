@@ -193,6 +193,13 @@ class AttractionTools(ToolKitBase):
         self._ensure_booking_contact(booking, contact_name, contact_phone)
         if booking.get("status") != "booked":
             raise ValueError("Only booked reservations can be modified")
+        if "contact_name" in changes or "contact_phone" in changes:
+            proposed_name = changes.get("contact_name", contact_name)
+            proposed_phone = changes.get("contact_phone", contact_phone)
+            if contact_key(proposed_name, proposed_phone) != contact_key(
+                contact_name, contact_phone
+            ):
+                raise ValueError("Contact change is not allowed")
 
         new_attr_id = changes.get("attraction_id", booking["attraction_id"])
         new_date = changes.get("date", booking["date"])

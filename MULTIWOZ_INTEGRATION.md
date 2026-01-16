@@ -169,6 +169,12 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 - `taxi_list_bookings(contact_name, contact_phone)`  
   按联系人列出出租车订单列表。
 
+#### Taxi 逻辑细节
+- **联系人一致性**：预订/修改/取消必须匹配同一联系人；不允许转让联系人。
+- **车辆可用性**：`taxi_modify` 同样会校验 allowed_taxi_ids 与接单能力。
+- **人数校验**：所有 taxi 相关工具要求 people 为正整数。
+- **支付规则**：改订 `delta <= 0` 时要求 `pay_amount == 0`。
+
 ### Attraction
 - `attraction_search(filters)`  
   返回完整静态信息（地址/电话/postcode/location/type/accepts_reservations/openhours/entrance_fee 等）。
@@ -184,6 +190,9 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
   支持通过 booking_id 直查；或使用姓名+电话返回该联系人名下的所有订单（可能为空列表）。
 - `attraction_list_bookings(contact_name, contact_phone)`  
   按联系人列出景点订单列表。
+
+#### Attraction 逻辑细节
+- **联系人一致性**：修改/取消必须匹配联系人；不允许转让联系人。
 
 ### Hospital / Police
 - `hospital_search(filters)` / `hospital_get_details(hospital_id)`  
