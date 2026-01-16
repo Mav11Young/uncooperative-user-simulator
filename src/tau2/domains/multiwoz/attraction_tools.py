@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
 from tau2.domains.multiwoz.data_model import MultiWOZDB, Attraction
+from tau2.domains.multiwoz.utils import contact_key
 
 
 class AttractionTools(ToolKitBase):
@@ -16,6 +17,20 @@ class AttractionTools(ToolKitBase):
         if "bookings" not in self.db.attraction_state:
             self.db.attraction_state["bookings"] = []
         return self.db.attraction_state
+
+    def _require_contact(self, contact_name: str, contact_phone: str) -> None:
+        if not contact_name or not contact_phone:
+            raise ValueError("contact_name and contact_phone are required")
+
+    def _ensure_booking_contact(
+        self, booking: Dict[str, Any], contact_name: str, contact_phone: str
+    ) -> None:
+        booking_key = contact_key(
+            booking.get("contact_name", ""), booking.get("contact_phone", "")
+        )
+        provided_key = contact_key(contact_name, contact_phone)
+        if booking_key != provided_key:
+            raise ValueError("Contact does not match booking")
 
     def _resolve_attraction_id(self, attr_id_or_name: str) -> str:
         for attr in self.db.attractions:
@@ -135,13 +150,11 @@ class AttractionTools(ToolKitBase):
         attraction_id: str,
         date: str,
         people: int,
-        user_id: str,
-        contact_name: Optional[str] = None,
-        contact_phone: Optional[str] = None,
+        contact_name: str,
+        contact_phone: str,
     ) -> Dict[str, Any]:
         """Book an attraction date."""
-        if user_id not in self.db.users:
-            raise ValueError(f"User {user_id} not found")
+        self._require_contact(contact_name, contact_phone)
 
         availability = self._check_attraction_availability(
             attraction_id, date, int(people)
@@ -151,16 +164,12 @@ class AttractionTools(ToolKitBase):
                 f"Attraction not available: {availability['reasons']}"
             )
 
-        contact_name = None
-        contact_phone = None
-
         booking_id = self._get_new_attraction_booking_id()
         reference = self._get_new_attraction_reference(booking_id)
 
         booking = {
             "booking_id": booking_id,
             "reference": reference,
-            "user_id": user_id,
             "attraction_id": availability["attraction_id"],
             "date": availability["date"],
             "people": int(people),
@@ -173,12 +182,15 @@ class AttractionTools(ToolKitBase):
 
     @is_tool(ToolType.WRITE)
     def attraction_modify(
-        self, booking_id: str, changes: Dict[str, Any], user_id: str
+        self,
+        booking_id: str,
+        changes: Dict[str, Any],
+        contact_name: str,
+        contact_phone: str,
     ) -> Dict[str, Any]:
         """Modify an existing attraction booking."""
         booking = self._get_attraction_booking(booking_id)
-        if booking.get("user_id") != user_id:
-            raise ValueError("User does not match booking")
+        self._ensure_booking_contact(booking, contact_name, contact_phone)
         if booking.get("status") != "booked":
             raise ValueError("Only booked reservations can be modified")
 
@@ -197,17 +209,20 @@ class AttractionTools(ToolKitBase):
         booking["attraction_id"] = availability["attraction_id"]
         booking["date"] = availability["date"]
         booking["people"] = int(new_people)
-        booking["contact_name"] = None
-        booking["contact_phone"] = None
+        booking["contact_name"] = contact_name
+        booking["contact_phone"] = contact_phone
 
         return booking
 
     @is_tool(ToolType.WRITE)
-    def attraction_cancel(self, booking_id: str) -> Dict[str, Any]:
+    def attraction_cancel(
+        self, booking_id: str, contact_name: str, contact_phone: str
+    ) -> Dict[str, Any]:
         """Cancel an attraction booking."""
         booking = self._get_attraction_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError("Only booked reservations can be cancelled")
+        self._ensure_booking_contact(booking, contact_name, contact_phone)
 
         booking["status"] = "cancelled"
         return booking
@@ -218,7 +233,15 @@ class AttractionTools(ToolKitBase):
         return self._get_attraction_booking(booking_id)
 
     @is_tool(ToolType.READ)
-    def attraction_list_bookings(self, user_id: str) -> List[Dict[str, Any]]:
-        """List attraction bookings for a user."""
+    def attraction_list_bookings(
+        self, contact_name: str, contact_phone: str
+    ) -> List[Dict[str, Any]]:
+        """List attraction bookings for a contact."""
+        target_key = contact_key(contact_name, contact_phone)
         bookings = self._get_attraction_state().get("bookings", [])
-        return [b for b in bookings if b.get("user_id") == user_id]
+        return [
+            b
+            for b in bookings
+            if contact_key(b.get("contact_name", ""), b.get("contact_phone", ""))
+            == target_key
+        ]

@@ -3,7 +3,8 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
-from tau2.domains.multiwoz.data_model import MultiWOZDB, Train
+from tau2.domains.multiwoz.data_model import Contact, MultiWOZDB, Train
+from tau2.domains.multiwoz.utils import contact_key
 
 
 class TrainTools(ToolKitBase):
@@ -17,6 +18,24 @@ class TrainTools(ToolKitBase):
         if "bookings" not in self.db.train_state:
             self.db.train_state["bookings"] = []
         return self.db.train_state
+
+    def _get_contact(self, contact_name: str, contact_phone: str) -> Contact:
+        if not contact_name or not contact_phone:
+            raise ValueError("contact_name and contact_phone are required for payment")
+        key = contact_key(contact_name, contact_phone)
+        if key not in self.db.contacts:
+            raise ValueError(f"Contact {contact_name} {contact_phone} not found")
+        return self.db.contacts[key]
+
+    def _ensure_booking_contact(
+        self, booking: Dict[str, Any], contact_name: str, contact_phone: str
+    ) -> None:
+        booking_key = contact_key(
+            booking.get("contact_name", ""), booking.get("contact_phone", "")
+        )
+        provided_key = contact_key(contact_name, contact_phone)
+        if booking_key != provided_key:
+            raise ValueError("Contact does not match booking")
 
     def _get_train(self, train_id: str) -> Train:
         for train in self.db.trains:
@@ -335,12 +354,13 @@ class TrainTools(ToolKitBase):
         date: str,
         train_class: str,
         people: int,
-        user_id: str,
+        contact_name: str,
+        contact_phone: str,
         pay_amount: float,
         seat_preference: Optional[str] = None,
         passenger_names: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
-        """Book train seats and deduct user balance."""
+        """Book train seats and deduct contact balance."""
         train_class = self._normalize_train_class(train_class)
         seat_preference = self._normalize_seat_preference(seat_preference)
         if passenger_names and len(passenger_names) != int(people):
@@ -365,12 +385,12 @@ class TrainTools(ToolKitBase):
                 f"pay_amount {pay_amount} does not match total_price {total_price}"
             )
 
-        user = self._get_user(user_id)
-        if user.balance < total_price:
+        contact = self._get_contact(contact_name, contact_phone)
+        if contact.balance < total_price:
             raise ValueError(
-                f"Insufficient balance: {user.balance} < {total_price}"
+                f"Insufficient balance: {contact.balance} < {total_price}"
             )
-        user.balance -= total_price
+        contact.balance -= total_price
 
         booking_id = self._get_new_train_booking_id()
         reference = self._get_new_train_reference(booking_id)
@@ -386,11 +406,12 @@ class TrainTools(ToolKitBase):
         booking = {
             "booking_id": booking_id,
             "reference": reference,
-            "user_id": user_id,
             "train_id": train_id,
             "date": date,
             "class": train_class,
             "people": int(people),
+            "contact_name": contact_name,
+            "contact_phone": contact_phone,
             "seat_preference": seat_preference,
             "preference_satisfied": assignment["preference_satisfied"],
             "seat_assignments": assignment["assigned_seats"],
@@ -402,8 +423,8 @@ class TrainTools(ToolKitBase):
             "status": "booked",
         }
         self._get_train_state()["bookings"].append(booking)
-        if booking_id not in user.bookings:
-            user.bookings.append(booking_id)
+        if booking_id not in contact.bookings:
+            contact.bookings.append(booking_id)
         return booking
 
     @is_tool(ToolType.WRITE)
@@ -411,15 +432,15 @@ class TrainTools(ToolKitBase):
         self,
         booking_id: str,
         changes: Dict[str, Any],
-        user_id: str,
+        contact_name: str,
+        contact_phone: str,
         pay_amount: float,
     ) -> Dict[str, Any]:
         """Modify a train booking."""
         booking = self._get_train_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
-        if booking.get("user_id") != user_id:
-            raise ValueError(f"Booking {booking_id} does not belong to {user_id}")
+        self._ensure_booking_contact(booking, contact_name, contact_phone)
 
         current_train_id = booking["train_id"]
         current_date = booking["date"]
@@ -473,17 +494,17 @@ class TrainTools(ToolKitBase):
                 f"pay_amount {pay_amount} does not match price delta {delta}"
             )
 
-        user = self._get_user(user_id)
-        if delta > 0 and user.balance < delta:
+        contact = self._get_contact(contact_name, contact_phone)
+        if delta > 0 and contact.balance < delta:
             self._apply_seat_delta(
                 current_train_id, current_date, current_class, current_seats, delta=-1
             )
-            raise ValueError(f"Insufficient balance: {user.balance} < {delta}")
+            raise ValueError(f"Insufficient balance: {contact.balance} < {delta}")
 
         if delta > 0:
-            user.balance -= delta
+            contact.balance -= delta
         elif delta < 0:
-            user.balance += abs(delta)
+            contact.balance += abs(delta)
 
         self._apply_seat_delta(
             new_train_id,
@@ -517,11 +538,14 @@ class TrainTools(ToolKitBase):
         return booking
 
     @is_tool(ToolType.WRITE)
-    def train_cancel(self, booking_id: str) -> Dict[str, Any]:
+    def train_cancel(
+        self, booking_id: str, contact_name: str, contact_phone: str
+    ) -> Dict[str, Any]:
         """Cancel a train booking and refund balance."""
         booking = self._get_train_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
+        self._ensure_booking_contact(booking, contact_name, contact_phone)
 
         self._apply_seat_delta(
             booking["train_id"],
@@ -531,9 +555,9 @@ class TrainTools(ToolKitBase):
             delta=1,
         )
 
-        user = self._get_user(booking["user_id"])
+        contact = self._get_contact(contact_name, contact_phone)
         refund_amount = float(booking["total_price"])
-        user.balance += refund_amount
+        contact.balance += refund_amount
 
         booking.setdefault("payment_history", []).append(
             {
@@ -550,12 +574,18 @@ class TrainTools(ToolKitBase):
         return self._get_train_booking(booking_id)
 
     @is_tool(ToolType.READ)
-    def train_list_bookings(self, user_id: str) -> List[Dict[str, Any]]:
-        """List train bookings for a user."""
-        user = self._get_user(user_id)
-        booking_ids = set(user.bookings)
+    def train_list_bookings(
+        self, contact_name: str, contact_phone: str
+    ) -> List[Dict[str, Any]]:
+        """List train bookings for a contact."""
+        contact = self._get_contact(contact_name, contact_phone)
+        booking_ids = set(contact.bookings)
+        target_key = contact_key(contact_name, contact_phone)
         bookings = []
         for booking in self._get_train_state().get("bookings", []):
-            if booking.get("booking_id") in booking_ids:
+            booking_key = contact_key(
+                booking.get("contact_name", ""), booking.get("contact_phone", "")
+            )
+            if booking.get("booking_id") in booking_ids or booking_key == target_key:
                 bookings.append(booking)
         return bookings

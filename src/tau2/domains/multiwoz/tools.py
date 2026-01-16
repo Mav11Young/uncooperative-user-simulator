@@ -1,4 +1,5 @@
 import json
+from typing import Dict
 from tau2.domains.multiwoz.data_model import (
     MultiWOZDB,
     Restaurant,
@@ -8,7 +9,7 @@ from tau2.domains.multiwoz.data_model import (
     Taxi,
     Hospital,
     Police,
-    User,
+    Contact,
 )
 from tau2.domains.multiwoz.utils import (
     RESTAURANT_DB_PATH,
@@ -24,6 +25,7 @@ from tau2.domains.multiwoz.utils import (
     TRAIN_STATE_PATH,
     TAXI_STATE_PATH,
     ATTRACTION_STATE_PATH,
+    contact_key,
 )
 from tau2.domains.multiwoz.hotel_tools import HotelTools
 from tau2.domains.multiwoz.restaurant_tools import RestaurantTools
@@ -47,11 +49,16 @@ def load_db() -> MultiWOZDB:
                 return json.load(f)
         return {}
 
-    users_payload = load_json_obj(USERS_DB_PATH)
-    users = {
-        user_id: User(**user_data)
-        for user_id, user_data in users_payload.get("users", {}).items()
-    }
+    contacts_payload = load_json_obj(USERS_DB_PATH)
+    contacts: Dict[str, Contact] = {}
+    for contact_data in contacts_payload.get("contacts", []):
+        contact = Contact(**contact_data)
+        key = contact_key(contact.name, contact.phone)
+        if key in contacts:
+            raise ValueError(
+                f"Duplicate contact entry for {contact.name} {contact.phone}"
+            )
+        contacts[key] = contact
 
     hotel_state = load_json_obj(HOTEL_STATE_PATH)
     restaurant_state = load_json_obj(RESTAURANT_STATE_PATH)
@@ -67,7 +74,7 @@ def load_db() -> MultiWOZDB:
         taxis=[Taxi(**item) for item in load_json_list(TAXI_DB_PATH)],
         hospitals=[Hospital(**item) for item in load_json_list(HOSPITAL_DB_PATH)],
         police=[Police(**item) for item in load_json_list(POLICE_DB_PATH)],
-        users=users,
+        contacts=contacts,
         hotel_state=hotel_state,
         restaurant_state=restaurant_state,
         train_state=train_state,

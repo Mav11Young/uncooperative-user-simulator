@@ -55,7 +55,7 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 ### 数据与状态
 - 静态 DB：`hotel_db.json` / `restaurant_db.json` / `attraction_db.json` / `train_db.json` / `taxi_db.json` / `hospital_db.json` / `police_db.json`
 - 状态文件（7 天覆盖）：`state/hotel_state.json` / `state/restaurant_state.json` / `state/train_state.json` / `state/taxi_state.json`
-- 用户余额：`users.json`
+- 联系人与余额：`users.json`
 - Attraction 无独立 state 文件，仅维护内存 booking 列表
 
 ### 评测现状
@@ -92,11 +92,11 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
   返回完整静态信息（地址/电话/postcode/parking/breakfast/checkout_time/room_types 等）；可选 `date/nights/room_request/available_only/max_total_price` 进行可订与价格筛选。
 - `hotel_check_availability_and_price(hotel_id, check_in_date, nights, room_request)`  
   返回库存 + 每日价格 + 总价。
-- `hotel_book(hotel_id, check_in_date, nights, room_request, guest_info, user_id, pay_amount)`  
-  `guest_info` 必须包含 `name` 与 `phone`；校验 `pay_amount == total_price`，扣余额，写 booking + 扣库存。
-- `hotel_modify(booking_id, changes, user_id, pay_amount)`  
+- `hotel_book(hotel_id, check_in_date, nights, room_request, guest_info, pay_amount)`  
+  `guest_info` 必须包含 `name` 与 `phone`；校验 `pay_amount == total_price`，按联系人余额扣款并写 booking + 扣库存。
+- `hotel_modify(booking_id, changes, contact_name, contact_phone, pay_amount)`  
   计算差价：`delta > 0` 时校验支付并扣余额；`delta < 0` 退款入余额。
-- `hotel_cancel(booking_id)`  
+- `hotel_cancel(booking_id, contact_name, contact_phone)`  
   释放库存并退款入余额。
 - `hotel_get_booking(booking_id)`  
   用于查询订单详情，支持“已有订单再改/退订”的场景。
@@ -108,64 +108,64 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
   返回完整静态信息（地址/电话/postcode/location/food/pricerange/accepts_reservations/open_hours/table_types）；可选 `date/time/people/available_only` 进行可订筛选。
 - `restaurant_check_availability(rest_id, date, time, people)`  
   校验是否接受预约、是否在营业时间、是否有合适桌型库存。
-- `restaurant_book(rest_id, date, time, people, user_id, contact_name=None, contact_phone=None, special_requests=None)`  
-  需提供 `contact_name` 或 `contact_phone`（至少一个）；写 booking + 扣库存（餐厅暂不计算价格、不走支付）。
-- `restaurant_modify(booking_id, changes, user_id)`  
+- `restaurant_book(rest_id, date, time, people, contact_name, contact_phone, special_requests=None)`  
+  需提供 `contact_name` 与 `contact_phone`；写 booking + 扣库存（餐厅暂不计算价格、不走支付）。
+- `restaurant_modify(booking_id, changes, contact_name, contact_phone)`  
   改时间/人数/餐厅，重新校验库存与营业时间。
-- `restaurant_cancel(booking_id)`  
+- `restaurant_cancel(booking_id, contact_name, contact_phone)`  
   释放库存。
 - `restaurant_get_booking(booking_id)`  
   查询订单详情。
-- `restaurant_list_bookings(user_id)`  
-  按用户列出餐厅订单列表。
+- `restaurant_list_bookings(contact_name, contact_phone)`  
+  按联系人列出餐厅订单列表。
 
 ### Train
 - `train_search(departure, destination, date, leave_after=None, arrive_by=None, train_class=None, people=None, seat_preference=None, max_price=None, available_only=None)`  
   强制使用 date（YYYY-MM-DD），用 date 匹配 weekday；可选筛选座位可用性与最高价格。
 - `train_check_seats(train_id, date, class, people, seat_preference=None)`  
   返回可用座位与建议分配；偏好不足时允许 fallback。
-- `train_book(train_id, date, class, people, user_id, pay_amount, seat_preference=None, passenger_names=None)`  
-  校验 `pay_amount == total_price`，扣余额，写 booking + 扣座位。
-- `train_modify(booking_id, changes, user_id, pay_amount)`  
+- `train_book(train_id, date, class, people, contact_name, contact_phone, pay_amount, seat_preference=None, passenger_names=None)`  
+  校验 `pay_amount == total_price`，按联系人余额扣款，写 booking + 扣座位。
+- `train_modify(booking_id, changes, contact_name, contact_phone, pay_amount)`  
   改期/改舱/改人数/改偏好，差价补退。
-- `train_cancel(booking_id)`  
+- `train_cancel(booking_id, contact_name, contact_phone)`  
   释放座位并退款。
 - `train_get_booking(booking_id)`  
   查询订单详情。
-- `train_list_bookings(user_id)`  
-  按用户列出火车订单列表。
+- `train_list_bookings(contact_name, contact_phone)`  
+  按联系人列出火车订单列表。
 
 ### Taxi
 - `taxi_search(pickup_place_id, dropoff_place_id, date=None, time=None, people=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None, max_fare=None)`  
   仅支持 A→B 路线；可按时间/容量/价格筛选有班次可用的车。
 - `taxi_estimate_by_route(pickup_place_id, dropoff_place_id, taxi_id=None, people=None, date=None, time=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None)`  
   Haversine 距离估价；若未指定 taxi_id，则返回当前可用的最便宜方案。
-- `taxi_request(taxi_id, pickup_place_id, dropoff_place_id, date, time, people, user_id, pay_amount, contact_name=None, contact_phone=None)`  
-  必须提供 contact_name 或 contact_phone；校验 `pay_amount` 与估价一致，扣余额并写 booking。
-- `taxi_modify(booking_id, changes, user_id, pay_amount)`  
+- `taxi_request(taxi_id, pickup_place_id, dropoff_place_id, date, time, people, pay_amount, contact_name, contact_phone)`  
+  必须提供 contact_name 与 contact_phone；校验 `pay_amount` 与估价一致，扣余额并写 booking。
+- `taxi_modify(booking_id, changes, contact_name, contact_phone, pay_amount)`  
   改时间/人数/路线/车辆，差价补退。
-- `taxi_cancel(booking_id)`  
+- `taxi_cancel(booking_id, contact_name, contact_phone)`  
   取消并退款。
 - `taxi_get_booking(booking_id)`  
   查询订单详情。
-- `taxi_list_bookings(user_id)`  
-  按用户列出出租车订单列表。
+- `taxi_list_bookings(contact_name, contact_phone)`  
+  按联系人列出出租车订单列表。
 
 ### Attraction
 - `attraction_search(filters)`  
   返回完整静态信息（地址/电话/postcode/location/type/accepts_reservations/openhours/entrance_fee 等）。
 - `attraction_check_availability(attraction_id, date, people)`  
   校验是否接受预约、是否有票价（entrance_fee 含数字），不分时段/不做容量限制。
-- `attraction_book(attraction_id, date, people, user_id, contact_name=None, contact_phone=None)`  
+- `attraction_book(attraction_id, date, people, contact_name, contact_phone)`  
   写 booking（不分时段/不做容量限制）。
-- `attraction_modify(booking_id, changes, user_id)`  
+- `attraction_modify(booking_id, changes, contact_name, contact_phone)`  
   改日期/人数/景点，重新校验可预约条件。
-- `attraction_cancel(booking_id)`  
+- `attraction_cancel(booking_id, contact_name, contact_phone)`  
   取消预约。
 - `attraction_get_booking(booking_id)`  
   查询订单详情。
-- `attraction_list_bookings(user_id)`  
-  按用户列出景点订单列表。
+- `attraction_list_bookings(contact_name, contact_phone)`  
+  按联系人列出景点订单列表。
 
 ### Hospital / Police
 - `hospital_search(filters)` / `hospital_get_details(hospital_id)`  
@@ -181,11 +181,11 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 
 ## 支付系统（简化版，带余额）
 
-- 用户数据源：`users.json`，每个用户包含 `user_id`、`name`、`balance`、`bookings`。
+- 联系人数据源：`users.json`，每个联系人包含 `name`、`phone`、`balance`、`bookings`。
 - 订单记录：每个 booking 保存 `total_price` 与 `payment_history`。
 - 支付校验（对齐 airline 逻辑，但只保留余额）：
   - `pay_amount` 必须等于系统计算出的 `total_price`（或改订的 `delta`）。
-  - `user.balance` 必须 >= `pay_amount`。
+  - `contact.balance` 必须 >= `pay_amount`。
   - 成功后扣余额并记录 payment。
 - 退款规则：
   - `modify` 造成 `delta < 0` 时，将差额退回余额并记录负数 payment。

@@ -13,7 +13,7 @@
 
 - mw_hotel_01：预订 hotel_1（acorn guest house）双人房 2 晚并支付。
 - mw_restaurant_01：预订 rest_0 午餐桌位（12:30，2 人）。
-- mw_train_01：预订 TR7075 标准舱 2 人，偏好 window。
+- mw_train_01：预订 TR7075 标准舱 2 人并支付。
 - mw_taxi_01：预订 taxi_1 从 hotel_2 到 rest_0（10:00）。
 - mw_attraction_01：预订 attraction_3（ballare）2 人。
 - mw_hospital_01：查询 Addenbrooke's Hospital 急诊科地址/电话。
@@ -23,13 +23,13 @@
 
 ### 评测取舍
 - 当前 reward_basis 使用 DB，因此最终 DB hash 一致即可通过，动作路径允许不同。
-- 为了减少 DB hash 偏差，任务文本尽量只要求关键字段（避免 contact_name/seat_preference 这类易被省略的字段）。
+- 为了减少 DB hash 偏差，任务文本尽量只要求关键字段（避免 seat_preference 等易被省略的字段）。
 - 如果需要强约束“必须调用某工具/参数”，再使用 ACTION 评价或 env_assertions。
 
-### user_id 与支付
-- user_id 只在涉及金额的工具中必须提供（hotel/train/taxi 的 book/modify/cancel）。
-- 不提供 user 查询工具，迫使 agent 直接向用户询问 user_id。
-- 非支付类工具（restaurant/attraction 查询或预订）不要求 user_id。
+### 联系人与支付
+- 涉及金额的工具（hotel/train/taxi 的 book/modify/cancel）必须提供 contact_name + contact_phone，用于余额校验。
+- 不提供联系人查询工具，迫使 agent 直接向用户询问姓名与电话。
+- 非支付类工具（restaurant/attraction 查询或预订）同样要求联系人，用于锁定预订人。
 
 ### Train 任务约束
 - train_search 支持可选 train_id，避免只有 ID 时无法检索。
@@ -37,13 +37,13 @@
 
 ### Taxi 可控性
 - taxi_state 支持 allowed_taxi_ids，用于任务级别锁定可用车辆，保证唯一解。
-- 若 contact_name 存在则忽略 contact_phone（避免模型传不同电话导致 DB hash 不一致）。
+- 预订/修改/取消必须提供 contact_name 与 contact_phone，避免身份歧义。
 
 ### Restaurant 联系人
 - 预订/修改/取消必须提供 contact_name 与 contact_phone，用于锁定预订人。
 
 ### Attraction 联系人
-- attraction_book/modify 不保存联系人信息，避免模型自由补全导致 DB hash 波动。
+- attraction_book/modify 保存 contact_name 与 contact_phone，用于锁定预订人。
 
 ## 单域场景（基础多步）
 

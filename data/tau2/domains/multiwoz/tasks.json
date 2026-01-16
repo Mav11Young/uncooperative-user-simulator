@@ -12,7 +12,7 @@
         "task_instructions": "Book a double room at Acorn Guest House (hotel_1) for 2 nights starting 2026-01-06. Use guest name 'Liu Wei' and phone '07111111111'. Pay the exact total price and give me the booking reference.",
         "domain": "multiwoz",
         "reason_for_call": "I need a hotel booking in Cambridge.",
-        "known_info": "Your user id is user_001.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
         "unknown_info": null
       }
     },
@@ -29,7 +29,6 @@
             "nights": 2,
             "room_request": {"double": 1},
             "guest_info": {"name": "Liu Wei", "phone": "07111111111"},
-            "user_id": "user_001",
             "pay_amount": 203
           },
           "compare_args": null
@@ -52,10 +51,10 @@
     "user_scenario": {
       "persona": null,
       "instructions": {
-        "task_instructions": "Book a table at Pizza Hut City Centre (rest_0) for 2 people on 2026-01-06 at 12:30. Use contact name 'Liu Wei' and phone '07123 456789'.",
+        "task_instructions": "Book a table at Pizza Hut City Centre (rest_0) for 2 people on 2026-01-06 at 12:30. Use contact name 'Liu Wei' and phone '07111111111'.",
         "domain": "multiwoz",
         "reason_for_call": "I want to reserve lunch.",
-        "known_info": "Your user id is user_001.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
         "unknown_info": null
       }
     },
@@ -72,7 +71,7 @@
             "time": "12:30",
             "people": 2,
             "contact_name": "Liu Wei",
-            "contact_phone": "07123 456789"
+            "contact_phone": "07111111111"
           },
           "compare_args": null
         }
@@ -97,7 +96,7 @@
         "task_instructions": "Book 2 standard class seats on train TR7075 from Cambridge to London Kings Cross on 2026-01-05. Passenger names are John Smith and Sarah Smith. Pay the exact total price and give me the reference.",
         "domain": "multiwoz",
         "reason_for_call": "I need a train ticket.",
-        "known_info": "Your user id is user_001.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
         "unknown_info": null
       }
     },
@@ -113,7 +112,8 @@
             "date": "2026-01-05",
             "train_class": "standard",
             "people": 2,
-            "user_id": "user_001",
+            "contact_name": "Liu Wei",
+            "contact_phone": "07111111111",
             "pay_amount": 47.2,
             "passenger_names": [
               "John Smith",
@@ -140,10 +140,10 @@
     "user_scenario": {
       "persona": null,
       "instructions": {
-        "task_instructions": "Book taxi_1 for 2 people on 2026-01-05 at 10:00 from hotel_2 to rest_0. Use contact name 'Liu Wei'. Pay the exact estimated fare and share the reference.",
+        "task_instructions": "Book taxi_1 for 2 people on 2026-01-05 at 10:00 from hotel_2 to rest_0. Use contact name 'Liu Wei' and phone '07111111111'. Pay the exact estimated fare and share the reference.",
         "domain": "multiwoz",
         "reason_for_call": "I need a taxi ride.",
-        "known_info": "Your user id is user_001.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
         "unknown_info": null
       }
     },
@@ -171,9 +171,9 @@
             "date": "2026-01-05",
             "time": "10:00",
             "people": 2,
-            "user_id": "user_001",
             "pay_amount": 9.74,
-            "contact_name": "Liu Wei"
+            "contact_name": "Liu Wei",
+            "contact_phone": "07111111111"
           },
           "compare_args": null
         }
@@ -195,10 +195,10 @@
     "user_scenario": {
       "persona": null,
       "instructions": {
-        "task_instructions": "Book 2 tickets at Ballare (attraction_3) for 2026-01-07 and give me the reference.",
+        "task_instructions": "Book 2 tickets at Ballare (attraction_3) for 2026-01-07. Use contact name 'Liu Wei' and phone '07111111111', and give me the reference.",
         "domain": "multiwoz",
         "reason_for_call": "I need attraction tickets.",
-        "known_info": "Your user id is user_001.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
         "unknown_info": null
       }
     },
@@ -213,7 +213,8 @@
             "attraction_id": "attraction_3",
             "date": "2026-01-07",
             "people": 2,
-            "user_id": "user_001"
+            "contact_name": "Liu Wei",
+            "contact_phone": "07111111111"
           },
           "compare_args": null
         }

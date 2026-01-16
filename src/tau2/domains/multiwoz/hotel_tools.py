@@ -2,7 +2,8 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
-from tau2.domains.multiwoz.data_model import Hotel, MultiWOZDB, User
+from tau2.domains.multiwoz.data_model import Contact, Hotel, MultiWOZDB
+from tau2.domains.multiwoz.utils import contact_key
 
 
 class HotelTools(ToolKitBase):
@@ -10,12 +11,23 @@ class HotelTools(ToolKitBase):
 
     db: MultiWOZDB
 
-    def _get_user(self, user_id: str) -> User:
-        if not user_id:
-            raise ValueError("user_id is required for payment")
-        if user_id not in self.db.users:
-            raise ValueError(f"User {user_id} not found")
-        return self.db.users[user_id]
+    def _get_contact(self, contact_name: str, contact_phone: str) -> Contact:
+        if not contact_name or not contact_phone:
+            raise ValueError("contact_name and contact_phone are required for payment")
+        key = contact_key(contact_name, contact_phone)
+        if key not in self.db.contacts:
+            raise ValueError(f"Contact {contact_name} {contact_phone} not found")
+        return self.db.contacts[key]
+
+    def _ensure_contact_matches_guest(
+        self, guest_info: Optional[Dict[str, Any]], contact_name: str, contact_phone: str
+    ) -> None:
+        if not guest_info:
+            raise ValueError("guest_info missing from booking")
+        guest_key = contact_key(guest_info.get("name", ""), guest_info.get("phone", ""))
+        provided_key = contact_key(contact_name, contact_phone)
+        if guest_key != provided_key:
+            raise ValueError("Contact does not match booking guest_info")
 
     def _get_hotel_state(self) -> Dict[str, Any]:
         if not self.db.hotel_state:
@@ -357,11 +369,11 @@ class HotelTools(ToolKitBase):
         nights: int,
         room_request: Any,
         guest_info: Optional[Dict[str, Any]],
-        user_id: str,
         pay_amount: int,
     ) -> Dict[str, Any]:
-        """Book a hotel stay and deduct user balance."""
+        """Book a hotel stay and deduct contact balance."""
         guest_info = self._require_guest_info(guest_info)
+        contact = self._get_contact(guest_info["name"], guest_info["phone"])
         availability = self._check_availability_and_price(
             hotel_id=hotel_id,
             check_in_date=check_in_date,
@@ -376,12 +388,11 @@ class HotelTools(ToolKitBase):
                 f"pay_amount {pay_amount} does not match total_price {total_price}"
             )
 
-        user = self._get_user(user_id)
-        if user.balance < pay_amount:
+        if contact.balance < pay_amount:
             raise ValueError(
-                f"Insufficient balance: {user.balance} < {pay_amount}"
+                f"Insufficient balance: {contact.balance} < {pay_amount}"
             )
-        user.balance -= pay_amount
+        contact.balance -= pay_amount
 
         booking_id = self._get_new_hotel_booking_id()
         reference = self._get_new_hotel_reference(booking_id)
@@ -400,7 +411,6 @@ class HotelTools(ToolKitBase):
         booking = {
             "booking_id": booking_id,
             "reference": reference,
-            "user_id": user_id,
             "hotel_id": availability["hotel_id"],
             "check_in_date": check_in_date,
             "nights": nights,
@@ -411,8 +421,8 @@ class HotelTools(ToolKitBase):
             "guest_info": guest_info,
         }
         self._get_hotel_state()["bookings"].append(booking)
-        if booking_id not in user.bookings:
-            user.bookings.append(booking_id)
+        if booking_id not in contact.bookings:
+            contact.bookings.append(booking_id)
         return booking
 
     @is_tool(ToolType.WRITE)
@@ -420,15 +430,18 @@ class HotelTools(ToolKitBase):
         self,
         booking_id: str,
         changes: Dict[str, Any],
-        user_id: str,
+        contact_name: str,
+        contact_phone: str,
         pay_amount: int,
     ) -> Dict[str, Any]:
         """Modify a hotel booking and charge/refund balance difference."""
         booking = self._get_hotel_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
-        if booking.get("user_id") != user_id:
-            raise ValueError(f"Booking {booking_id} does not belong to {user_id}")
+        self._ensure_contact_matches_guest(
+            booking.get("guest_info"), contact_name, contact_phone
+        )
+        contact = self._get_contact(contact_name, contact_phone)
 
         hotel_id = booking["hotel_id"]
         current_dates = self._get_stay_dates(
@@ -449,6 +462,9 @@ class HotelTools(ToolKitBase):
         new_guest_info = changes.get("guest_info")
         if new_guest_info is not None:
             new_guest_info = self._require_guest_info(new_guest_info)
+            self._ensure_contact_matches_guest(
+                new_guest_info, contact_name, contact_phone
+            )
         else:
             new_guest_info = booking.get("guest_info")
 
@@ -482,8 +498,7 @@ class HotelTools(ToolKitBase):
                 f"pay_amount {pay_amount} does not match price delta {delta}"
             )
 
-        user = self._get_user(user_id)
-        if delta > 0 and user.balance < delta:
+        if delta > 0 and contact.balance < delta:
             self._apply_inventory_delta(
                 hotel_id,
                 current_dates,
@@ -491,13 +506,13 @@ class HotelTools(ToolKitBase):
                 delta=-1,
             )
             raise ValueError(
-                f"Insufficient balance: {user.balance} < {delta}"
+                f"Insufficient balance: {contact.balance} < {delta}"
             )
 
         if delta > 0:
-            user.balance -= delta
+            contact.balance -= delta
         elif delta < 0:
-            user.balance += abs(delta)
+            contact.balance += abs(delta)
 
         self._apply_inventory_delta(
             availability["hotel_id"],
@@ -526,20 +541,25 @@ class HotelTools(ToolKitBase):
         return booking
 
     @is_tool(ToolType.WRITE)
-    def hotel_cancel(self, booking_id: str) -> Dict[str, Any]:
+    def hotel_cancel(
+        self, booking_id: str, contact_name: str, contact_phone: str
+    ) -> Dict[str, Any]:
         """Cancel a hotel booking and refund full amount."""
         booking = self._get_hotel_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
+        self._ensure_contact_matches_guest(
+            booking.get("guest_info"), contact_name, contact_phone
+        )
 
         hotel_id = booking["hotel_id"]
         dates = self._get_stay_dates(booking["check_in_date"], int(booking["nights"]))
         room_request = self._normalize_room_request(booking["room_request"])
         self._apply_inventory_delta(hotel_id, dates, room_request, delta=1)
 
-        user = self._get_user(booking["user_id"])
+        contact = self._get_contact(contact_name, contact_phone)
         refund_amount = int(booking["total_price"])
-        user.balance += refund_amount
+        contact.balance += refund_amount
 
         booking.setdefault("payment_history", []).append(
             {
@@ -556,13 +576,20 @@ class HotelTools(ToolKitBase):
         return self._get_hotel_booking(booking_id)
 
     @is_tool(ToolType.READ)
-    def hotel_list_bookings(self, user_id: str) -> List[Dict[str, Any]]:
-        """List hotel bookings for a user."""
-        user = self._get_user(user_id)
-        booking_ids = set(user.bookings)
+    def hotel_list_bookings(
+        self, contact_name: str, contact_phone: str
+    ) -> List[Dict[str, Any]]:
+        """List hotel bookings for a contact."""
+        contact = self._get_contact(contact_name, contact_phone)
+        booking_ids = set(contact.bookings)
+        target_key = contact_key(contact_name, contact_phone)
         bookings = []
         for booking in self._get_hotel_state().get("bookings", []):
-            if booking.get("booking_id") in booking_ids:
+            guest_info = booking.get("guest_info") or {}
+            guest_key = contact_key(
+                guest_info.get("name", ""), guest_info.get("phone", "")
+            )
+            if booking.get("booking_id") in booking_ids or guest_key == target_key:
                 bookings.append(booking)
         return bookings
 

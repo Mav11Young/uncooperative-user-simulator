@@ -55,3 +55,9 @@
 - train 支持 train_class 与 seat_preference 的大小写归一化。
 - hotel 仅保留 guest_info 的 name 与 phone，忽略其他字段。
 - hotel room_request 支持 {room_type, number_of_rooms} 结构。
+
+## 2026-01-17
+- 支付与身份校验改为 contact_name + contact_phone，移除 user_id 依赖。
+- users.json 调整为 contacts 列表，按姓名+电话唯一并维护余额。
+- hotel/train/taxi/attraction 工具签名与 booking 结构更新为联系人字段，修改/取消需匹配联系人。
+- tasks.json 与文档同步更新联系人参数与说明。

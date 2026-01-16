@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 # 获取当前文件所在目录的父级目录的父级目录... 找到项目根目录
@@ -23,3 +24,9 @@ TAXI_STATE_PATH = MULTIWOZ_STATE_DIR / "taxi_state.json"
 ATTRACTION_STATE_PATH = MULTIWOZ_STATE_DIR / "attraction_state.json"
 MULTIWOZ_POLICY_PATH = MULTIWOZ_DATA_DIR / "policy.md"
 MULTIWOZ_TASK_SET_PATH = MULTIWOZ_DATA_DIR / "tasks.json"
+
+
+def contact_key(name: str, phone: str) -> str:
+    clean_name = str(name).strip().lower()
+    clean_phone = re.sub(r"\s+", "", str(phone)).strip().lower()
+    return f"{clean_name}|{clean_phone}"

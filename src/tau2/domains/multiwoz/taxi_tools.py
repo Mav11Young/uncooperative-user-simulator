@@ -3,7 +3,8 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
-from tau2.domains.multiwoz.data_model import MultiWOZDB, Taxi
+from tau2.domains.multiwoz.data_model import Contact, MultiWOZDB, Taxi
+from tau2.domains.multiwoz.utils import contact_key
 
 
 class TaxiTools(ToolKitBase):
@@ -17,6 +18,24 @@ class TaxiTools(ToolKitBase):
         if "bookings" not in self.db.taxi_state:
             self.db.taxi_state["bookings"] = []
         return self.db.taxi_state
+
+    def _get_contact(self, contact_name: str, contact_phone: str) -> Contact:
+        if not contact_name or not contact_phone:
+            raise ValueError("contact_name and contact_phone are required for payment")
+        key = contact_key(contact_name, contact_phone)
+        if key not in self.db.contacts:
+            raise ValueError(f"Contact {contact_name} {contact_phone} not found")
+        return self.db.contacts[key]
+
+    def _ensure_booking_contact(
+        self, booking: Dict[str, Any], contact_name: str, contact_phone: str
+    ) -> None:
+        booking_key = contact_key(
+            booking.get("contact_name", ""), booking.get("contact_phone", "")
+        )
+        provided_key = contact_key(contact_name, contact_phone)
+        if booking_key != provided_key:
+            raise ValueError("Contact does not match booking")
 
     def _get_allowed_taxi_ids(self) -> Optional[set]:
         state = self._get_taxi_state()
@@ -133,12 +152,9 @@ class TaxiTools(ToolKitBase):
             return False
         return True
 
-    def _require_contact(
-        self, contact_name: Optional[str], contact_phone: Optional[str]
-    ) -> tuple[Optional[str], Optional[str]]:
-        if not contact_name and not contact_phone:
-            raise ValueError("contact_name or contact_phone is required")
-        return contact_name, contact_phone
+    def _require_contact(self, contact_name: str, contact_phone: str) -> None:
+        if not contact_name or not contact_phone:
+            raise ValueError("contact_name and contact_phone are required")
 
     def _estimate_fare(self, taxi: Taxi, distance_km: float) -> float:
         if taxi.base_fare is None or taxi.price_per_km is None:
@@ -313,17 +329,13 @@ class TaxiTools(ToolKitBase):
         date: str,
         time: str,
         people: int,
-        user_id: str,
         pay_amount: float,
-        contact_name: Optional[str] = None,
-        contact_phone: Optional[str] = None,
+        contact_name: str,
+        contact_phone: str,
     ) -> Dict[str, Any]:
         """Book a taxi ride."""
-        contact_name, contact_phone = self._require_contact(
-            contact_name, contact_phone
-        )
-        if contact_name:
-            contact_phone = None
+        self._require_contact(contact_name, contact_phone)
+        contact = self._get_contact(contact_name, contact_phone)
         taxi = self._get_taxi(taxi_id)
         allowed_taxis = self._get_allowed_taxi_ids()
         if allowed_taxis and taxi.taxi_id not in allowed_taxis:
@@ -344,10 +356,11 @@ class TaxiTools(ToolKitBase):
                 f"pay_amount {pay_amount} does not match estimated_fare {estimate}"
             )
 
-        user = self._get_user(user_id)
-        if user.balance < estimate:
-            raise ValueError(f"Insufficient balance: {user.balance} < {estimate}")
-        user.balance -= estimate
+        if contact.balance < estimate:
+            raise ValueError(
+                f"Insufficient balance: {contact.balance} < {estimate}"
+            )
+        contact.balance -= estimate
 
         booking_id = self._get_new_taxi_booking_id()
         reference = self._get_new_taxi_reference(booking_id)
@@ -355,7 +368,6 @@ class TaxiTools(ToolKitBase):
         booking = {
             "booking_id": booking_id,
             "reference": reference,
-            "user_id": user_id,
             "taxi_id": taxi_id,
             "pickup_place_id": pickup_place_id,
             "dropoff_place_id": dropoff_place_id,
@@ -372,8 +384,8 @@ class TaxiTools(ToolKitBase):
             "status": "booked",
         }
         self._get_taxi_state()["bookings"].append(booking)
-        if booking_id not in user.bookings:
-            user.bookings.append(booking_id)
+        if booking_id not in contact.bookings:
+            contact.bookings.append(booking_id)
         return booking
 
     @is_tool(ToolType.WRITE)
@@ -381,15 +393,15 @@ class TaxiTools(ToolKitBase):
         self,
         booking_id: str,
         changes: Dict[str, Any],
-        user_id: str,
+        contact_name: str,
+        contact_phone: str,
         pay_amount: float,
     ) -> Dict[str, Any]:
         """Modify a taxi booking."""
         booking = self._get_taxi_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
-        if booking.get("user_id") != user_id:
-            raise ValueError(f"Booking {booking_id} does not belong to {user_id}")
+        self._ensure_booking_contact(booking, contact_name, contact_phone)
 
         new_taxi_id = changes.get("taxi_id", booking["taxi_id"])
         new_pickup = changes.get("pickup_place_id", booking["pickup_place_id"])
@@ -398,19 +410,17 @@ class TaxiTools(ToolKitBase):
         new_time = changes.get("time", booking["time"])
         new_people = int(changes.get("people", booking["people"]))
 
-        new_contact_name = (
-            changes["contact_name"]
-            if "contact_name" in changes
-            else booking.get("contact_name")
-        )
-        new_contact_phone = (
-            changes["contact_phone"]
-            if "contact_phone" in changes
-            else booking.get("contact_phone")
-        )
-        self._require_contact(new_contact_name, new_contact_phone)
-        if new_contact_name:
-            new_contact_phone = None
+        new_contact_name = booking.get("contact_name")
+        new_contact_phone = booking.get("contact_phone")
+        if "contact_name" in changes or "contact_phone" in changes:
+            proposed_name = changes.get("contact_name", new_contact_name)
+            proposed_phone = changes.get("contact_phone", new_contact_phone)
+            if contact_key(proposed_name, proposed_phone) != contact_key(
+                contact_name, contact_phone
+            ):
+                raise ValueError("Contact change is not allowed")
+            new_contact_name = proposed_name
+            new_contact_phone = proposed_phone
 
         taxi = self._get_taxi(new_taxi_id)
         if (taxi.accepts_reservations or "").lower() != "yes":
@@ -434,14 +444,14 @@ class TaxiTools(ToolKitBase):
                 f"pay_amount {pay_amount} does not match price delta {delta}"
             )
 
-        user = self._get_user(user_id)
-        if delta > 0 and user.balance < delta:
-            raise ValueError(f"Insufficient balance: {user.balance} < {delta}")
+        contact = self._get_contact(contact_name, contact_phone)
+        if delta > 0 and contact.balance < delta:
+            raise ValueError(f"Insufficient balance: {contact.balance} < {delta}")
 
         if delta > 0:
-            user.balance -= delta
+            contact.balance -= delta
         elif delta < 0:
-            user.balance += abs(delta)
+            contact.balance += abs(delta)
 
         if delta != 0:
             booking.setdefault("payment_history", []).append(
@@ -468,15 +478,18 @@ class TaxiTools(ToolKitBase):
         return booking
 
     @is_tool(ToolType.WRITE)
-    def taxi_cancel(self, booking_id: str) -> Dict[str, Any]:
+    def taxi_cancel(
+        self, booking_id: str, contact_name: str, contact_phone: str
+    ) -> Dict[str, Any]:
         """Cancel a taxi booking and refund balance."""
         booking = self._get_taxi_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
 
-        user = self._get_user(booking["user_id"])
+        self._ensure_booking_contact(booking, contact_name, contact_phone)
+        contact = self._get_contact(contact_name, contact_phone)
         refund_amount = float(booking["estimated_fare"])
-        user.balance += refund_amount
+        contact.balance += refund_amount
 
         booking.setdefault("payment_history", []).append(
             {
@@ -493,12 +506,18 @@ class TaxiTools(ToolKitBase):
         return self._get_taxi_booking(booking_id)
 
     @is_tool(ToolType.READ)
-    def taxi_list_bookings(self, user_id: str) -> List[Dict[str, Any]]:
-        """List taxi bookings for a user."""
-        user = self._get_user(user_id)
-        booking_ids = set(user.bookings)
+    def taxi_list_bookings(
+        self, contact_name: str, contact_phone: str
+    ) -> List[Dict[str, Any]]:
+        """List taxi bookings for a contact."""
+        contact = self._get_contact(contact_name, contact_phone)
+        booking_ids = set(contact.bookings)
+        target_key = contact_key(contact_name, contact_phone)
         bookings = []
         for booking in self._get_taxi_state().get("bookings", []):
-            if booking.get("booking_id") in booking_ids:
+            booking_key = contact_key(
+                booking.get("contact_name", ""), booking.get("contact_phone", "")
+            )
+            if booking.get("booking_id") in booking_ids or booking_key == target_key:
                 bookings.append(booking)
         return bookings

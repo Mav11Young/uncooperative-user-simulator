@@ -106,10 +106,11 @@ price_per_km | int | Per-kilometer fare
 ### users.json
 Field | Type | Notes
 ---|---|---
-user_id | string | Must be unique, recommended format: user_<num>
-name | string |
-balance | number | Remaining balance for payments (float allowed)
-bookings | list | Booking IDs for this user
+contacts | list | Contact entries
+contacts[].name | string |
+contacts[].phone | string |
+contacts[].balance | number | Remaining balance for payments (float allowed)
+contacts[].bookings | list | Booking IDs for this contact
 
 ## State Schemas (Type-Level State)
 
@@ -124,7 +125,7 @@ calendar | map | calendar[date] -> weekday (monday..sunday)
 room_types | map | room_types[hotel_id][room_type] -> {capacity, min_price}
 inventory | map | inventory[hotel_id][date][room_type] -> int
 daily_prices | map | daily_prices[hotel_id][date][room_type] -> price (integer)
-bookings | list | booking entries (booking_id, reference, user_id, hotel_id, check_in_date, nights, room_request, total_price, payment_history, status, guest_info{name,phone})
+bookings | list | booking entries (booking_id, reference, hotel_id, check_in_date, nights, room_request, total_price, payment_history, status, guest_info{name,phone}; guest_info 用作支付联系人)
 
 ### restaurant_state.json
 Field | Type | Notes
@@ -143,7 +144,7 @@ classes | list | ["standard","first","business"]
 seat_positions_by_class | map | seat letters per class, e.g. standard=[A,B,C,D], first=[A,D]
 seat_map_by_class | map | seat positions per class, e.g. {standard:{A:window}, first:{A:window+aisle}}
 seat_inventory | map | seat_inventory[train_id][date][class][seat] -> int
-bookings | list | booking entries (booking_id, reference, user_id, train_id, date, class, people, seat_preference, preference_satisfied, seat_assignments, passenger_names, total_price, payment_history, status)
+bookings | list | booking entries (booking_id, reference, train_id, date, class, people, contact_name, contact_phone, seat_preference, preference_satisfied, seat_assignments, passenger_names, total_price, payment_history, status)
 
 ### taxi_state.json
 Field | Type | Notes
@@ -152,11 +153,11 @@ date_range | object | {start_date, end_date} in YYYY-MM-DD
 calendar | map | calendar[date] -> weekday (monday..sunday)
 driver_shifts | map | driver_shifts[taxi_id][date] -> {start,end}; missing date means off
 allowed_taxi_ids | list | optional allowlist; if set, only these taxis are considered
-bookings | list | booking entries (booking_id, reference, user_id, taxi_id, pickup_place_id, dropoff_place_id, date, time, people, distance_km, estimated_fare, contact_name?, contact_phone?, payment_history, status)
+bookings | list | booking entries (booking_id, reference, taxi_id, pickup_place_id, dropoff_place_id, date, time, people, distance_km, estimated_fare, contact_name, contact_phone, payment_history, status)
 
 ## In-Memory State
 
 ### attraction_state (no JSON file)
 Field | Type | Notes
 ---|---|---
-bookings | list | booking entries (booking_id, reference, user_id, attraction_id, date, people, contact_name?, contact_phone?, status); attraction 工具默认不写联系人
+bookings | list | booking entries (booking_id, reference, attraction_id, date, people, contact_name, contact_phone, status)

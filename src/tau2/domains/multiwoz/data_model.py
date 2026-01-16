@@ -5,9 +5,9 @@ class Payment(BaseModel):
     payment_id: str
     amount: int
 
-class User(BaseModel):
-    user_id: str
+class Contact(BaseModel):
     name: str
+    phone: str
     balance: float
     bookings: List[str] = Field(default_factory=list)
 
@@ -104,7 +104,7 @@ class MultiWOZDB(BaseModel):
     taxis: List[Taxi] = Field(default_factory=list)
     hospitals: List[Hospital] = Field(default_factory=list)
     police: List[Police] = Field(default_factory=list)
-    users: Dict[str, User] = Field(default_factory=dict)
+    contacts: Dict[str, Contact] = Field(default_factory=dict)
     hotel_state: Dict[str, Any] = Field(default_factory=dict)
     restaurant_state: Dict[str, Any] = Field(default_factory=dict)
     train_state: Dict[str, Any] = Field(default_factory=dict)
