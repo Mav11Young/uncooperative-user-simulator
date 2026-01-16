@@ -144,6 +144,8 @@ class GeoTools(ToolKitBase):
         origin = self._geo_resolve_place(place_id)
         if max_k <= 0:
             raise ValueError("max_k must be a positive integer")
+        if max_distance_km is not None and float(max_distance_km) <= 0:
+            raise ValueError("max_distance_km must be a positive number")
         category = category.lower()
 
         results: List[Dict[str, Any]] = []

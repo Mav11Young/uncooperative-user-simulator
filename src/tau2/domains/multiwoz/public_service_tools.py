@@ -9,6 +9,16 @@ class PublicServiceTools(ToolKitBase):
 
     db: MultiWOZDB
 
+    def _normalize_text(self, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        return str(value).strip().lower()
+
+    def _normalize_phone(self, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        return str(value).replace(" ", "").strip().lower()
+
     def _resolve_hospital_id(self, hospital_id_or_name: str) -> str:
         for hosp in self.db.hospitals:
             if str(hosp.id).lower() == str(hospital_id_or_name).lower():
@@ -69,11 +79,11 @@ class PublicServiceTools(ToolKitBase):
                 continue
             if department and (hosp.department or "").lower() != department.lower():
                 continue
-            if phone and (hosp.phone or "").lower() != phone.lower():
+            if phone and self._normalize_phone(hosp.phone) != self._normalize_phone(phone):
                 continue
             if address and (hosp.address or "").lower() != address.lower():
                 continue
-            if postcode and (hosp.postcode or "").lower() != postcode.lower():
+            if postcode and self._normalize_text(hosp.postcode) != self._normalize_text(postcode):
                 continue
             results.append(hosp.model_dump())
         return results
@@ -99,11 +109,11 @@ class PublicServiceTools(ToolKitBase):
                 continue
             if name and (police.name or "").lower() != name.lower():
                 continue
-            if phone and (police.phone or "").lower() != phone.lower():
+            if phone and self._normalize_phone(police.phone) != self._normalize_phone(phone):
                 continue
             if address and (police.address or "").lower() != address.lower():
                 continue
-            if postcode and (police.postcode or "").lower() != postcode.lower():
+            if postcode and self._normalize_text(police.postcode) != self._normalize_text(postcode):
                 continue
             results.append(police.model_dump())
         return results

@@ -200,11 +200,17 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 - `police_search(filters)` / `police_get_details(police_id)`  
   按名称/电话/地址/邮编检索警局信息。
 
+#### Public Service 逻辑细节
+- **匹配规范化**：`postcode` 与 `phone` 查询会自动去空格并转小写。
+
 ### Geo
 - `geo_distance(place_id_a, place_id_b)`  
   计算两地点的直线距离（km），place 支持 id 或唯一名称。
 - `geo_nearby(place_id, category, max_k=5, max_distance_km=None)`  
   查询指定类别的最近地点列表（hotel/restaurant/attraction/hospital/police）。
+
+#### Geo 逻辑细节
+- **参数校验**：`max_k` 与 `max_distance_km` 必须为正数（若提供）。
 
 ## 支付系统（简化版，带余额）
 
