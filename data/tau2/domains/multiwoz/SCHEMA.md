@@ -151,6 +151,7 @@ Field | Type | Notes
 date_range | object | {start_date, end_date} in YYYY-MM-DD
 calendar | map | calendar[date] -> weekday (monday..sunday)
 driver_shifts | map | driver_shifts[taxi_id][date] -> {start,end}; missing date means off
+allowed_taxi_ids | list | optional allowlist; if set, only these taxis are considered
 bookings | list | booking entries (booking_id, reference, user_id, taxi_id, pickup_place_id, dropoff_place_id, date, time, people, distance_km, estimated_fare, contact_name?, contact_phone?, payment_history, status)
 
 ## In-Memory State
@@ -158,4 +159,4 @@ bookings | list | booking entries (booking_id, reference, user_id, taxi_id, pick
 ### attraction_state (no JSON file)
 Field | Type | Notes
 ---|---|---
-bookings | list | booking entries (booking_id, reference, user_id, attraction_id, date, people, contact_name?, contact_phone?, status)
+bookings | list | booking entries (booking_id, reference, user_id, attraction_id, date, people, contact_name?, contact_phone?, status); attraction 工具默认不写联系人

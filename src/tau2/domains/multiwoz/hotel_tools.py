@@ -11,6 +11,8 @@ class HotelTools(ToolKitBase):
     db: MultiWOZDB
 
     def _get_user(self, user_id: str) -> User:
+        if not user_id:
+            raise ValueError("user_id is required for payment")
         if user_id not in self.db.users:
             raise ValueError(f"User {user_id} not found")
         return self.db.users[user_id]
@@ -550,11 +552,6 @@ class HotelTools(ToolKitBase):
             if booking.get("booking_id") in booking_ids:
                 bookings.append(booking)
         return bookings
-
-    @is_tool(ToolType.READ)
-    def get_user_details(self, user_id: str) -> User:
-        """Get user details including balance and bookings."""
-        return self._get_user(user_id)
 
     @is_tool(ToolType.GENERIC)
     def calculate(self, expression: str) -> str:

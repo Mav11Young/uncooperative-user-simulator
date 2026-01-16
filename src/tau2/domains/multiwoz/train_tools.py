@@ -188,9 +188,10 @@ class TrainTools(ToolKitBase):
     @is_tool(ToolType.READ)
     def train_search(
         self,
-        departure: str,
-        destination: str,
         date: str,
+        departure: Optional[str] = None,
+        destination: Optional[str] = None,
+        train_id: Optional[str] = None,
         leave_after: Optional[str] = None,
         arrive_by: Optional[str] = None,
         train_class: Optional[str] = None,
@@ -213,8 +214,13 @@ class TrainTools(ToolKitBase):
 
         results = []
         for train in self.db.trains:
-            if train.departure != departure or train.destination != destination:
+            if train_id and train.trainID != train_id:
                 continue
+            if not train_id:
+                if departure and (train.departure or "").lower() != departure.lower():
+                    continue
+                if destination and (train.destination or "").lower() != destination.lower():
+                    continue
             if train.day != weekday:
                 continue
             if leave_after and train.leaveAt and train.leaveAt < leave_after:

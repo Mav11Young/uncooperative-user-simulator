@@ -47,3 +47,12 @@
 
 ## 2026-01-18
 - 移除旧版 find_*/book_* 简化工具，统一使用新工具集。
+
+## 2026-01-19
+- train_search 支持可选 train_id，并改为线路条件大小写不敏感。
+- 移除 multiwoz 的 get_user_details 工具，支付场景强制通过 user_id 询问用户。
+- taxi_state 增加 allowed_taxi_ids 以便任务锁定可用车辆。
+- taxi 在有 contact_name 时忽略 contact_phone，避免 DB hash 波动。
+- restaurant 在有 contact_name 时忽略 contact_phone，避免 DB hash 波动。
+- attraction 预订与修改不写入联系人信息，保证 DB 可预测性。
+- 更新基础任务文本与参数（train 乘客姓名、taxi 仅要求联系人姓名、attraction 不要求联系人信息）。

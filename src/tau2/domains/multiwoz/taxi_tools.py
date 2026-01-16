@@ -18,6 +18,13 @@ class TaxiTools(ToolKitBase):
             self.db.taxi_state["bookings"] = []
         return self.db.taxi_state
 
+    def _get_allowed_taxi_ids(self) -> Optional[set]:
+        state = self._get_taxi_state()
+        allowed = state.get("allowed_taxi_ids")
+        if not allowed:
+            return None
+        return {str(taxi_id) for taxi_id in allowed}
+
     def _get_taxi(self, taxi_id: str) -> Taxi:
         for taxi in self.db.taxis:
             if taxi.taxi_id == taxi_id:
@@ -176,8 +183,11 @@ class TaxiTools(ToolKitBase):
     ) -> List[Dict[str, Any]]:
         """Search taxis by filters and route."""
         distance_km = self._route_distance_km(pickup_place_id, dropoff_place_id)
+        allowed_taxis = self._get_allowed_taxi_ids()
         results = []
         for taxi in self.db.taxis:
+            if allowed_taxis and taxi.taxi_id not in allowed_taxis:
+                continue
             if car_type and (taxi.car_type or "").lower() != car_type.lower():
                 continue
             if color and (taxi.color or "").lower() != color.lower():
@@ -242,8 +252,11 @@ class TaxiTools(ToolKitBase):
         min_capacity: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Estimate fare for a route. Returns the cheapest matching taxi if no taxi_id is provided."""
+        allowed_taxis = self._get_allowed_taxi_ids()
         if taxi_id:
             taxi = self._get_taxi(taxi_id)
+            if allowed_taxis and taxi.taxi_id not in allowed_taxis:
+                raise ValueError("Taxi is not available for this task")
             if people is not None and taxi.capacity is not None:
                 if taxi.capacity < int(people):
                     raise ValueError("Taxi capacity is insufficient")
@@ -309,7 +322,12 @@ class TaxiTools(ToolKitBase):
         contact_name, contact_phone = self._require_contact(
             contact_name, contact_phone
         )
+        if contact_name:
+            contact_phone = None
         taxi = self._get_taxi(taxi_id)
+        allowed_taxis = self._get_allowed_taxi_ids()
+        if allowed_taxis and taxi.taxi_id not in allowed_taxis:
+            raise ValueError("Taxi is not available for this task")
         if (taxi.accepts_reservations or "").lower() != "yes":
             raise ValueError("Taxi does not accept reservations")
         if taxi.capacity is not None and int(people) > taxi.capacity:
@@ -391,6 +409,8 @@ class TaxiTools(ToolKitBase):
             else booking.get("contact_phone")
         )
         self._require_contact(new_contact_name, new_contact_phone)
+        if new_contact_name:
+            new_contact_phone = None
 
         taxi = self._get_taxi(new_taxi_id)
         if (taxi.accepts_reservations or "").lower() != "yes":

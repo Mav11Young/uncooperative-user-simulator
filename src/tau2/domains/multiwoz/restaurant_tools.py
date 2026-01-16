@@ -279,6 +279,8 @@ class RestaurantTools(ToolKitBase):
         contact_name, contact_phone = self._require_contact(
             contact_name, contact_phone
         )
+        if contact_name:
+            contact_phone = None
         user = self._get_user(user_id)
 
         availability = self._check_availability(rest_id, date, time, int(people))
@@ -359,6 +361,8 @@ class RestaurantTools(ToolKitBase):
             changes["contact_phone"] if "contact_phone" in changes else booking.get("contact_phone")
         )
         self._require_contact(new_contact_name, new_contact_phone)
+        if new_contact_name:
+            new_contact_phone = None
 
         availability = self._check_availability(
             new_rest_id, new_date, new_time, new_people

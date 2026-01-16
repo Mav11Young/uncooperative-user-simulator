@@ -151,6 +151,9 @@ class AttractionTools(ToolKitBase):
                 f"Attraction not available: {availability['reasons']}"
             )
 
+        contact_name = None
+        contact_phone = None
+
         booking_id = self._get_new_attraction_booking_id()
         reference = self._get_new_attraction_reference(booking_id)
 
@@ -194,10 +197,8 @@ class AttractionTools(ToolKitBase):
         booking["attraction_id"] = availability["attraction_id"]
         booking["date"] = availability["date"]
         booking["people"] = int(new_people)
-        booking["contact_name"] = changes.get("contact_name", booking.get("contact_name"))
-        booking["contact_phone"] = changes.get(
-            "contact_phone", booking.get("contact_phone")
-        )
+        booking["contact_name"] = None
+        booking["contact_phone"] = None
 
         return booking
 
