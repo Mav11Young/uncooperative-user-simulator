@@ -24,7 +24,9 @@ class HotelTools(ToolKitBase):
     ) -> None:
         if not guest_info:
             raise ValueError("guest_info missing from booking")
-        guest_key = contact_key(guest_info.get("name", ""), guest_info.get("phone", ""))
+        guest_key = contact_key(
+            guest_info.get("contact_name", ""), guest_info.get("contact_phone", "")
+        )
         provided_key = contact_key(contact_name, contact_phone)
         if guest_key != provided_key:
             raise ValueError("Contact does not match booking guest_info")
@@ -69,6 +71,7 @@ class HotelTools(ToolKitBase):
                     room_request.get("count")
                     or room_request.get("rooms")
                     or room_request.get("number_of_rooms")
+                    or room_request.get("num_rooms")
                 )
                 if room_type is None or count is None:
                     raise ValueError("room_request needs room_type and count")
@@ -89,6 +92,7 @@ class HotelTools(ToolKitBase):
                     item.get("count")
                     or item.get("rooms")
                     or item.get("number_of_rooms")
+                    or item.get("num_rooms")
                 )
                 if room_type is None or count is None:
                     raise ValueError("room_request items need room_type and count")
@@ -140,13 +144,13 @@ class HotelTools(ToolKitBase):
     def _require_guest_info(self, guest_info: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         if not isinstance(guest_info, dict):
             raise ValueError("guest_info is required and must be an object")
-        name = guest_info.get("name")
-        phone = guest_info.get("phone")
-        if not name:
-            raise ValueError("guest_info.name is required")
-        if not phone:
-            raise ValueError("guest_info.phone is required")
-        return {"name": name, "phone": phone}
+        contact_name = guest_info.get("contact_name")
+        contact_phone = guest_info.get("contact_phone")
+        if not contact_name:
+            raise ValueError("guest_info.contact_name is required")
+        if not contact_phone:
+            raise ValueError("guest_info.contact_phone is required")
+        return {"contact_name": contact_name, "contact_phone": contact_phone}
 
     def _get_new_hotel_booking_id(self) -> str:
         bookings = self._get_hotel_state().get("bookings", [])
@@ -299,6 +303,8 @@ class HotelTools(ToolKitBase):
         room_request: Any = None,
         max_total_price: Optional[float] = None,
         available_only: Optional[bool] = None,
+        sort_by: Optional[str] = None,
+        sort_order: Optional[str] = "asc",
     ) -> List[Dict[str, Any]]:
         """Search hotels by static filters and return full static metadata."""
         hotel_state = self._get_hotel_state()
@@ -310,6 +316,14 @@ class HotelTools(ToolKitBase):
             raise ValueError(
                 "date, nights, and room_request are required for availability filtering"
             )
+        sort_by_value = sort_by.lower() if sort_by else None
+        sort_order_value = sort_order.lower() if sort_order else "asc"
+        if sort_by_value and sort_by_value not in {"total_price", "stars"}:
+            raise ValueError("sort_by must be total_price or stars")
+        if sort_by_value and sort_order_value not in {"asc", "desc"}:
+            raise ValueError("sort_order must be asc or desc")
+        if sort_by_value and not use_availability:
+            raise ValueError("sort_by requires date, nights, and room_request")
         results = []
         for hotel in self.db.hotels:
             if hotel_id and str(hotel.id).lower() != str(hotel_id).lower():
@@ -342,7 +356,6 @@ class HotelTools(ToolKitBase):
                 continue
 
             hotel_data = hotel.model_dump()
-            hotel_data["room_types"] = room_types
             if use_availability:
                 availability = self._check_availability_and_price(
                     hotel_id=str(hotel.id),
@@ -352,6 +365,8 @@ class HotelTools(ToolKitBase):
                 )
                 if available_only and not availability["ok"]:
                     continue
+                if sort_by_value and not availability["ok"]:
+                    continue
                 if max_total_price is not None and availability["total_price"] > float(
                     max_total_price
                 ):
@@ -360,6 +375,34 @@ class HotelTools(ToolKitBase):
                 hotel_data["availability_shortfalls"] = availability["shortfalls"]
                 hotel_data["total_price"] = availability["total_price"]
             results.append(hotel_data)
+        if sort_by_value == "total_price":
+            def sort_key(item: Dict[str, Any]) -> tuple:
+                available = item.get("availability_ok", True)
+                price = item.get("total_price")
+                if price is None:
+                    price_value = float("inf") if sort_order_value == "asc" else float("-inf")
+                else:
+                    price_value = float(price)
+                if sort_order_value == "asc":
+                    return (not available, price_value, item.get("id", ""))
+                return (not available, -price_value, item.get("id", ""))
+
+            results.sort(key=sort_key)
+        if sort_by_value == "stars":
+            def parse_stars(value: Any) -> float:
+                try:
+                    return float(value)
+                except (TypeError, ValueError):
+                    return -1.0
+
+            if sort_order_value == "asc":
+                results.sort(
+                    key=lambda item: (parse_stars(item.get("stars")), item.get("id", ""))
+                )
+            else:
+                results.sort(
+                    key=lambda item: (-parse_stars(item.get("stars")), item.get("id", ""))
+                )
         return results
 
     @is_tool(ToolType.READ)
@@ -390,7 +433,9 @@ class HotelTools(ToolKitBase):
     ) -> Dict[str, Any]:
         """Book a hotel stay and deduct contact balance."""
         guest_info = self._require_guest_info(guest_info)
-        contact = self._get_contact(guest_info["name"], guest_info["phone"])
+        contact = self._get_contact(
+            guest_info["contact_name"], guest_info["contact_phone"]
+        )
         availability = self._check_availability_and_price(
             hotel_id=hotel_id,
             check_in_date=check_in_date,
@@ -613,7 +658,7 @@ class HotelTools(ToolKitBase):
         for booking in self._get_hotel_state().get("bookings", []):
             guest_info = booking.get("guest_info") or {}
             guest_key = contact_key(
-                guest_info.get("name", ""), guest_info.get("phone", "")
+                guest_info.get("contact_name", ""), guest_info.get("contact_phone", "")
             )
             if guest_key == target_key:
                 matches.append(booking)
@@ -635,7 +680,7 @@ class HotelTools(ToolKitBase):
         for booking in self._get_hotel_state().get("bookings", []):
             guest_info = booking.get("guest_info") or {}
             guest_key = contact_key(
-                guest_info.get("name", ""), guest_info.get("phone", "")
+                guest_info.get("contact_name", ""), guest_info.get("contact_phone", "")
             )
             if booking.get("booking_id") in booking_ids or guest_key == target_key:
                 bookings.append(booking)

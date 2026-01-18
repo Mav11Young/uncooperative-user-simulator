@@ -9,7 +9,7 @@
     "user_scenario": {
       "persona": null,
       "instructions": {
-        "task_instructions": "Book a double room at Acorn Guest House (hotel_1) for 2 nights starting 2026-01-06. Use guest name 'Liu Wei' and phone '07111111111'. Pay the exact total price and give me the booking reference.",
+        "task_instructions": "Book a double room at Acorn Guest House for 2 nights starting 2026-01-06. Use guest name 'Liu Wei' and phone '07111111111'. Pay the exact total price and give me the booking reference.",
         "domain": "multiwoz",
         "reason_for_call": "I need a hotel booking in Cambridge.",
         "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
@@ -28,8 +28,50 @@
             "check_in_date": "2026-01-06",
             "nights": 2,
             "room_request": {"double": 1},
-            "guest_info": {"name": "Liu Wei", "phone": "07111111111"},
+            "guest_info": {"contact_name": "Liu Wei", "contact_phone": "07111111111"},
             "pay_amount": 203
+          },
+          "compare_args": null
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": ["DB"]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_hotel_02",
+    "description": {
+      "purpose": "Handle hotel fallback: double unavailable, accept singles but too expensive, then find cheapest double elsewhere.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "I want to book a double room at Acorn Guest House for 1 night starting 2026-01-09. If there is no double room, ask whether two single rooms are possible. If the two singles total price is 124 or higher, I will say it is too expensive and ask you to find another hotel with a double room cheaper than that. Then book the cheapest available double room for the same date. Use contact name 'Liu Wei' and phone '07111111111' and pay the exact total price. Give me the booking reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need a hotel booking but want the cheapest double after checking alternatives.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "hotel_book_1",
+          "requestor": "assistant",
+          "name": "hotel_book",
+          "arguments": {
+            "hotel_id": "hotel_2",
+            "check_in_date": "2026-01-09",
+            "nights": 1,
+            "room_request": {"double": 1},
+            "guest_info": {"contact_name": "Liu Wei", "contact_phone": "07111111111"},
+            "pay_amount": 59
           },
           "compare_args": null
         }

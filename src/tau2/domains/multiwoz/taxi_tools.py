@@ -195,7 +195,6 @@ class TaxiTools(ToolKitBase):
         color: Optional[str] = None,
         accepts_reservations: Optional[str] = None,
         min_capacity: Optional[int] = None,
-        max_fare: Optional[float] = None,
     ) -> List[Dict[str, Any]]:
         """Search taxis by filters and route."""
         if people is not None and int(people) <= 0:
@@ -236,10 +235,6 @@ class TaxiTools(ToolKitBase):
             if date and (taxi.accepts_reservations or "").lower() != "yes":
                 continue
 
-            estimate = self._estimate_fare(taxi, distance_km)
-            if max_fare is not None and estimate > float(max_fare):
-                continue
-
             taxi_data = {
                 "taxi_id": taxi.taxi_id,
                 "car_type": taxi.car_type,
@@ -247,10 +242,7 @@ class TaxiTools(ToolKitBase):
                 "phone": taxi.phone,
                 "capacity": taxi.capacity,
                 "accepts_reservations": taxi.accepts_reservations,
-                "base_fare": taxi.base_fare,
-                "price_per_km": taxi.price_per_km,
                 "distance_km": distance_km,
-                "estimated_fare": estimate,
             }
             results.append(taxi_data)
         return results
@@ -261,6 +253,7 @@ class TaxiTools(ToolKitBase):
         pickup_place_id: str,
         dropoff_place_id: str,
         taxi_id: Optional[str] = None,
+        taxi_ids: Optional[List[str]] = None,
         people: Optional[int] = None,
         date: Optional[str] = None,
         time: Optional[str] = None,
@@ -268,13 +261,22 @@ class TaxiTools(ToolKitBase):
         color: Optional[str] = None,
         accepts_reservations: Optional[str] = None,
         min_capacity: Optional[int] = None,
+        sort_order: Optional[str] = "asc",
     ) -> Dict[str, Any]:
         """Estimate fare for a route. Returns the cheapest matching taxi if no taxi_id is provided."""
         if people is not None and int(people) <= 0:
             raise ValueError("people must be a positive integer")
+        if taxi_id and taxi_ids:
+            raise ValueError("taxi_id and taxi_ids cannot be used together")
+        if taxi_ids is not None and not isinstance(taxi_ids, list):
+            raise ValueError("taxi_ids must be a list")
+        sort_order_value = sort_order.lower() if sort_order else "asc"
+        if sort_order_value not in {"asc", "desc"}:
+            raise ValueError("sort_order must be asc or desc")
         allowed_taxis = self._get_allowed_taxi_ids()
-        if taxi_id:
-            taxi = self._get_taxi(taxi_id)
+        distance_km = self._route_distance_km(pickup_place_id, dropoff_place_id)
+
+        def estimate_for_taxi(taxi: Taxi) -> Dict[str, Any]:
             if allowed_taxis and taxi.taxi_id not in allowed_taxis:
                 raise ValueError("Taxi is not available for this task")
             if people is not None and taxi.capacity is not None:
@@ -295,14 +297,31 @@ class TaxiTools(ToolKitBase):
                 self._ensure_shift(taxi.taxi_id, date, time)
                 if time and not self._is_time_available(taxi.taxi_id, date, time):
                     raise ValueError("Taxi is not available at requested time")
-
-            distance_km = self._route_distance_km(pickup_place_id, dropoff_place_id)
             estimate = self._estimate_fare(taxi, distance_km)
             return {
                 "taxi_id": taxi.taxi_id,
                 "distance_km": distance_km,
                 "estimated_fare": estimate,
             }
+
+        if taxi_ids:
+            estimates = []
+            for tid in taxi_ids:
+                taxi = self._get_taxi(tid)
+                estimates.append(estimate_for_taxi(taxi))
+            if sort_order_value == "asc":
+                estimates.sort(
+                    key=lambda item: (item["estimated_fare"], item["taxi_id"])
+                )
+            else:
+                estimates.sort(
+                    key=lambda item: (-item["estimated_fare"], item["taxi_id"])
+                )
+            return {"estimates": estimates}
+
+        if taxi_id:
+            taxi = self._get_taxi(taxi_id)
+            return estimate_for_taxi(taxi)
 
         candidates = self.taxi_search(
             pickup_place_id=pickup_place_id,
@@ -317,12 +336,12 @@ class TaxiTools(ToolKitBase):
         )
         if not candidates:
             raise ValueError("No taxis available for route")
-        cheapest = min(candidates, key=lambda item: item["estimated_fare"])
-        return {
-            "taxi_id": cheapest["taxi_id"],
-            "distance_km": cheapest["distance_km"],
-            "estimated_fare": cheapest["estimated_fare"],
-        }
+        estimates = []
+        for candidate in candidates:
+            taxi = self._get_taxi(candidate["taxi_id"])
+            estimates.append(estimate_for_taxi(taxi))
+        cheapest = min(estimates, key=lambda item: item["estimated_fare"])
+        return cheapest
 
     @is_tool(ToolType.WRITE)
     def taxi_request(

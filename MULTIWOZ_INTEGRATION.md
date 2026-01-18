@@ -89,11 +89,11 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 
 ### Hotel
 - `hotel_search(filters)`  
-  返回完整静态信息（地址/电话/postcode/parking/breakfast/checkout_time/room_types 等）；可选 `date/nights/room_request/available_only/max_total_price` 进行可订与价格筛选。
+  返回完整静态信息（地址/电话/postcode/parking/breakfast/checkout_time 等）；不返回 room_types；可选 `date/nights/room_request/available_only/max_total_price/sort_by/sort_order` 进行可订筛选与排序；排序时仅返回可订酒店。
 - `hotel_check_availability_and_price(hotel_id, check_in_date, nights, room_request)`  
   返回库存 + 每日价格 + 总价。
 - `hotel_book(hotel_id, check_in_date, nights, room_request, guest_info, pay_amount)`  
-  `guest_info` 必须包含 `name` 与 `phone`；校验 `pay_amount == total_price`，按联系人余额扣款并写 booking + 扣库存。
+  `guest_info` 必须包含 `contact_name` 与 `contact_phone`；校验 `pay_amount == total_price`，按联系人余额扣款并写 booking + 扣库存。
 - `hotel_modify(booking_id, changes, contact_name, contact_phone, pay_amount)`  
   计算差价：`delta > 0` 时校验支付并扣余额；`delta <= 0` 时要求 `pay_amount == 0` 并退款入余额。
 - `hotel_cancel(booking_id, contact_name, contact_phone)`  
@@ -104,12 +104,13 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
   用于简单算价校验（与 airline 对齐）。
 
 #### Hotel 逻辑细节
-- **身份与订单绑定**：`hotel_book` 用 `guest_info{name,phone}` 锁定联系人；`hotel_modify/hotel_cancel` 必须提供同名同号，否则拒绝。
+- **身份与订单绑定**：`hotel_book` 用 `guest_info{contact_name,contact_phone}` 锁定联系人；`hotel_modify/hotel_cancel` 必须提供同名同号，否则拒绝。
 - **库存一致性**：`hotel_modify` 会先释放旧库存以便重新校验可订性；任意异常都会恢复旧库存，避免中途污染。
 - **库存原子性**：库存写入前会做完整校验，任何房型/日期不满足时不修改状态。
 - **退款策略**：改订差价为负时直接退款；不允许提交负数 `pay_amount`。
 - **查单逻辑**：`hotel_list_bookings(contact_name, contact_phone)` 通过姓名+电话匹配订单；若联系人不在余额表也可查。
 - **订单直查**：`hotel_get_booking` 支持 id 查询；联系人查询返回全部匹配订单。
+- **房型请求**：`room_request` 接受 count/rooms/number_of_rooms/num_rooms 作为数量字段。
 
 ### Restaurant
 - `restaurant_search(filters)`  
@@ -156,10 +157,10 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 - **座位组合**：`seat_requests` 支持按座位字母指定数量；与 `seat_preference` 互斥，人数必须匹配总数。
 
 ### Taxi
-- `taxi_search(pickup_place_id, dropoff_place_id, date=None, time=None, people=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None, max_fare=None)`  
-  仅支持 A→B 路线；可按时间/容量/价格筛选有班次可用的车。
-- `taxi_estimate_by_route(pickup_place_id, dropoff_place_id, taxi_id=None, people=None, date=None, time=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None)`  
-  Haversine 距离估价；若未指定 taxi_id，则返回当前可用的最便宜方案。
+- `taxi_search(pickup_place_id, dropoff_place_id, date=None, time=None, people=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None)`  
+  仅支持 A→B 路线；返回可用车辆候选（不含价格），用于后续估价。
+- `taxi_estimate_by_route(pickup_place_id, dropoff_place_id, taxi_id=None, taxi_ids=None, people=None, date=None, time=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None, sort_order=asc)`  
+  Haversine 距离估价；支持传入多个 taxi_ids 返回批量估价并按价格排序；若未指定 taxi_id(s)，返回当前可用的最便宜方案。
 - `taxi_request(taxi_id, pickup_place_id, dropoff_place_id, date, time, people, pay_amount, contact_name, contact_phone)`  
   必须提供 contact_name 与 contact_phone；校验 `pay_amount` 与估价一致，扣余额并写 booking。
 - `taxi_modify(booking_id, changes, contact_name, contact_phone, pay_amount)`  

@@ -67,3 +67,9 @@
 - hospital_db 去重保留唯一科室记录，防止同科室多条冲突。
 - 新增 hospital_meta.json 用于医院级别元信息。
 - hospital_get_details 支持医院名/id 返回元信息，department 仍返回科室详情。
+- hotel_book 统一使用 guest_info.contact_name/contact_phone，并从 hotel_search 移除 room_types 返回。
+- hotel room_request 支持 num_rooms 别名，兼容模型常用写法。
+- taxi_search 不再返回价格字段；估价统一交给 taxi_estimate_by_route，支持传入多个 taxi_ids。
+- taxi_estimate_by_route 支持 sort_order，对批量估价结果排序。
+- hotel_search 支持按 total_price 排序（需提供 date/nights/room_request）。
+- hotel_search 增加按 stars 排序；使用 sort_by 时仅返回可订酒店。
