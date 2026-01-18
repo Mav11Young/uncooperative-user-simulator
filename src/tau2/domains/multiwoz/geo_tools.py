@@ -112,7 +112,19 @@ class GeoTools(ToolKitBase):
 
     @is_tool(ToolType.READ)
     def geo_distance(self, place_id_a: str, place_id_b: str) -> Dict[str, Any]:
-        """Compute distance (km) between two places by id or unique name."""
+        """
+        Compute distance (km) between two places by id or unique name.
+
+        Args:
+            place_id_a: Place id or unique name.
+            place_id_b: Place id or unique name.
+
+        Returns:
+            A dict containing place summaries and the distance in km.
+
+        Raises:
+            ValueError: If a place cannot be resolved or lacks coordinates.
+        """
         place_a = self._geo_resolve_place(place_id_a)
         place_b = self._geo_resolve_place(place_id_b)
         lat1, lon1 = place_a["location"]
@@ -140,7 +152,21 @@ class GeoTools(ToolKitBase):
         max_k: int = 5,
         max_distance_km: Optional[float] = None,
     ) -> List[Dict[str, Any]]:
-        """Find nearby places within a category."""
+        """
+        Find nearby places within a category.
+
+        Args:
+            place_id: Origin place id or unique name.
+            category: Category to search (hotel/restaurant/attraction/taxi/hospital/police).
+            max_k: Maximum number of results.
+            max_distance_km: Optional maximum distance filter.
+
+        Returns:
+            A list of nearby places sorted by distance.
+
+        Raises:
+            ValueError: If inputs are invalid or locations are missing.
+        """
         origin = self._geo_resolve_place(place_id)
         if max_k <= 0:
             raise ValueError("max_k must be a positive integer")

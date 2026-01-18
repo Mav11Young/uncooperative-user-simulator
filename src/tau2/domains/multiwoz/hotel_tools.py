@@ -306,7 +306,37 @@ class HotelTools(ToolKitBase):
         sort_by: Optional[str] = None,
         sort_order: Optional[str] = "asc",
     ) -> List[Dict[str, Any]]:
-        """Search hotels by static filters and return full static metadata."""
+        """
+        Search hotels by static filters with optional availability/price checks.
+
+        Args:
+            hotel_id: Filter by hotel id.
+            name: Filter by hotel name (case-insensitive).
+            area: Filter by area (e.g., north, centre).
+            internet: Filter by internet availability.
+            parking: Filter by parking availability.
+            pricerange: Filter by price range (cheap/moderate/expensive).
+            stars: Filter by star rating.
+            type: Filter by hotel type (hotel/guesthouse/etc).
+            breakfast_included: Filter by breakfast inclusion.
+            checkout_time: Filter by checkout time (HH:MM).
+            room_type: Filter by available room type.
+            date: Check-in date (YYYY-MM-DD) for availability checks.
+            nights: Number of nights for availability checks.
+            room_request: Room request map/list for availability checks.
+            max_total_price: Maximum total price filter (requires availability check).
+            available_only: If true, only return available hotels (requires availability).
+            sort_by: Sorting key; supported values: total_price, stars.
+            sort_order: Sorting order; asc or desc.
+
+        Returns:
+            A list of hotel records. When availability checks are requested, each
+            result includes availability_ok, availability_shortfalls, total_price.
+
+        Raises:
+            ValueError: If required availability fields are missing or sort options
+                are invalid.
+        """
         hotel_state = self._get_hotel_state()
         use_availability = any(
             value is not None
@@ -413,7 +443,22 @@ class HotelTools(ToolKitBase):
         nights: int,
         room_request: Any,
     ) -> Dict[str, Any]:
-        """Check availability and compute total price for a hotel stay."""
+        """
+        Check availability and compute total price for a hotel stay.
+
+        Args:
+            hotel_id: Hotel id or unique name.
+            check_in_date: Check-in date in YYYY-MM-DD.
+            nights: Number of nights.
+            room_request: Room request map or list of {room_type,count}.
+
+        Returns:
+            Availability result including nightly prices, total_price, and
+            shortfalls (if any).
+
+        Raises:
+            ValueError: If the hotel/date/room request is invalid or missing.
+        """
         return self._check_availability_and_price(
             hotel_id=hotel_id,
             check_in_date=check_in_date,
@@ -431,7 +476,24 @@ class HotelTools(ToolKitBase):
         guest_info: Optional[Dict[str, Any]],
         pay_amount: int,
     ) -> Dict[str, Any]:
-        """Book a hotel stay and deduct contact balance."""
+        """
+        Book a hotel stay and deduct contact balance.
+
+        Args:
+            hotel_id: Hotel id or unique name.
+            check_in_date: Check-in date in YYYY-MM-DD.
+            nights: Number of nights.
+            room_request: Room request map or list of {room_type,count}.
+            guest_info: Booking contact info {contact_name, contact_phone}.
+            pay_amount: Exact total price.
+
+        Returns:
+            The created booking record.
+
+        Raises:
+            ValueError: If guest_info is missing, availability fails, payment does
+                not match, or balance is insufficient.
+        """
         guest_info = self._require_guest_info(guest_info)
         contact = self._get_contact(
             guest_info["contact_name"], guest_info["contact_phone"]
@@ -496,7 +558,23 @@ class HotelTools(ToolKitBase):
         contact_phone: str,
         pay_amount: int,
     ) -> Dict[str, Any]:
-        """Modify a hotel booking and charge/refund balance difference."""
+        """
+        Modify an existing hotel booking.
+
+        Args:
+            booking_id: Booking id to modify.
+            changes: Fields to change (check_in_date, nights, room_request, guest_info).
+            contact_name: Contact name for verification and payment.
+            contact_phone: Contact phone for verification and payment.
+            pay_amount: Additional charge if delta > 0, otherwise 0.
+
+        Returns:
+            The updated booking record.
+
+        Raises:
+            ValueError: If booking is not active, contact does not match, availability
+                fails, or payment rules are violated.
+        """
         booking = self._get_hotel_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
@@ -615,7 +693,20 @@ class HotelTools(ToolKitBase):
     def hotel_cancel(
         self, booking_id: str, contact_name: str, contact_phone: str
     ) -> Dict[str, Any]:
-        """Cancel a hotel booking and refund full amount."""
+        """
+        Cancel a hotel booking and refund full amount.
+
+        Args:
+            booking_id: Booking id to cancel.
+            contact_name: Contact name for verification.
+            contact_phone: Contact phone for verification.
+
+        Returns:
+            The cancelled booking record.
+
+        Raises:
+            ValueError: If booking is not active or contact does not match.
+        """
         booking = self._get_hotel_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
@@ -648,7 +739,21 @@ class HotelTools(ToolKitBase):
         contact_name: Optional[str] = None,
         contact_phone: Optional[str] = None,
     ) -> Any:
-        """Get hotel booking(s) by id or contact."""
+        """
+        Get hotel booking(s) by id or contact.
+
+        Args:
+            booking_id: Booking id to fetch.
+            contact_name: Contact name for lookup.
+            contact_phone: Contact phone for lookup.
+
+        Returns:
+            A booking record if booking_id is provided; otherwise a list of
+            bookings for the contact (possibly empty).
+
+        Raises:
+            ValueError: If neither booking_id nor contact_name+contact_phone is provided.
+        """
         if booking_id:
             return self._get_hotel_booking(booking_id)
         if not contact_name or not contact_phone:
@@ -668,7 +773,16 @@ class HotelTools(ToolKitBase):
     def hotel_list_bookings(
         self, contact_name: str, contact_phone: str
     ) -> List[Dict[str, Any]]:
-        """List hotel bookings for a contact."""
+        """
+        List hotel bookings for a contact.
+
+        Args:
+            contact_name: Contact name for lookup.
+            contact_phone: Contact phone for lookup.
+
+        Returns:
+            A list of bookings for the contact (possibly empty).
+        """
         booking_ids: set = set()
         try:
             contact = self._get_contact(contact_name, contact_phone)
@@ -688,7 +802,18 @@ class HotelTools(ToolKitBase):
 
     @is_tool(ToolType.GENERIC)
     def calculate(self, expression: str) -> str:
-        """Calculate the result of a mathematical expression."""
+        """
+        Calculate the result of a mathematical expression.
+
+        Args:
+            expression: A simple arithmetic expression.
+
+        Returns:
+            The computed result as a string.
+
+        Raises:
+            ValueError: If the expression contains invalid characters.
+        """
         if not all(char in "0123456789+-*/(). " for char in expression):
             raise ValueError("Invalid characters in expression")
         return str(round(float(eval(expression, {"__builtins__": None}, {})), 2))

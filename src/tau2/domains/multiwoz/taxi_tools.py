@@ -196,7 +196,26 @@ class TaxiTools(ToolKitBase):
         accepts_reservations: Optional[str] = None,
         min_capacity: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
-        """Search taxis by filters and route."""
+        """
+        Search taxis by filters and route.
+
+        Args:
+            pickup_place_id: Pickup place id or name.
+            dropoff_place_id: Dropoff place id or name.
+            date: Travel date (YYYY-MM-DD) for shift check.
+            time: Pickup time (HH:MM) for shift availability.
+            people: Party size.
+            car_type: Filter by car type.
+            color: Filter by color.
+            accepts_reservations: Filter by reservation support.
+            min_capacity: Minimum capacity filter.
+
+        Returns:
+            A list of taxi candidates without pricing information.
+
+        Raises:
+            ValueError: If inputs are invalid.
+        """
         if people is not None and int(people) <= 0:
             raise ValueError("people must be a positive integer")
         distance_km = self._route_distance_km(pickup_place_id, dropoff_place_id)
@@ -263,7 +282,29 @@ class TaxiTools(ToolKitBase):
         min_capacity: Optional[int] = None,
         sort_order: Optional[str] = "asc",
     ) -> Dict[str, Any]:
-        """Estimate fare for a route. Returns the cheapest matching taxi if no taxi_id is provided."""
+        """
+        Estimate fare for a route.
+
+        Args:
+            pickup_place_id: Pickup place id or name.
+            dropoff_place_id: Dropoff place id or name.
+            taxi_id: Specific taxi id to price.
+            taxi_ids: List of taxi ids to price in batch.
+            people: Party size.
+            date: Travel date (YYYY-MM-DD) for shift check.
+            time: Pickup time (HH:MM) for shift availability.
+            car_type: Filter by car type.
+            color: Filter by color.
+            accepts_reservations: Filter by reservation support.
+            min_capacity: Minimum capacity filter.
+            sort_order: asc or desc (only used for batch estimates).
+
+        Returns:
+            A single estimate dict, or {"estimates": [...]} for batch pricing.
+
+        Raises:
+            ValueError: If inputs are invalid or taxi constraints fail.
+        """
         if people is not None and int(people) <= 0:
             raise ValueError("people must be a positive integer")
         if taxi_id and taxi_ids:
@@ -356,7 +397,27 @@ class TaxiTools(ToolKitBase):
         contact_name: str,
         contact_phone: str,
     ) -> Dict[str, Any]:
-        """Book a taxi ride."""
+        """
+        Book a taxi ride.
+
+        Args:
+            taxi_id: Taxi id to book.
+            pickup_place_id: Pickup place id or name.
+            dropoff_place_id: Dropoff place id or name.
+            date: Travel date (YYYY-MM-DD).
+            time: Pickup time (HH:MM).
+            people: Party size.
+            pay_amount: Exact estimated fare.
+            contact_name: Contact name for payment.
+            contact_phone: Contact phone for payment.
+
+        Returns:
+            The created booking record.
+
+        Raises:
+            ValueError: If availability checks fail, payment does not match, or
+                balance is insufficient.
+        """
         if int(people) <= 0:
             raise ValueError("people must be a positive integer")
         self._require_contact(contact_name, contact_phone)
@@ -422,7 +483,23 @@ class TaxiTools(ToolKitBase):
         contact_phone: str,
         pay_amount: float,
     ) -> Dict[str, Any]:
-        """Modify a taxi booking."""
+        """
+        Modify a taxi booking.
+
+        Args:
+            booking_id: Booking id to modify.
+            changes: Fields to change (taxi_id/date/time/people/route).
+            contact_name: Contact name for verification and payment.
+            contact_phone: Contact phone for verification and payment.
+            pay_amount: Additional charge if delta > 0, otherwise 0.
+
+        Returns:
+            The updated booking record.
+
+        Raises:
+            ValueError: If booking is not active, contact does not match, availability
+                fails, or payment rules are violated.
+        """
         booking = self._get_taxi_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
@@ -515,7 +592,20 @@ class TaxiTools(ToolKitBase):
     def taxi_cancel(
         self, booking_id: str, contact_name: str, contact_phone: str
     ) -> Dict[str, Any]:
-        """Cancel a taxi booking and refund balance."""
+        """
+        Cancel a taxi booking and refund balance.
+
+        Args:
+            booking_id: Booking id to cancel.
+            contact_name: Contact name for verification.
+            contact_phone: Contact phone for verification.
+
+        Returns:
+            The cancelled booking record.
+
+        Raises:
+            ValueError: If booking is not active or contact does not match.
+        """
         booking = self._get_taxi_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
@@ -541,7 +631,21 @@ class TaxiTools(ToolKitBase):
         contact_name: Optional[str] = None,
         contact_phone: Optional[str] = None,
     ) -> Any:
-        """Get taxi booking(s) by id or contact."""
+        """
+        Get taxi booking(s) by id or contact.
+
+        Args:
+            booking_id: Booking id to fetch.
+            contact_name: Contact name for lookup.
+            contact_phone: Contact phone for lookup.
+
+        Returns:
+            A booking record if booking_id is provided; otherwise a list of
+            bookings for the contact (possibly empty).
+
+        Raises:
+            ValueError: If neither booking_id nor contact_name+contact_phone is provided.
+        """
         if booking_id:
             return self._get_taxi_booking(booking_id)
         if not contact_name or not contact_phone:
@@ -560,7 +664,16 @@ class TaxiTools(ToolKitBase):
     def taxi_list_bookings(
         self, contact_name: str, contact_phone: str
     ) -> List[Dict[str, Any]]:
-        """List taxi bookings for a contact."""
+        """
+        List taxi bookings for a contact.
+
+        Args:
+            contact_name: Contact name for lookup.
+            contact_phone: Contact phone for lookup.
+
+        Returns:
+            A list of bookings for the contact (possibly empty).
+        """
         target_key = contact_key(contact_name, contact_phone)
         bookings = []
         for booking in self._get_taxi_state().get("bookings", []):

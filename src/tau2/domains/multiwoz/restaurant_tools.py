@@ -225,7 +225,28 @@ class RestaurantTools(ToolKitBase):
         people: Optional[int] = None,
         available_only: Optional[bool] = None,
     ) -> List[Dict[str, Any]]:
-        """Search restaurants by static filters with optional availability checks."""
+        """
+        Search restaurants by static filters with optional availability checks.
+
+        Args:
+            rest_id: Restaurant id to filter by.
+            name: Restaurant name filter.
+            area: Area filter.
+            food: Cuisine filter.
+            pricerange: Price range filter.
+            accepts_reservations: Whether reservations are accepted.
+            date: Date for availability check (YYYY-MM-DD).
+            time: Time for availability check (HH:MM).
+            people: Party size for availability check.
+            available_only: If true, only return restaurants with availability.
+
+        Returns:
+            A list of restaurant records. When availability is checked, each
+            result includes availability_ok, availability_reasons, slot, table_type.
+
+        Raises:
+            ValueError: If availability filtering is requested without date/time/people.
+        """
         use_availability = any(
             value is not None for value in [date, time, people, available_only]
         )
@@ -271,7 +292,21 @@ class RestaurantTools(ToolKitBase):
     def restaurant_check_availability(
         self, rest_id: str, date: str, time: str, people: int
     ) -> Dict[str, Any]:
-        """Check restaurant availability for a given time and party size."""
+        """
+        Check restaurant availability for a given time and party size.
+
+        Args:
+            rest_id: Restaurant id or unique name.
+            date: Reservation date (YYYY-MM-DD).
+            time: Reservation time (HH:MM).
+            people: Party size.
+
+        Returns:
+            Availability result with reasons if unavailable.
+
+        Raises:
+            ValueError: If inputs are invalid.
+        """
         return self._check_availability(rest_id, date, time, int(people))
 
     @is_tool(ToolType.WRITE)
@@ -285,7 +320,24 @@ class RestaurantTools(ToolKitBase):
         contact_phone: str,
         special_requests: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Book a restaurant and reserve a table."""
+        """
+        Book a restaurant and reserve a table.
+
+        Args:
+            rest_id: Restaurant id or unique name.
+            date: Reservation date (YYYY-MM-DD).
+            time: Reservation time (HH:MM).
+            people: Party size.
+            contact_name: Contact name.
+            contact_phone: Contact phone.
+            special_requests: Optional special requests.
+
+        Returns:
+            The created booking record.
+
+        Raises:
+            ValueError: If availability checks fail or contact info is missing.
+        """
         contact_name, contact_phone = self._require_contact(
             contact_name, contact_phone
         )
@@ -332,7 +384,22 @@ class RestaurantTools(ToolKitBase):
         contact_name: str,
         contact_phone: str,
     ) -> Dict[str, Any]:
-        """Modify an existing restaurant booking."""
+        """
+        Modify an existing restaurant booking.
+
+        Args:
+            booking_id: Booking id to modify.
+            changes: Fields to change (rest_id/date/time/people/special_requests).
+            contact_name: Contact name for verification.
+            contact_phone: Contact phone for verification.
+
+        Returns:
+            The updated booking record.
+
+        Raises:
+            ValueError: If booking is not active, contact does not match, or
+                availability checks fail.
+        """
         booking = self._get_restaurant_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
@@ -422,7 +489,20 @@ class RestaurantTools(ToolKitBase):
     def restaurant_cancel(
         self, booking_id: str, contact_name: str, contact_phone: str
     ) -> Dict[str, Any]:
-        """Cancel a restaurant booking and release the table."""
+        """
+        Cancel a restaurant booking and release the table.
+
+        Args:
+            booking_id: Booking id to cancel.
+            contact_name: Contact name for verification.
+            contact_phone: Contact phone for verification.
+
+        Returns:
+            The cancelled booking record.
+
+        Raises:
+            ValueError: If booking is not active or contact does not match.
+        """
         booking = self._get_restaurant_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
@@ -446,7 +526,21 @@ class RestaurantTools(ToolKitBase):
         contact_name: Optional[str] = None,
         contact_phone: Optional[str] = None,
     ) -> Any:
-        """Get restaurant booking(s) by id or contact."""
+        """
+        Get restaurant booking(s) by id or contact.
+
+        Args:
+            booking_id: Booking id to fetch.
+            contact_name: Contact name for lookup.
+            contact_phone: Contact phone for lookup.
+
+        Returns:
+            A booking record if booking_id is provided; otherwise a list of
+            bookings for the contact (possibly empty).
+
+        Raises:
+            ValueError: If neither booking_id nor contact_name+contact_phone is provided.
+        """
         if booking_id:
             return self._get_restaurant_booking(booking_id)
         if not contact_name or not contact_phone:
@@ -465,7 +559,16 @@ class RestaurantTools(ToolKitBase):
     def restaurant_list_bookings(
         self, contact_name: str, contact_phone: str
     ) -> List[Dict[str, Any]]:
-        """List restaurant bookings by contact info."""
+        """
+        List restaurant bookings by contact info.
+
+        Args:
+            contact_name: Contact name for lookup.
+            contact_phone: Contact phone for lookup.
+
+        Returns:
+            A list of bookings for the contact (possibly empty).
+        """
         target_key = contact_key(contact_name, contact_phone)
         return [
             booking

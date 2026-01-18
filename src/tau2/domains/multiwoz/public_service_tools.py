@@ -90,7 +90,19 @@ class PublicServiceTools(ToolKitBase):
         address: Optional[str] = None,
         postcode: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Search hospitals by static filters."""
+        """
+        Search hospitals by static filters.
+
+        Args:
+            hospital_id: Hospital id filter.
+            department: Department name filter.
+            phone: Phone filter (normalized).
+            address: Address filter.
+            postcode: Postcode filter (normalized).
+
+        Returns:
+            A list of hospital department records.
+        """
         results = []
         for hosp in self.db.hospitals:
             if hospital_id and str(hosp.id).lower() != str(hospital_id).lower():
@@ -108,7 +120,18 @@ class PublicServiceTools(ToolKitBase):
 
     @is_tool(ToolType.READ)
     def hospital_get_details(self, hospital_id: str) -> Dict[str, Any]:
-        """Get hospital metadata by name/id or department details by department."""
+        """
+        Get hospital details by name/id or department.
+
+        Args:
+            hospital_id: Hospital name/id or department name.
+
+        Returns:
+            Hospital metadata if name/id is provided; otherwise department details.
+
+        Raises:
+            ValueError: If the hospital or department is not found.
+        """
         if self._hospital_meta_matches(hospital_id):
             meta = self._get_hospital_meta()
             if meta is None:
@@ -125,7 +148,19 @@ class PublicServiceTools(ToolKitBase):
         address: Optional[str] = None,
         postcode: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Search police stations by static filters."""
+        """
+        Search police stations by static filters.
+
+        Args:
+            police_id: Police id filter.
+            name: Police station name filter.
+            phone: Phone filter (normalized).
+            address: Address filter.
+            postcode: Postcode filter (normalized).
+
+        Returns:
+            A list of police station records.
+        """
         results = []
         for police in self.db.police:
             if police_id and str(police.id).lower() != str(police_id).lower():
@@ -143,5 +178,16 @@ class PublicServiceTools(ToolKitBase):
 
     @is_tool(ToolType.READ)
     def police_get_details(self, police_id: str) -> Dict[str, Any]:
-        """Get police details by id or unique name."""
+        """
+        Get police details by id or unique name.
+
+        Args:
+            police_id: Police id or unique name.
+
+        Returns:
+            Police station details.
+
+        Raises:
+            ValueError: If the police station is not found.
+        """
         return self._get_police(police_id).model_dump()

@@ -118,7 +118,19 @@ class AttractionTools(ToolKitBase):
         type: Optional[str] = None,
         accepts_reservations: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Search attractions by static filters."""
+        """
+        Search attractions by static filters.
+
+        Args:
+            attraction_id: Attraction id to filter by.
+            name: Attraction name filter.
+            area: Area filter.
+            type: Type filter.
+            accepts_reservations: Whether reservations are accepted.
+
+        Returns:
+            A list of attraction records.
+        """
         results = []
         for attr in self.db.attractions:
             if attraction_id and str(attr.id).lower() != str(attraction_id).lower():
@@ -141,7 +153,20 @@ class AttractionTools(ToolKitBase):
     def attraction_check_availability(
         self, attraction_id: str, date: str, people: int
     ) -> Dict[str, Any]:
-        """Check attraction availability for a date."""
+        """
+        Check attraction availability for a date.
+
+        Args:
+            attraction_id: Attraction id or unique name.
+            date: Visit date (YYYY-MM-DD).
+            people: Party size.
+
+        Returns:
+            Availability result with reasons if unavailable.
+
+        Raises:
+            ValueError: If inputs are invalid.
+        """
         return self._check_attraction_availability(attraction_id, date, int(people))
 
     @is_tool(ToolType.WRITE)
@@ -153,7 +178,22 @@ class AttractionTools(ToolKitBase):
         contact_name: str,
         contact_phone: str,
     ) -> Dict[str, Any]:
-        """Book an attraction date."""
+        """
+        Book an attraction date.
+
+        Args:
+            attraction_id: Attraction id or unique name.
+            date: Visit date (YYYY-MM-DD).
+            people: Party size.
+            contact_name: Contact name.
+            contact_phone: Contact phone.
+
+        Returns:
+            The created booking record.
+
+        Raises:
+            ValueError: If availability checks fail or contact info is missing.
+        """
         self._require_contact(contact_name, contact_phone)
 
         availability = self._check_attraction_availability(
@@ -188,7 +228,22 @@ class AttractionTools(ToolKitBase):
         contact_name: str,
         contact_phone: str,
     ) -> Dict[str, Any]:
-        """Modify an existing attraction booking."""
+        """
+        Modify an existing attraction booking.
+
+        Args:
+            booking_id: Booking id to modify.
+            changes: Fields to change (attraction_id/date/people).
+            contact_name: Contact name for verification.
+            contact_phone: Contact phone for verification.
+
+        Returns:
+            The updated booking record.
+
+        Raises:
+            ValueError: If booking is not active, contact does not match, or
+                availability checks fail.
+        """
         booking = self._get_attraction_booking(booking_id)
         self._ensure_booking_contact(booking, contact_name, contact_phone)
         if booking.get("status") != "booked":
@@ -225,7 +280,20 @@ class AttractionTools(ToolKitBase):
     def attraction_cancel(
         self, booking_id: str, contact_name: str, contact_phone: str
     ) -> Dict[str, Any]:
-        """Cancel an attraction booking."""
+        """
+        Cancel an attraction booking.
+
+        Args:
+            booking_id: Booking id to cancel.
+            contact_name: Contact name for verification.
+            contact_phone: Contact phone for verification.
+
+        Returns:
+            The cancelled booking record.
+
+        Raises:
+            ValueError: If booking is not active or contact does not match.
+        """
         booking = self._get_attraction_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError("Only booked reservations can be cancelled")
@@ -241,7 +309,21 @@ class AttractionTools(ToolKitBase):
         contact_name: Optional[str] = None,
         contact_phone: Optional[str] = None,
     ) -> Any:
-        """Get attraction booking(s) by id or contact."""
+        """
+        Get attraction booking(s) by id or contact.
+
+        Args:
+            booking_id: Booking id to fetch.
+            contact_name: Contact name for lookup.
+            contact_phone: Contact phone for lookup.
+
+        Returns:
+            A booking record if booking_id is provided; otherwise a list of
+            bookings for the contact (possibly empty).
+
+        Raises:
+            ValueError: If neither booking_id nor contact_name+contact_phone is provided.
+        """
         if booking_id:
             return self._get_attraction_booking(booking_id)
         if not contact_name or not contact_phone:
@@ -260,7 +342,16 @@ class AttractionTools(ToolKitBase):
     def attraction_list_bookings(
         self, contact_name: str, contact_phone: str
     ) -> List[Dict[str, Any]]:
-        """List attraction bookings for a contact."""
+        """
+        List attraction bookings for a contact.
+
+        Args:
+            contact_name: Contact name for lookup.
+            contact_phone: Contact phone for lookup.
+
+        Returns:
+            A list of bookings for the contact (possibly empty).
+        """
         target_key = contact_key(contact_name, contact_phone)
         bookings = self._get_attraction_state().get("bookings", [])
         return [

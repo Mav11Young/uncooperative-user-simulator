@@ -317,7 +317,29 @@ class TrainTools(ToolKitBase):
         seat_requests: Optional[Dict[str, Any]] = None,
         available_only: Optional[bool] = None,
     ) -> List[Dict[str, Any]]:
-        """Search trains by route and date with optional availability checks."""
+        """
+        Search trains by route/date with optional availability checks.
+
+        Args:
+            date: Travel date (YYYY-MM-DD).
+            departure: Departure station (optional).
+            destination: Destination station (optional).
+            train_id: Specific train id to filter by.
+            leave_after: Earliest departure time (HH:MM).
+            arrive_by: Latest arrival time (HH:MM).
+            train_class: Class filter (standard/first/business).
+            people: Number of passengers.
+            seat_preference: window/aisle/any or seat letter.
+            seat_requests: Seat count mapping, e.g. {"A": 2, "B": 1}.
+            available_only: If true, only return options with sufficient seats.
+
+        Returns:
+            A list of train records or itinerary records. When departure+destination
+            are provided, returns 0/1-transfer itineraries with segment lists.
+
+        Raises:
+            ValueError: If required fields are missing or seat constraints are invalid.
+        """
         train_class = self._normalize_train_class(train_class)
         seat_preference = self._normalize_seat_preference(seat_preference)
         seat_requests = self._normalize_seat_requests(seat_requests)
@@ -543,7 +565,23 @@ class TrainTools(ToolKitBase):
         seat_preference: Optional[str] = None,
         seat_requests: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Check seat availability and propose assignments."""
+        """
+        Check seat availability and propose assignments.
+
+        Args:
+            train_id: Train id.
+            date: Travel date (YYYY-MM-DD).
+            train_class: Class to check.
+            people: Number of passengers.
+            seat_preference: window/aisle/any or seat letter.
+            seat_requests: Seat count mapping, e.g. {"A": 2, "B": 1}.
+
+        Returns:
+            Availability result with assigned seats and reasons if unavailable.
+
+        Raises:
+            ValueError: If inputs are invalid or constraints conflict.
+        """
         train_class = self._normalize_train_class(train_class)
         seat_preference = self._normalize_seat_preference(seat_preference)
         seat_requests = self._normalize_seat_requests(seat_requests)
@@ -590,7 +628,27 @@ class TrainTools(ToolKitBase):
         seat_requests: Optional[Dict[str, Any]] = None,
         passenger_names: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
-        """Book train seats and deduct contact balance."""
+        """
+        Book train seats and deduct contact balance.
+
+        Args:
+            train_id: Train id.
+            date: Travel date (YYYY-MM-DD).
+            train_class: Class to book.
+            people: Number of passengers.
+            contact_name: Contact name for payment.
+            contact_phone: Contact phone for payment.
+            pay_amount: Exact total price.
+            seat_preference: window/aisle/any or seat letter.
+            seat_requests: Seat count mapping, e.g. {"A": 2, "B": 1}.
+            passenger_names: Optional passenger list.
+
+        Returns:
+            The created booking record.
+
+        Raises:
+            ValueError: If availability fails, payment does not match, or balance is insufficient.
+        """
         train_class = self._normalize_train_class(train_class)
         seat_preference = self._normalize_seat_preference(seat_preference)
         seat_requests = self._normalize_seat_requests(seat_requests)
@@ -673,7 +731,23 @@ class TrainTools(ToolKitBase):
         contact_phone: str,
         pay_amount: float,
     ) -> Dict[str, Any]:
-        """Modify a train booking."""
+        """
+        Modify a train booking.
+
+        Args:
+            booking_id: Booking id to modify.
+            changes: Fields to change (train_id/date/class/people/seat_preference/seat_requests).
+            contact_name: Contact name for verification and payment.
+            contact_phone: Contact phone for verification and payment.
+            pay_amount: Additional charge if delta > 0, otherwise 0.
+
+        Returns:
+            The updated booking record.
+
+        Raises:
+            ValueError: If booking is not active, contact does not match, availability
+                fails, or payment rules are violated.
+        """
         booking = self._get_train_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
@@ -812,7 +886,20 @@ class TrainTools(ToolKitBase):
     def train_cancel(
         self, booking_id: str, contact_name: str, contact_phone: str
     ) -> Dict[str, Any]:
-        """Cancel a train booking and refund balance."""
+        """
+        Cancel a train booking and refund balance.
+
+        Args:
+            booking_id: Booking id to cancel.
+            contact_name: Contact name for verification.
+            contact_phone: Contact phone for verification.
+
+        Returns:
+            The cancelled booking record.
+
+        Raises:
+            ValueError: If booking is not active or contact does not match.
+        """
         booking = self._get_train_booking(booking_id)
         if booking.get("status") != "booked":
             raise ValueError(f"Booking {booking_id} is not active")
@@ -846,7 +933,21 @@ class TrainTools(ToolKitBase):
         contact_name: Optional[str] = None,
         contact_phone: Optional[str] = None,
     ) -> Any:
-        """Get train booking(s) by id or contact."""
+        """
+        Get train booking(s) by id or contact.
+
+        Args:
+            booking_id: Booking id to fetch.
+            contact_name: Contact name for lookup.
+            contact_phone: Contact phone for lookup.
+
+        Returns:
+            A booking record if booking_id is provided; otherwise a list of
+            bookings for the contact (possibly empty).
+
+        Raises:
+            ValueError: If neither booking_id nor contact_name+contact_phone is provided.
+        """
         if booking_id:
             return self._get_train_booking(booking_id)
         if not contact_name or not contact_phone:
