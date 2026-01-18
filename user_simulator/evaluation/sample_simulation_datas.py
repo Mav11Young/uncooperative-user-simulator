@@ -15,7 +15,7 @@ EVAL_RESULT_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/use
 if __name__ == "__main__":
     domain = "retail"
     user_sizes = ["3b", "7b", "14b", "32b", "72b"]
-    eval_version = "v1"
+    eval_version = "v3"
     # user_simulator = "user_simulator"
     user_simulator = "prompt_stack_user_simulator"
     

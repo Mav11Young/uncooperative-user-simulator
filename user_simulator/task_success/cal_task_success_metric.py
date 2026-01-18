@@ -3,8 +3,8 @@ from tau2.data_model.simulation import Results
 from pathlib import Path
 import pandas as pd
 
-SIMULATION_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/simulations"
-RESULT_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/task_success/results"
+SIMULATION_PATH = "data/simulations"
+RESULT_PATH = "user_simulator/task_success/results"
 
 agent_llms = ["qwen-2.5-32b", "qwen3-moe-30b"]
 user_llms = ["qwen-2.5-32b"]
