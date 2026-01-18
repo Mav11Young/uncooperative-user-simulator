@@ -1,5 +1,4 @@
 import re
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
@@ -61,12 +60,43 @@ class TrainTools(ToolKitBase):
             return pref.upper()
         return pref
 
-    def _parse_time_minutes(self, time_str: str) -> int:
+    def _normalize_seat_requests(
+        self, seat_requests: Optional[Dict[str, Any]]
+    ) -> Optional[Dict[str, int]]:
+        if seat_requests is None:
+            return None
+        if not isinstance(seat_requests, dict):
+            raise ValueError("seat_requests must be a mapping of seat->count")
+        normalized: Dict[str, int] = {}
+        for seat, count in seat_requests.items():
+            seat_key = str(seat).strip().upper()
+            if not seat_key:
+                raise ValueError("seat_requests contains empty seat value")
+            if len(seat_key) != 1:
+                raise ValueError("seat_requests seat must be a single letter")
+            try:
+                count_int = int(count)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("seat_requests counts must be integers") from exc
+            if count_int <= 0:
+                raise ValueError("seat_requests counts must be positive")
+            normalized[seat_key] = normalized.get(seat_key, 0) + count_int
+        if not normalized:
+            raise ValueError("seat_requests must not be empty")
+        return normalized
+
+    def _parse_train_time_minutes(self, time_str: str) -> int:
+        parts = str(time_str).split(":")
+        if len(parts) != 2:
+            raise ValueError("time must be HH:MM")
         try:
-            parsed = datetime.strptime(time_str, "%H:%M")
+            hours = int(parts[0])
+            minutes = int(parts[1])
         except ValueError as exc:
             raise ValueError("time must be HH:MM") from exc
-        return parsed.hour * 60 + parsed.minute
+        if hours < 0 or hours > 24 or minutes < 0 or minutes > 59:
+            raise ValueError("time must be HH:MM")
+        return hours * 60 + minutes
 
     def _date_to_weekday(self, date: str) -> str:
         state = self._get_train_state()
@@ -92,6 +122,24 @@ class TrainTools(ToolKitBase):
         if not match:
             raise ValueError(f"Unable to parse price from '{price_text}'")
         return float(match.group(0))
+
+    def _time_ok(
+        self,
+        train: Train,
+        leave_after_minutes: Optional[int],
+        arrive_by_minutes: Optional[int],
+    ) -> bool:
+        if leave_after_minutes is not None:
+            if not train.leaveAt:
+                return False
+            if self._parse_train_time_minutes(train.leaveAt) < leave_after_minutes:
+                return False
+        if arrive_by_minutes is not None:
+            if not train.arriveBy:
+                return False
+            if self._parse_train_time_minutes(train.arriveBy) > arrive_by_minutes:
+                return False
+        return True
 
     def _get_new_train_booking_id(self) -> str:
         bookings = self._get_train_state().get("bookings", [])
@@ -141,6 +189,7 @@ class TrainTools(ToolKitBase):
         train_class: str,
         people: int,
         seat_preference: Optional[str],
+        seat_requests: Optional[Dict[str, int]] = None,
     ) -> Dict[str, Any]:
         state = self._get_train_state()
         inventory = (
@@ -156,6 +205,32 @@ class TrainTools(ToolKitBase):
         seat_order = state.get("seat_positions_by_class", {}).get(train_class, [])
         if not seat_order:
             raise ValueError(f"No seat positions for class {train_class}")
+
+        if seat_requests is not None:
+            requested_total = sum(seat_requests.values())
+            if requested_total != people:
+                raise ValueError("people must match total seat_requests")
+            for seat, count in seat_requests.items():
+                if seat not in inventory:
+                    raise ValueError(f"Seat {seat} not found for class {train_class}")
+                if inventory.get(seat, 0) < count:
+                    return {
+                        "ok": False,
+                        "assigned_seats": [],
+                        "preference_satisfied": False,
+                        "available_by_seat": dict(inventory),
+                        "reasons": ["insufficient_requested_seats"],
+                    }
+            assigned = []
+            for seat, count in seat_requests.items():
+                assigned.extend([seat] * count)
+            return {
+                "ok": True,
+                "assigned_seats": assigned,
+                "preference_satisfied": True,
+                "available_by_seat": dict(inventory),
+                "reasons": [],
+            }
 
         preferred_seats = self._get_preferred_seats(train_class, seat_preference)
         preferred_pool = self._seat_pool(inventory, preferred_seats)
@@ -239,53 +314,113 @@ class TrainTools(ToolKitBase):
         train_class: Optional[str] = None,
         people: Optional[int] = None,
         seat_preference: Optional[str] = None,
-        max_price: Optional[float] = None,
+        seat_requests: Optional[Dict[str, Any]] = None,
         available_only: Optional[bool] = None,
     ) -> List[Dict[str, Any]]:
         """Search trains by route and date with optional availability checks."""
         train_class = self._normalize_train_class(train_class)
         seat_preference = self._normalize_seat_preference(seat_preference)
+        seat_requests = self._normalize_seat_requests(seat_requests)
         self._ensure_date_in_range(date)
         weekday = self._date_to_weekday(date)
+        if seat_requests and seat_preference not in (None, "any"):
+            raise ValueError("seat_preference cannot be combined with seat_requests")
         if seat_preference and not train_class:
             raise ValueError("train_class is required when seat_preference is provided")
+        if seat_requests and not train_class:
+            raise ValueError("train_class is required when seat_requests are provided")
+        if seat_requests and people is None:
+            people = sum(seat_requests.values())
+        if seat_requests and people is not None:
+            if sum(seat_requests.values()) != int(people):
+                raise ValueError("people must match total seat_requests")
         if people is not None and not train_class:
             raise ValueError("train_class is required when people is provided")
         if available_only and (train_class is None or people is None):
             raise ValueError(
                 "train_class and people are required when available_only is set"
             )
+        min_transfer_minutes = 10
+
+        leave_after_minutes = (
+            self._parse_train_time_minutes(leave_after) if leave_after else None
+        )
+        arrive_by_minutes = (
+            self._parse_train_time_minutes(arrive_by) if arrive_by else None
+        )
 
         results = []
-        for train in self.db.trains:
-            if train_id and train.trainID != train_id:
-                continue
-            if not train_id:
-                if departure and (train.departure or "").lower() != departure.lower():
+        if train_id or not (departure and destination):
+            for train in self.db.trains:
+                if train_id and train.trainID != train_id:
                     continue
-                if destination and (train.destination or "").lower() != destination.lower():
+                if not train_id:
+                    if departure and (train.departure or "").lower() != departure.lower():
+                        continue
+                    if destination and (train.destination or "").lower() != destination.lower():
+                        continue
+                if train.day != weekday:
                     continue
-            if train.day != weekday:
-                continue
-            if leave_after and train.leaveAt and train.leaveAt < leave_after:
-                continue
-            if arrive_by and train.arriveBy and train.arriveBy > arrive_by:
-                continue
-            train_data = train.model_dump()
+                if not self._time_ok(train, leave_after_minutes, arrive_by_minutes):
+                    continue
+                train_data = train.model_dump()
 
-            if max_price is not None:
-                per_seat_price = self._parse_price(train.price)
-                total_price = (
-                    per_seat_price * int(people)
-                    if people is not None
-                    else per_seat_price
-                )
-                if total_price > float(max_price):
-                    continue
-                train_data["price_per_seat"] = per_seat_price
                 if people is not None:
-                    train_data["total_price"] = total_price
+                    per_seat_price = self._parse_price(train.price)
+                    train_data["price_per_seat"] = per_seat_price
+                    train_data["total_price"] = round(
+                        per_seat_price * int(people), 2
+                    )
 
+                if train_class is not None:
+                    state = self._get_train_state()
+                    class_inventory = (
+                        state.get("seat_inventory", {})
+                        .get(train.trainID, {})
+                        .get(date, {})
+                        .get(train_class)
+                    )
+                    if class_inventory is None:
+                        continue
+
+                if people is not None and train_class is not None:
+                    assignment = self._assign_seats(
+                        train_id=train.trainID,
+                        date=date,
+                        train_class=train_class,
+                        people=int(people),
+                        seat_preference=seat_preference,
+                        seat_requests=seat_requests,
+                    )
+                    if available_only and not assignment["ok"]:
+                        continue
+                    train_data["availability_ok"] = assignment["ok"]
+                    train_data["availability_reasons"] = assignment["reasons"]
+                    train_data["assigned_seats"] = assignment["assigned_seats"]
+                    train_data["preference_satisfied"] = assignment[
+                        "preference_satisfied"
+                    ]
+
+                results.append(train_data)
+            return results
+
+        dep_key = departure.strip().lower()
+        dest_key = destination.strip().lower()
+        if dep_key == dest_key:
+            raise ValueError("departure and destination must be different")
+
+        trains = [t for t in self.db.trains if t.day == weekday]
+        trains_by_departure: Dict[str, List[Train]] = {}
+        for train in trains:
+            key = (train.departure or "").strip().lower()
+            trains_by_departure.setdefault(key, []).append(train)
+
+        def build_segment(train: Train) -> Dict[str, Any]:
+            segment = train.model_dump()
+            if people is not None:
+                price_per_seat = self._parse_price(train.price)
+                segment["price_per_seat"] = price_per_seat
+                segment["total_price"] = round(price_per_seat * int(people), 2)
             if train_class is not None:
                 state = self._get_train_state()
                 class_inventory = (
@@ -295,8 +430,7 @@ class TrainTools(ToolKitBase):
                     .get(train_class)
                 )
                 if class_inventory is None:
-                    continue
-
+                    return {}
             if people is not None and train_class is not None:
                 assignment = self._assign_seats(
                     train_id=train.trainID,
@@ -304,17 +438,99 @@ class TrainTools(ToolKitBase):
                     train_class=train_class,
                     people=int(people),
                     seat_preference=seat_preference,
+                    seat_requests=seat_requests,
                 )
-                if available_only and not assignment["ok"]:
-                    continue
-                train_data["availability_ok"] = assignment["ok"]
-                train_data["availability_reasons"] = assignment["reasons"]
-                train_data["assigned_seats"] = assignment["assigned_seats"]
-                train_data["preference_satisfied"] = assignment[
+                segment["availability_ok"] = assignment["ok"]
+                segment["availability_reasons"] = assignment["reasons"]
+                segment["assigned_seats"] = assignment["assigned_seats"]
+                segment["preference_satisfied"] = assignment[
                     "preference_satisfied"
                 ]
+            return segment
 
-            results.append(train_data)
+        # Direct itineraries.
+        for train in trains_by_departure.get(dep_key, []):
+            if (train.destination or "").strip().lower() != dest_key:
+                continue
+            if not self._time_ok(train, leave_after_minutes, arrive_by_minutes):
+                continue
+            segment = build_segment(train)
+            if not segment:
+                continue
+            if available_only and not segment.get("availability_ok", True):
+                continue
+            itinerary = {
+                "transfers": 0,
+                "segments": [segment],
+                "segment_train_ids": [train.trainID],
+                "departure": train.departure,
+                "destination": train.destination,
+                "leaveAt": train.leaveAt,
+                "arriveBy": train.arriveBy,
+            }
+            if people is not None:
+                itinerary["total_price"] = segment.get("total_price")
+            results.append(itinerary)
+
+        # 1-transfer itineraries.
+        for first in trains_by_departure.get(dep_key, []):
+            mid_key = (first.destination or "").strip().lower()
+            if not mid_key or mid_key == dest_key:
+                continue
+            if not self._time_ok(first, leave_after_minutes, None):
+                continue
+            first_arrive = (
+                self._parse_train_time_minutes(first.arriveBy)
+                if first.arriveBy
+                else None
+            )
+            if first_arrive is None:
+                continue
+            for second in trains_by_departure.get(mid_key, []):
+                if (second.destination or "").strip().lower() != dest_key:
+                    continue
+                if not self._time_ok(second, None, arrive_by_minutes):
+                    continue
+                if not second.leaveAt:
+                    continue
+                second_leave = self._parse_train_time_minutes(second.leaveAt)
+                if second_leave - first_arrive < min_transfer_minutes:
+                    continue
+                segment_first = build_segment(first)
+                if not segment_first:
+                    continue
+                segment_second = build_segment(second)
+                if not segment_second:
+                    continue
+                if available_only and (
+                    not segment_first.get("availability_ok", True)
+                    or not segment_second.get("availability_ok", True)
+                ):
+                    continue
+                itinerary = {
+                    "transfers": 1,
+                    "transfer_station": first.destination,
+                    "segments": [segment_first, segment_second],
+                    "segment_train_ids": [first.trainID, second.trainID],
+                    "departure": first.departure,
+                    "destination": second.destination,
+                    "leaveAt": first.leaveAt,
+                    "arriveBy": second.arriveBy,
+                }
+                if people is not None:
+                    total_price = 0.0
+                    total_price += segment_first.get("total_price", 0.0)
+                    total_price += segment_second.get("total_price", 0.0)
+                    itinerary["total_price"] = round(total_price, 2)
+                results.append(itinerary)
+
+        def sort_key(item: Dict[str, Any]) -> int:
+            leave_time = item.get("leaveAt")
+            if not leave_time:
+                return 0
+            return self._parse_train_time_minutes(leave_time)
+
+        results.sort(key=lambda x: (x.get("transfers", 0), sort_key(x)))
         return results
 
     @is_tool(ToolType.READ)
@@ -325,14 +541,20 @@ class TrainTools(ToolKitBase):
         train_class: str,
         people: int,
         seat_preference: Optional[str] = None,
+        seat_requests: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Check seat availability and propose assignments."""
         train_class = self._normalize_train_class(train_class)
         seat_preference = self._normalize_seat_preference(seat_preference)
+        seat_requests = self._normalize_seat_requests(seat_requests)
         if people <= 0:
             raise ValueError("people must be a positive integer")
         self._ensure_date_in_range(date)
         self._get_train(train_id)
+        if seat_requests and seat_preference not in (None, "any"):
+            raise ValueError("seat_preference cannot be combined with seat_requests")
+        if seat_requests and sum(seat_requests.values()) != int(people):
+            raise ValueError("people must match total seat_requests")
 
         assignment = self._assign_seats(
             train_id=train_id,
@@ -340,6 +562,7 @@ class TrainTools(ToolKitBase):
             train_class=train_class,
             people=int(people),
             seat_preference=seat_preference,
+            seat_requests=seat_requests,
         )
         assignment.update(
             {
@@ -348,6 +571,7 @@ class TrainTools(ToolKitBase):
                 "class": train_class,
                 "people": int(people),
                 "seat_preference": seat_preference,
+                "seat_requests": seat_requests,
             }
         )
         return assignment
@@ -363,13 +587,19 @@ class TrainTools(ToolKitBase):
         contact_phone: str,
         pay_amount: float,
         seat_preference: Optional[str] = None,
+        seat_requests: Optional[Dict[str, Any]] = None,
         passenger_names: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """Book train seats and deduct contact balance."""
         train_class = self._normalize_train_class(train_class)
         seat_preference = self._normalize_seat_preference(seat_preference)
+        seat_requests = self._normalize_seat_requests(seat_requests)
         if passenger_names and len(passenger_names) != int(people):
             raise ValueError("passenger_names length must match people")
+        if seat_requests and seat_preference not in (None, "any"):
+            raise ValueError("seat_preference cannot be combined with seat_requests")
+        if seat_requests and sum(seat_requests.values()) != int(people):
+            raise ValueError("people must match total seat_requests")
 
         self._ensure_date_in_range(date)
         train = self._get_train(train_id)
@@ -379,6 +609,7 @@ class TrainTools(ToolKitBase):
             train_class=train_class,
             people=int(people),
             seat_preference=seat_preference,
+            seat_requests=seat_requests,
         )
         if not assignment["ok"]:
             raise ValueError(f"Seats not available: {assignment['reasons']}")
@@ -418,6 +649,7 @@ class TrainTools(ToolKitBase):
             "contact_name": contact_name,
             "contact_phone": contact_phone,
             "seat_preference": seat_preference,
+            "seat_requests": seat_requests,
             "preference_satisfied": assignment["preference_satisfied"],
             "seat_assignments": assignment["assigned_seats"],
             "passenger_names": passenger_names,
@@ -481,6 +713,13 @@ class TrainTools(ToolKitBase):
             new_preference = self._normalize_seat_preference(
                 changes.get("seat_preference", booking.get("seat_preference"))
             )
+            new_requests = self._normalize_seat_requests(
+                changes.get("seat_requests", booking.get("seat_requests"))
+            )
+            if new_requests and new_preference not in (None, "any"):
+                raise ValueError("seat_preference cannot be combined with seat_requests")
+            if new_requests and sum(new_requests.values()) != new_people:
+                raise ValueError("people must match total seat_requests")
             new_passengers = changes.get(
                 "passenger_names", booking.get("passenger_names")
             )
@@ -495,6 +734,7 @@ class TrainTools(ToolKitBase):
                 train_class=new_class,
                 people=new_people,
                 seat_preference=new_preference,
+                seat_requests=new_requests,
             )
             if not assignment["ok"]:
                 raise ValueError(f"Seats not available: {assignment['reasons']}")
@@ -541,6 +781,7 @@ class TrainTools(ToolKitBase):
                     "class": new_class,
                     "people": new_people,
                     "seat_preference": new_preference,
+                    "seat_requests": new_requests,
                     "preference_satisfied": assignment["preference_satisfied"],
                     "seat_assignments": assignment["assigned_seats"],
                     "passenger_names": new_passengers,

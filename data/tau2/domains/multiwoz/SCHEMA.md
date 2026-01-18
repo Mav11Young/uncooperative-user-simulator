@@ -154,7 +154,7 @@ classes | list | ["standard","first","business"]
 seat_positions_by_class | map | seat letters per class, e.g. standard=[A,B,C,D], first=[A,D]
 seat_map_by_class | map | seat positions per class, e.g. {standard:{A:window}, first:{A:window+aisle}}
 seat_inventory | map | seat_inventory[train_id][date][class][seat] -> int
-bookings | list | booking entries (booking_id, reference, train_id, date, class, people, contact_name, contact_phone, seat_preference, preference_satisfied, seat_assignments, passenger_names, total_price, payment_history, status)
+bookings | list | booking entries (booking_id, reference, train_id, date, class, people, contact_name, contact_phone, seat_preference, seat_requests, preference_satisfied, seat_assignments, passenger_names, total_price, payment_history, status)
 
 ### taxi_state.json
 Field | Type | Notes

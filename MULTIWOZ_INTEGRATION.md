@@ -134,11 +134,11 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 - **查单方式**：`restaurant_get_booking` 支持 id 直查或联系人返回多笔订单。
 
 ### Train
-- `train_search(departure, destination, date, leave_after=None, arrive_by=None, train_class=None, people=None, seat_preference=None, max_price=None, available_only=None)`  
-  强制使用 date（YYYY-MM-DD），用 date 匹配 weekday；可选筛选座位可用性与最高价格。
-- `train_check_seats(train_id, date, class, people, seat_preference=None)`  
+- `train_search(departure, destination, date, leave_after=None, arrive_by=None, train_class=None, people=None, seat_preference=None, seat_requests=None, available_only=None)`  
+  强制使用 date（YYYY-MM-DD），用 date 匹配 weekday；当同时提供 departure + destination 时返回直达或 1 次换乘的行程组合；可选筛选座位可用性。
+- `train_check_seats(train_id, date, class, people, seat_preference=None, seat_requests=None)`  
   返回可用座位与建议分配；偏好不足时允许 fallback。
-- `train_book(train_id, date, class, people, contact_name, contact_phone, pay_amount, seat_preference=None, passenger_names=None)`  
+- `train_book(train_id, date, class, people, contact_name, contact_phone, pay_amount, seat_preference=None, seat_requests=None, passenger_names=None)`  
   校验 `pay_amount == total_price`，按联系人余额扣款，写 booking + 扣座位。
 - `train_modify(booking_id, changes, contact_name, contact_phone, pay_amount)`  
   改期/改舱/改人数/改偏好，差价补退。
@@ -152,6 +152,8 @@ MultiWOZ 目前已经具备“可写、可控、可扩展”的基础能力，�
 - **座位原子性**：座位扣减先校验再写入，避免负库存污染。
 - **改签回滚**：`train_modify` 任意异常都会恢复旧座位并回滚新座位扣减。
 - **查单方式**：`train_get_booking` 支持 id 直查或联系人返回多笔订单。
+- **行程搜索**：`train_search` 默认支持 0/1 次换乘，需满足最小换乘时间。
+- **座位组合**：`seat_requests` 支持按座位字母指定数量；与 `seat_preference` 互斥，人数必须匹配总数。
 
 ### Taxi
 - `taxi_search(pickup_place_id, dropoff_place_id, date=None, time=None, people=None, car_type=None, color=None, accepts_reservations=None, min_capacity=None, max_fare=None)`  
