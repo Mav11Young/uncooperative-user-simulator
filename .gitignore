@@ -24,6 +24,9 @@ data/analyses/
 data/tau2/results/
 src/experiments/model_serving/vllm_serving/.*
 data_synthesis/retail/data/
+user_simulator/task_success/results/
+user_simulator/evaluation/results/
+user_simulator/evaluation/docs/
 slurm/
 .ruff_cache
 
