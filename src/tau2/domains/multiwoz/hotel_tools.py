@@ -305,6 +305,7 @@ class HotelTools(ToolKitBase):
         available_only: Optional[bool] = None,
         sort_by: Optional[str] = None,
         sort_order: Optional[str] = "asc",
+        limit: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
         """
         Search hotels by static filters with optional availability/price checks.
@@ -328,6 +329,7 @@ class HotelTools(ToolKitBase):
             available_only: If true, only return available hotels (requires availability).
             sort_by: Sorting key; supported values: total_price, stars.
             sort_order: Sorting order; asc or desc.
+            limit: Optional cap on number of results (applied after sorting).
 
         Returns:
             A list of hotel records. When availability checks are requested, each
@@ -354,6 +356,15 @@ class HotelTools(ToolKitBase):
             raise ValueError("sort_order must be asc or desc")
         if sort_by_value and not use_availability:
             raise ValueError("sort_by requires date, nights, and room_request")
+        if limit is not None:
+            try:
+                limit_value = int(limit)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("limit must be a positive integer") from exc
+            if limit_value <= 0:
+                raise ValueError("limit must be a positive integer")
+        else:
+            limit_value = None
         results = []
         for hotel in self.db.hotels:
             if hotel_id and str(hotel.id).lower() != str(hotel_id).lower():
@@ -433,6 +444,8 @@ class HotelTools(ToolKitBase):
                 results.sort(
                     key=lambda item: (-parse_stars(item.get("stars")), item.get("id", ""))
                 )
+        if limit_value is not None:
+            results = results[:limit_value]
         return results
 
     @is_tool(ToolType.READ)

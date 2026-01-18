@@ -281,6 +281,7 @@ class TaxiTools(ToolKitBase):
         accepts_reservations: Optional[str] = None,
         min_capacity: Optional[int] = None,
         sort_order: Optional[str] = "asc",
+        limit: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         Estimate fare for a route.
@@ -298,6 +299,7 @@ class TaxiTools(ToolKitBase):
             accepts_reservations: Filter by reservation support.
             min_capacity: Minimum capacity filter.
             sort_order: asc or desc (only used for batch estimates).
+            limit: Optional cap on number of batch estimates returned.
 
         Returns:
             A single estimate dict, or {"estimates": [...]} for batch pricing.
@@ -314,6 +316,15 @@ class TaxiTools(ToolKitBase):
         sort_order_value = sort_order.lower() if sort_order else "asc"
         if sort_order_value not in {"asc", "desc"}:
             raise ValueError("sort_order must be asc or desc")
+        if limit is not None:
+            try:
+                limit_value = int(limit)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("limit must be a positive integer") from exc
+            if limit_value <= 0:
+                raise ValueError("limit must be a positive integer")
+        else:
+            limit_value = None
         allowed_taxis = self._get_allowed_taxi_ids()
         distance_km = self._route_distance_km(pickup_place_id, dropoff_place_id)
 
@@ -358,6 +369,8 @@ class TaxiTools(ToolKitBase):
                 estimates.sort(
                     key=lambda item: (-item["estimated_fare"], item["taxi_id"])
                 )
+            if limit_value is not None:
+                estimates = estimates[:limit_value]
             return {"estimates": estimates}
 
         if taxi_id:
