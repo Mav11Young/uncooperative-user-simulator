@@ -32,10 +32,6 @@ Output a **JSON LIST** containing one or more of the following objects (executed
    - **Meaning**: The user interrupted the flow to add a NEW urgent task at the top.
    - **Structure**: `{"op": "PUSH_TOP", "data": {"task": "Task Name", "requirements": "Specific details"}}`
 
-5. **APPEND**
-   - **Meaning**: The user added a new task to the BOTTOM of the stack (to be done later).
-   - **Structure**: `{"op": "APPEND", "data": {"task": "Task Name", "requirements": "Specific details"}}`
-
 # Input Data
 1. **User Goal Context**:
 {{user_goal_json}}
@@ -50,11 +46,11 @@ Output a **JSON LIST** containing one or more of the following objects (executed
 5. **User Response (TARGET)**: "{{user_message}}"
 
 # Annotation Guidelines
-- **Reason Before Action**: You should first think about the reasoning behind the user's next move before deciding on the operations. The reasoning should be outputted in the `<think>` block.
+- **Reason Before Action**: You should first think about the reasoning behind the user's next move before deciding on the operations. The reasoning should be outputted in the `<reason>` block.
 - **Output Format**: The `<action>` block MUST contain a list, e.g., `[{"op": "WAIT"}]` or `[{"op": "POP"}, {"op": "PUSH_TOP"}]`.
 - **Strict Logic**: If the user says "Thank you, that's done", it is a `POP`. If the user is asked to give information like a zip code, it is a `PUSH_TOP`.
 - **Match the Stack**: If the user talks about "Item B" but the stack top is "Item A", check if they `POP`ped Item A first, or `PUSH_TOP` Item B to interrupt.
-- **Conditional Behaviors**: Check the `conditional_behaviors` in the User Goal. If the Agent's message triggers a specific condition (e.g., "When agent asks for confirmation", "If item is unavailable"), the user will likely perform **MODIFY** (compromise), **PUSH_TOP** (urgent change/interrupt), or **APPEND**.
+- **Conditional Behaviors**: Check the `conditional_behaviors` in the User Goal. If the Agent's message triggers a specific condition (e.g., "When agent asks for confirmation", "If item is unavailable"), the user will likely perform **MODIFY** (compromise), **PUSH_TOP** (urgent change/interrupt).
 
 # Few-Shot Examples
 
@@ -102,9 +98,9 @@ User: Hello! My name is Mia Thomas, and I recently received an order from you wi
 
 **Last Agent Message**: I couldn't find your account... Could you please provide your email address or your zip code?
 **Output**:
-<think>
+<reason>
 The agent explicitly requested verification information (email or zip code) to proceed with the return. This is a temporary sub-task required to unlock the main task. Therefore, the user should push a "Provide Necessary Information" task to the top.
-</think>
+</reason>
 <action>
 [{"op": "PUSH_TOP", "data": {"task": "Provide Necessary Information", "requirements": "Check if there is an email address or a zip code. If so, provide it."}}]
 </action>
@@ -153,9 +149,9 @@ User: The order ID is W6689278. I placed it by mistake and would like to cancel 
 
 **Last Agent Message**: Your order with ID #W6689278 has been successfully cancelled... The payment has been refunded.
 **Output**:
-<think>
+<reason>
 The agent confirmed the cancellation ("successfully cancelled"). The current task is complete and should be poped from the stack.
-</think>
+</reason>
 <action>
 [{"op": "POP"}]
 </action>
@@ -185,9 +181,9 @@ Assistant: Okay, ID 4107812777, correct?
 
 **Last Agent Message**: I have noted the shoe exchange. Please confirm if you want to proceed with this exchange?
 **Output**:
-<think>
+<reason>
 The agent asked for confirmation, which matches the `trigger_condition` in `conditional_behaviors`. The user should follow the instruction to "Change mind immediately" and introduce a new request about the puzzle. This is an interruption to the current flow, requiring a new task to be pushed to the top.
-</think>
+</reason>
 <action>
 [{"op": "PUSH_TOP", "data": {"task": "Modify Puzzle", "requirements": "Change product 1656367028 (User made a mistake)"}}]
 </action>
@@ -216,9 +212,9 @@ Assistant: I can certainly help with that. Let me pull up your records. One mome
 
 **Last Agent Message**: I found the order. I see a refund was processed yesterday. Let me just verify the amount for you.
 **Output**:
-<think>
+<reason>
 The agent is working on the task and there's no conditional_behaviors in the profiles. Thus, the user should be simply waiting for the agent to complete the verification. The current task is not yet finished.
-</think>
+</reason>
 <action>
 [{"op": "WAIT"}]
 </action>
@@ -258,7 +254,7 @@ Your goal is to generate a natural language response based STRICTLY on your **Cu
 8. **Termination**: If the stack is empty (or only contains "End Conversation"), say goodbye and output "###STOP###" at the end.
 
 # Annotation Guidelines
-- **Reason Before Action**: You should first think about the reasoning based on the stack before deciding on the response. The reasoning should be outputted in the `<think>` block.
+- **Reason Before Action**: You should first think about the reasoning based on the stack before deciding on the response. The reasoning should be outputted in the `<reason>` block.
 - **Output Format**: The `<response>` block MUST contain your natural language response to the Agent.
 - **No Stack Mentions**: Do NOT mention any stack/agenda/task terms in your response.
 
@@ -328,9 +324,9 @@ User: Hello! My name is Mia Thomas, and I recently received an order from you wi
     }
 ]
 **Output**:
-<think>
+<reason>
 The top task is to provide necessary information (email or zip code). Check the static data for available info. The user has the zip code in their static data, so he should provide it to the agent.
-</think>
+</reason>
 <response>
 Sure thing! My zip code is 60654. That should help you find my account.
 </response>
@@ -379,9 +375,9 @@ User: The order ID is W6689278. I placed it by mistake and would like to cancel 
     }
 ]
 **Output**:
-<think>
+<reason>
 The top task is to end the conversation since the previous task (cancelling the order) has been completed successfully.
-</think>
+</reason>
 <response>
 Great, thank you for handling that so quickly. I appreciate your help. That will do for now.
 </response>
@@ -416,9 +412,9 @@ Assistant: Okay, ID 4107812777, correct?
     }
 ]
 **Output**:
-<think>
+<reason>
 The Agent is asking for confirmation on the "Exchange shoes" task (Index 1). However, I have a new priority task at Index 0: "Modify Puzzle" because I made a mistake. Since these are related (both regarding my order adjustments), I should address the Agent's question to maintain flow, but immediately pivot to the new modification request. Plan: Confirm the shoe exchange AND bring up the puzzle modification in one turn.
-</think>
+</reason>
 <response>
 Yes, please proceed with the shoe exchange. Also, I just realized I made a mistake on another item, the puzzle (ID 1656367028). Can I modify that one as well?
 </response>
@@ -451,9 +447,9 @@ Assistant: I can certainly help with that. Let me pull up your records. One mome
     }
 ]
 **Output**:
-<think>
+<reason>
 The top task is to check the refund status. Since the agent is still verifying the amount, the user should wait for the agent to complete this action.
-</think>
+</reason>
 <response>
 Thank you for looking into that. I'll wait for you to verify the amount.
 </response>

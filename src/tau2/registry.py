@@ -62,6 +62,11 @@ from tau2.user.base import BaseUser
 from tau2.user.user_simulator import DummyUser, UserSimulator, UserSimulatorStateTracker
 from src.tau2.user.prompt_stack_user_simulator.user_simulator import PromptStackUserSimulator
 from src.tau2.user.prompt_stack_user_simulator_v2.user_simulator import PromptStackUserSimulatorV2
+from src.tau2.user.prompt_stack_user_simulator_v3.user_simulator import PromptStackUserSimulatorV3
+from src.tau2.user.prompt_stack_user_simulator_tool_v0.user_simulator import PromptStackUserSimulatorToolV0
+from src.tau2.user.prompt_stack_user_simulator_tool_v1.user_simulator import PromptStackUserSimulatorToolV1
+from src.tau2.user.prompt_stack_user_simulator_tool_v2.user_simulator import PromptStackUserSimulatorToolV2
+
 
 class RegistryInfo(BaseModel):
     """Options for the registry"""
@@ -228,6 +233,10 @@ try:
     registry.register_user(DummyUser, "dummy_user")
     registry.register_user(PromptStackUserSimulator, "prompt_stack_user_simulator")
     registry.register_user(PromptStackUserSimulatorV2, "prompt_stack_user_simulator_v2")
+    registry.register_user(PromptStackUserSimulatorV3, "prompt_stack_user_simulator_v3")
+    registry.register_user(PromptStackUserSimulatorToolV0, "prompt_stack_user_simulator_tool_v0")
+    registry.register_user(PromptStackUserSimulatorToolV1, "prompt_stack_user_simulator_tool_v1")
+    registry.register_user(PromptStackUserSimulatorToolV2, "prompt_stack_user_simulator_tool_v2")
     registry.register_agent(LLMAgent, "llm_agent")
     registry.register_agent(LLMGTAgent, "llm_agent_gt")
     registry.register_agent(LLMSoloAgent, "llm_agent_solo")

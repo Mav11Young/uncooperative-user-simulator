@@ -72,9 +72,9 @@ def reformulate_messages(messages: list[Message]) -> list[Message]:
 def parse_llm_output(raw_output: str, target_tag: str) -> Tuple[str, str]:
     """
     通用解析函数：
-    1. 提取 <think> 内容。
+    1. 提取 <reason> 内容。
     2. 提取 <target_tag> 内容。
-    3. 如果找不到 <target_tag>，则尝试从 raw_output 中剔除 <think> 后作为结果返回。
+    3. 如果找不到 <target_tag>，则尝试从 raw_output 中剔除 <reason> 后作为结果返回。
     """
     if not raw_output:
         return "", ""
@@ -83,7 +83,7 @@ def parse_llm_output(raw_output: str, target_tag: str) -> Tuple[str, str]:
 
     # 1. 提取 Reasoning (Think)
     # 使用非贪婪匹配 .*? 配合 DOTALL
-    think_pattern = r'<think>(.*?)(?:</think>|$)' 
+    think_pattern = r'<reason>(.*?)(?:</reason>|$)' 
     think_match = re.search(think_pattern, raw_output, re.DOTALL | re.IGNORECASE)
     reasoning = think_match.group(1).strip() if think_match else ""
 
@@ -97,15 +97,15 @@ def parse_llm_output(raw_output: str, target_tag: str) -> Tuple[str, str]:
         content = content_match.group(1).strip()
     else:
         # 策略 B: Fallback
-        # 如果找不到目标标签，不要直接返回 raw_output，因为那里面包含 <think>
-        # 我们应该把 <think>...</think> 替换为空，剩下的通常就是回复内容
+        # 如果找不到目标标签，不要直接返回 raw_output，因为那里面包含 <reason>
+        # 我们应该把 <reason>...</reason> 替换为空，剩下的通常就是回复内容
         logger.warning(f"[{target_tag.upper()}] Tag missing, utilizing cleanup fallback.")
         
-        # 移除完整的 <think>...</think>
-        cleaned_text = re.sub(r'<think>.*?</think>', '', raw_output, flags=re.DOTALL | re.IGNORECASE)
-        # 移除可能没闭合的 <think>...
-        cleaned_text = re.sub(r'<think>.*', '', cleaned_text, flags=re.DOTALL | re.IGNORECASE)
-        
+        # 移除完整的 <reason>...</reason>
+        cleaned_text = re.sub(r'<reason>.*?</reason>', '', raw_output, flags=re.DOTALL | re.IGNORECASE)
+        # 移除可能没闭合的 <reason>...
+        cleaned_text = re.sub(r'<reason>.*', '', cleaned_text, flags=re.DOTALL | re.IGNORECASE)
+        cleaned_text = cleaned_text.replace(f"<{target_tag}>", "").replace(f"</{target_tag}>", "")
         content = cleaned_text.strip()
 
     return reasoning, content
@@ -327,6 +327,10 @@ class PromptStackUserSimulatorV2(UserSimulator):
                 "response": user_response,
                 "raw_output": raw_output
                 }
+            
+        if self.agenda.get_stack_len() > 1:
+            user_response = user_response.replace("###STOP###", "")
+
 
         return UserMessage(
             role="user",

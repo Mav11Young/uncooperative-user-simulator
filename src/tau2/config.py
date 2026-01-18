@@ -54,7 +54,12 @@ LOCAL_MODEL_PATHS = {
     "qwen-2.5-3b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-3B-Instruct",
     "qwen-2.5-1.5b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-1.5B-Instruct",
     "qwen-2.5-0.5b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-0.5B-Instruct",
-    "qwen3-moe-30b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-30B-A3B-Instruct-2507"
+    "qwen3-4b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-4B",
+    "qwen3-8b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-8B",
+    "qwen3-14b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-14B",
+    "qwen3-32b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-32B",
+    "qwen3-moe-30b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "qwen3-moe-235b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-235B-A22B-Instruct-2507"
 }
 
 # Map model names to the model identifier expected by vLLM server
@@ -68,7 +73,12 @@ VLLM_MODEL_NAMES = {
     "qwen-2.5-3b": None,
     "qwen-2.5-1.5b": None,
     "qwen-2.5-0.5b": None,   
-    "qwen3-moe-30b": None
+    "qwen3-4b": None,
+    "qwen3-8b": None,
+    "qwen3-14b": None,
+    "qwen3-32b": None,
+    "qwen3-moe-30b": None,
+    "qwen3-moe-235b": None
 }
 
 # Pricing configuration for local models (RMB per 1K tokens)
@@ -81,7 +91,12 @@ LOCAL_MODEL_PRICING_RMB = {
     "qwen-2.5-3b": {"prompt": 0.0003, "completion": 0.0009},
     "qwen-2.5-1.5b": {"prompt": 0, "completion": 0},
     "qwen-2.5-0.5b": {"prompt": 0, "completion": 0},
-    "qwen3-moe-30b": {"prompt": 0.005, "completion": 0.001}
+    "qwen3-4b": {"prompt": 0.0003, "completion": 0.0009},
+    "qwen3-8b": {"prompt": 0.0005, "completion": 0.0012},
+    "qwen3-14b": {"prompt": 0.001, "completion": 0.003},
+    "qwen3-32b": {"prompt": 0.002, "completion": 0.006},
+    "qwen3-moe-30b": {"prompt": 0.005, "completion": 0.001},
+    "qwen3-moe-235b": {"prompt": 0.005, "completion": 0.001}
 }
 
 # Exchange rate: 1 RMB = 0.14 USD

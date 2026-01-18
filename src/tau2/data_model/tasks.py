@@ -74,6 +74,13 @@ class UserScenario(BaseModel):
             default=None,
         ),
     ]
+    user_goal_state_v1: Annotated[
+        Union[str, Dict, None],
+        Field(
+            description="Extracted user goal state json by GPT4.1 (v1).",
+            default=None,
+        ),
+    ]
 
     def __str__(self) -> str:
         lines = []

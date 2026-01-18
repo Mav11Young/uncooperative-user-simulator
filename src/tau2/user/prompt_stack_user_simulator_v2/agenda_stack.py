@@ -1,7 +1,6 @@
 import json
 import copy
 from typing import List, Dict, Optional, Any, Union
-from loguru import logger
 
 # --- 新增: 自定义异常类，方便上层精确捕获 ---
 class AgendaStackError(Exception):
@@ -99,17 +98,17 @@ class AgendaStack:
             self.stack.insert(0, payload)
             return f"Pushed Top: '{payload.get('task')}'"
 
-        elif op_type == "APPEND":
-            if not payload.get("task"):
-                raise InvalidOperationError("APPEND requires 'task' field in data.")
+        # elif op_type == "APPEND":
+        #     if not payload.get("task"):
+        #         raise InvalidOperationError("APPEND requires 'task' field in data.")
                 
-            # 保持 "End Conversation" 在最后
-            if len(self.stack) > 0 and self.stack[-1].get("task") == "End Conversation":
-                self.stack.insert(len(self.stack)-1, payload)
-                return f"Appended (before Bye): '{payload.get('task')}'"
-            else:
-                self.stack.append(payload)
-                return f"Appended: '{payload.get('task')}'"
+        #     # 保持 "End Conversation" 在最后
+        #     if len(self.stack) > 0 and self.stack[-1].get("task") == "End Conversation":
+        #         self.stack.insert(len(self.stack)-1, payload)
+        #         return f"Appended (before Bye): '{payload.get('task')}'"
+        #     else:
+        #         self.stack.append(payload)
+        #         return f"Appended: '{payload.get('task')}'"
         
         else:
             # 遇到未知指令，直接报错，触发 Retry
@@ -117,3 +116,7 @@ class AgendaStack:
 
     def is_empty(self):
         return len(self.stack) == 0
+    
+    def get_stack_len(self):
+        return len(self.stack)
+    
