@@ -522,7 +522,7 @@ def _generate_with_vllm(
     tool_calls = None
     original_content = content  # Keep original for raw_data
     
-# ----------------------------------------------------------------------
+    # ----------------------------------------------------------------------
     # 1. Initialize variables
     # ----------------------------------------------------------------------
     reasoning_content = None  # 用于存储 <think> 内部的内容

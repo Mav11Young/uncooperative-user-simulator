@@ -13,6 +13,7 @@ from tau2.domains.retail_synthetic.utils import (
     RETAIL_POLICY_PATH,
     RETAIL_TASK_SET_PATH,
     RETAIL_USER_GOALS_PATH,
+    RETAIL_USER_GOALS_V1_PATH
 )
 from tau2.environment.environment import Environment
 from tau2.utils import load_file
@@ -51,6 +52,18 @@ def get_tasks(task_split_name: Optional[str] = "base") -> list[Task]:
                 raise Exception(f"User goal for task id {task.id} not found in {RETAIL_USER_GOALS_PATH}")
     else:
         logger.warning(f"User goals file {RETAIL_USER_GOALS_PATH} does not exist. Skipping user goal assignment.")
+        
+    if os.path.exists(RETAIL_USER_GOALS_V1_PATH):
+        tasks_user_goals = load_file(RETAIL_USER_GOALS_V1_PATH)
+        logger.info(f"Total user goals v1 loaded from {RETAIL_USER_GOALS_V1_PATH}: {len(tasks_user_goals)}")
+        for task in tasks:
+            if task.id in tasks_user_goals:
+                task.user_scenario.user_goal_state_v1 = tasks_user_goals[task.id]
+            else:
+                raise Exception(f"User goal v1 for task id {task.id} not found in {RETAIL_USER_GOALS_V1_PATH}")
+    else:
+        logger.warning(f"User goals v1 file {RETAIL_USER_GOALS_V1_PATH} does not exist. Skipping user goal assignment.")
+
 
     logger.info(f"Total tasks after validation: {len(tasks)}")
     if task_split_name is None or task_split_name == "base":

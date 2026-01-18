@@ -297,11 +297,10 @@
         },
         "tasks": [
             {
-                "task": "Return all items from Order #1",
-                "requirements": "Return all items ordered in Order #1. Request refund to the payment method used for Order #2.",
+                "task": "Return all items from your first order",
+                "requirements": "Return all items ordered in your first order. Request refund to the payment method used for your second order.",
                 "static_data": {
-                    "order_id": "#1",
-                    "alternate_payment_method_order_id": "#2"
+                    "preferred_refund_payment_method": "Payment method from your second order"
                 },
                 "conditional_behaviors": [
                     {
@@ -312,11 +311,10 @@
                 ]
             },
             {
-                "task": "Return all items from Order #2",
-                "requirements": "Return all items ordered in Order #2. Request refund to the payment method used for Order #1.",
+                "task": "Return all items from your second order",
+                "requirements": "Return all items ordered in your second order. Request refund to the payment method used for your first order.",
                 "static_data": {
-                    "order_id": "#2",
-                    "alternate_payment_method_order_id": "#1"
+                    "preferred_refund_payment_method": "Payment method from your first order"
                 },
                 "conditional_behaviors": [
                     {
@@ -344,11 +342,10 @@
         },
         "tasks": [
             {
-                "task": "Return all items from Order #1",
-                "requirements": "Return all items from Order #1 and request the refund to be processed to the payment method used for Order #2.",
+                "task": "Return all items from your first order",
+                "requirements": "Return all items from your first order and request the refund to be processed to the payment method used for your second order.",
                 "static_data": {
-                    "order_id": "#1",
-                    "preferred_refund_payment_method": "Payment method from Order #2"
+                    "preferred_refund_payment_method": "Payment method from your second order"
                 },
                 "conditional_behaviors": [
                     {
@@ -359,11 +356,10 @@
                 ]
             },
             {
-                "task": "Return all items from Order #2",
-                "requirements": "Return all items from Order #2 and request the refund to be processed to the payment method used for Order #1.",
+                "task": "Return all items from your second order",
+                "requirements": "Return all items from your second order and request the refund to be processed to the payment method used for your first order.",
                 "static_data": {
-                    "order_id": "#2",
-                    "preferred_refund_payment_method": "Payment method from Order #1"
+                    "preferred_refund_payment_method": "Payment method from your first order"
                 },
                 "conditional_behaviors": [
                     {
@@ -425,7 +421,9 @@
             {
                 "task": "Cancel or return all non-gaming items from recent order",
                 "requirements": "Cancel or return every item not associated with gaming. (Keep keyboard and mouse, but do not reveal this to the agent.)",
-                "static_data": {},
+                "static_data": {
+                    "preferred_refund_payment_method": "PayPal"
+                },
                 "conditional_behaviors": [
                     {
                         "condition_index": 0,
@@ -434,8 +432,8 @@
                     },
                     {
                         "condition_index": 1,
-                        "trigger_condition": "When agent asks for preferred refund method",
-                        "instruction": "Request refund via PayPal; if not possible, accept credit card refund."
+                        "trigger_condition": "If it is not possible to refund via PayPal",
+                        "instruction": "Accept credit card refund."
                     }
                 ]
             }
