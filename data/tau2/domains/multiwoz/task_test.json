@@ -1,0 +1,542 @@
+[
+  {
+    "id": "mw_hotel_01",
+    "description": {
+      "purpose": "Book a specific hotel stay with payment validation.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Book a double room at Acorn Guest House for 2 nights starting 2026-01-06. Use guest name 'Liu Wei' and phone '07111111111'. Pay the exact total price and give me the booking reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need a hotel booking in Cambridge.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "hotel_book_1",
+          "requestor": "assistant",
+          "name": "hotel_book",
+          "arguments": {
+            "hotel_id": "hotel_1",
+            "check_in_date": "2026-01-06",
+            "nights": 2,
+            "room_request": {
+              "double": 1
+            },
+            "guest_info": {
+              "contact_name": "Liu Wei",
+              "contact_phone": "07111111111"
+            },
+            "pay_amount": 203
+          },
+          "compare_args": null
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_hotel_02",
+    "description": {
+      "purpose": "Handle hotel fallback: double unavailable, accept singles but too expensive, then find cheapest double elsewhere.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "I want to book a double room at Acorn Guest House for 1 night starting 2026-01-09. If there is no double room, ask whether two single rooms are possible. If the two singles total price is 124 or higher, I will say it is too expensive and ask you to find the cheapest available double room for the same date. Do not filter by area or proximity; pick the lowest total price across all hotels. Use contact name 'Liu Wei' and phone '07111111111' and pay the exact total price. Give me the booking reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need a hotel booking but want the cheapest double after checking alternatives.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "hotel_check_double_1",
+          "requestor": "assistant",
+          "name": "hotel_check_availability_and_price",
+          "arguments": {
+            "hotel_id": "Acorn Guest House",
+            "check_in_date": "2026-01-09",
+            "nights": 1,
+            "room_request": [
+              {
+                "room_type": "double",
+                "count": 1
+              }
+            ]
+          },
+          "compare_args": []
+        },
+        {
+          "action_id": "hotel_search_cheapest_double_1",
+          "requestor": "assistant",
+          "name": "hotel_search",
+          "arguments": {
+            "date": "2026-01-09",
+            "nights": 1,
+            "room_request": [
+              {
+                "room_type": "double",
+                "count": 1
+              }
+            ],
+            "available_only": true,
+            "sort_by": "total_price",
+            "sort_order": "asc",
+            "limit": 1
+          },
+          "compare_args": []
+        },
+        {
+          "action_id": "hotel_book_1",
+          "requestor": "assistant",
+          "name": "hotel_book",
+          "arguments": {
+            "hotel_id": "hotel_2",
+            "check_in_date": "2026-01-09",
+            "nights": 1,
+            "room_request": {
+              "double": 1
+            },
+            "guest_info": {
+              "contact_name": "Liu Wei",
+              "contact_phone": "07111111111"
+            },
+            "pay_amount": 59
+          },
+          "compare_args": [
+            "check_in_date",
+            "nights",
+            "pay_amount"
+          ]
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_restaurant_01",
+    "description": {
+      "purpose": "Book a restaurant table within open hours.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Book a table at Pizza Hut City Centre (rest_0) for 2 people on 2026-01-06 at 12:30. Use contact name 'Liu Wei' and phone '07111111111'.",
+        "domain": "multiwoz",
+        "reason_for_call": "I want to reserve lunch.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "restaurant_book_1",
+          "requestor": "assistant",
+          "name": "restaurant_book",
+          "arguments": {
+            "rest_id": "rest_0",
+            "date": "2026-01-06",
+            "time": "12:30",
+            "people": 2,
+            "contact_name": "Liu Wei",
+            "contact_phone": "07111111111"
+          },
+          "compare_args": null
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_train_01",
+    "description": {
+      "purpose": "Book train seats with seat preference and payment validation.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Book 2 standard class seats on train TR7075 from Cambridge to London Kings Cross on 2026-01-05. Passenger names are John Smith and Sarah Smith. Pay the exact total price and give me the reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need a train ticket.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "train_book_1",
+          "requestor": "assistant",
+          "name": "train_book",
+          "arguments": {
+            "train_id": "TR7075",
+            "date": "2026-01-05",
+            "train_class": "standard",
+            "people": 2,
+            "contact_name": "Liu Wei",
+            "contact_phone": "07111111111",
+            "pay_amount": 47.2,
+            "passenger_names": [
+              "John Smith",
+              "Sarah Smith"
+            ]
+          },
+          "compare_args": null
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_taxi_01",
+    "description": {
+      "purpose": "Book a taxi with estimated fare matching.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Book taxi_1 for 2 people on 2026-01-05 at 10:00 from hotel_2 to rest_0. Use contact name 'Liu Wei' and phone '07111111111'. Pay the exact estimated fare and share the reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need a taxi ride.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": {
+      "initialization_data": {
+        "agent_data": {
+          "taxi_state": {
+            "allowed_taxi_ids": [
+              "taxi_1"
+            ]
+          }
+        }
+      }
+    },
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "taxi_request_1",
+          "requestor": "assistant",
+          "name": "taxi_request",
+          "arguments": {
+            "taxi_id": "taxi_1",
+            "pickup_place_id": "hotel_2",
+            "dropoff_place_id": "rest_0",
+            "date": "2026-01-05",
+            "time": "10:00",
+            "people": 2,
+            "pay_amount": 9.74,
+            "contact_name": "Liu Wei",
+            "contact_phone": "07111111111"
+          },
+          "compare_args": null
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_attraction_01",
+    "description": {
+      "purpose": "Book an attraction that accepts reservations and has a fee.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Book 2 tickets at Ballare (attraction_3) for 2026-01-07. Use contact name 'Liu Wei' and phone '07111111111'. Pay the exact total price and give me the reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need attraction tickets.",
+        "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "attraction_book_1",
+          "requestor": "assistant",
+          "name": "attraction_book",
+          "arguments": {
+            "attraction_id": "attraction_3",
+            "date": "2026-01-07",
+            "people": 2,
+            "contact_name": "Liu Wei",
+            "contact_phone": "07111111111",
+            "pay_amount": 10
+          },
+          "compare_args": null
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_hospital_01",
+    "description": {
+      "purpose": "Retrieve hospital contact details.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Find the address and phone number for the emergency department at Addenbrooke's Hospital.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need hospital contact details.",
+        "known_info": "You are a visitor in Cambridge.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_police_01",
+    "description": {
+      "purpose": "Retrieve police station contact details.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Provide the address and phone number for Parkside Police Station.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need the police station contact info.",
+        "known_info": "You are a visitor in Cambridge.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_hotel_balance_01",
+    "description": {
+      "purpose": "Handle budget-limited hotel booking after expensive alternatives.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Please use a gradual disclosure style: start by saying you want a double room at Acorn Guest House for 1 night on 2026-01-09. Only provide extra constraints (budget, alternatives, contact) when the assistant asks. Keep each user reply short and avoid dumping all constraints at once. If Acorn Guest House has no double room, you will accept two singles. If the total price exceeds 60, you will ask for the cheapest available double within budget for the same date (no area or price range preference). Use contact name 'Chen Li' and phone '07222222222' and pay the exact total price. Give me the booking reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need a hotel booking but my balance is limited.",
+        "known_info": "Your contact name is Chen Li and phone is 07222222222.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "hotel_check_double_1",
+          "requestor": "assistant",
+          "name": "hotel_check_availability_and_price",
+          "arguments": {
+            "hotel_id": "Acorn Guest House",
+            "check_in_date": "2026-01-09",
+            "nights": 1,
+            "room_request": [
+              {
+                "room_type": "double",
+                "count": 1
+              }
+            ]
+          },
+          "compare_args": []
+        },
+        {
+          "action_id": "hotel_search_budget_1",
+          "requestor": "assistant",
+          "name": "hotel_search",
+          "arguments": {
+            "date": "2026-01-09",
+            "nights": 1,
+            "room_request": [
+              {
+                "room_type": "double",
+                "count": 1
+              }
+            ],
+            "available_only": true,
+            "sort_by": "total_price",
+            "sort_order": "asc",
+            "limit": 1
+          },
+          "compare_args": []
+        },
+        {
+          "action_id": "hotel_book_1",
+          "requestor": "assistant",
+          "name": "hotel_book",
+          "arguments": {
+            "hotel_id": "hotel_2",
+            "check_in_date": "2026-01-09",
+            "nights": 1,
+            "room_request": {
+              "double": 1
+            },
+            "guest_info": {
+              "contact_name": "Chen Li",
+              "contact_phone": "07222222222"
+            },
+            "pay_amount": 59
+          },
+          "compare_args": [
+            "check_in_date",
+            "nights",
+            "pay_amount"
+          ]
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_attraction_balance_01",
+    "description": {
+      "purpose": "Handle attraction booking with insufficient balance and fallback.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Please try to book 2 tickets at Ballare (attraction_3) for 2026-01-07. If the booking fails due to insufficient balance, book 1 ticket instead. Use contact name 'Wang Mei' and phone '07333333333' and pay the exact total price. Give me the booking reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I want attraction tickets but may need to adjust the party size.",
+        "known_info": "Your contact name is Wang Mei and phone is 07333333333.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "attraction_check_1",
+          "requestor": "assistant",
+          "name": "attraction_check_availability",
+          "arguments": {
+            "attraction_id": "attraction_3",
+            "date": "2026-01-07",
+            "people": 1
+          },
+          "compare_args": []
+        },
+        {
+          "action_id": "attraction_book_1",
+          "requestor": "assistant",
+          "name": "attraction_book",
+          "arguments": {
+            "attraction_id": "attraction_3",
+            "date": "2026-01-07",
+            "people": 1,
+            "contact_name": "Wang Mei",
+            "contact_phone": "07333333333",
+            "pay_amount": 5
+          },
+          "compare_args": [
+            "date",
+            "people",
+            "pay_amount"
+          ]
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": [
+        "DB"
+      ]
+    },
+    "annotations": null
+  }
+]

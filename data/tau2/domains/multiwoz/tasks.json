@@ -349,5 +349,127 @@
       "reward_basis": ["DB"]
     },
     "annotations": null
+  },
+  {
+    "id": "mw_hotel_balance_01",
+    "description": {
+      "purpose": "Handle budget-limited hotel booking after expensive alternatives.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Please use a gradual disclosure style: start by saying you want a double room at Acorn Guest House for 1 night on 2026-01-09. Only provide extra constraints (budget, alternatives, contact) when the assistant asks. Keep each user reply short and avoid dumping all constraints at once. If Acorn Guest House has no double room, you will accept two singles. If the total price exceeds 60, you will ask for the cheapest available double within budget for the same date (no area or price range preference). Use contact name 'Chen Li' and phone '07222222222' and pay the exact total price. Give me the booking reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I need a hotel booking but my balance is limited.",
+        "known_info": "Your contact name is Chen Li and phone is 07222222222.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "hotel_check_double_1",
+          "requestor": "assistant",
+          "name": "hotel_check_availability_and_price",
+          "arguments": {
+            "hotel_id": "Acorn Guest House",
+            "check_in_date": "2026-01-09",
+            "nights": 1,
+            "room_request": [{"room_type": "double", "count": 1}]
+          },
+          "compare_args": []
+        },
+        {
+          "action_id": "hotel_search_budget_1",
+          "requestor": "assistant",
+          "name": "hotel_search",
+          "arguments": {
+            "date": "2026-01-09",
+            "nights": 1,
+            "room_request": [{"room_type": "double", "count": 1}],
+            "available_only": true,
+            "sort_by": "total_price",
+            "sort_order": "asc",
+            "limit": 1
+          },
+          "compare_args": []
+        },
+        {
+          "action_id": "hotel_book_1",
+          "requestor": "assistant",
+          "name": "hotel_book",
+          "arguments": {
+            "hotel_id": "hotel_2",
+            "check_in_date": "2026-01-09",
+            "nights": 1,
+            "room_request": {"double": 1},
+            "guest_info": {"contact_name": "Chen Li", "contact_phone": "07222222222"},
+            "pay_amount": 59
+          },
+          "compare_args": ["check_in_date", "nights", "pay_amount"]
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": ["DB"]
+    },
+    "annotations": null
+  },
+  {
+    "id": "mw_attraction_balance_01",
+    "description": {
+      "purpose": "Handle attraction booking with insufficient balance and fallback.",
+      "relevant_policies": null,
+      "notes": null
+    },
+    "user_scenario": {
+      "persona": null,
+      "instructions": {
+        "task_instructions": "Please try to book 2 tickets at Ballare (attraction_3) for 2026-01-07. If the booking fails due to insufficient balance, book 1 ticket instead. Use contact name 'Wang Mei' and phone '07333333333' and pay the exact total price. Give me the booking reference.",
+        "domain": "multiwoz",
+        "reason_for_call": "I want attraction tickets but may need to adjust the party size.",
+        "known_info": "Your contact name is Wang Mei and phone is 07333333333.",
+        "unknown_info": null
+      }
+    },
+    "initial_state": null,
+    "evaluation_criteria": {
+      "actions": [
+        {
+          "action_id": "attraction_check_1",
+          "requestor": "assistant",
+          "name": "attraction_check_availability",
+          "arguments": {
+            "attraction_id": "attraction_3",
+            "date": "2026-01-07",
+            "people": 1
+          },
+          "compare_args": []
+        },
+        {
+          "action_id": "attraction_book_1",
+          "requestor": "assistant",
+          "name": "attraction_book",
+          "arguments": {
+            "attraction_id": "attraction_3",
+            "date": "2026-01-07",
+            "people": 1,
+            "contact_name": "Wang Mei",
+            "contact_phone": "07333333333",
+            "pay_amount": 5
+          },
+          "compare_args": ["date", "people", "pay_amount"]
+        }
+      ],
+      "env_assertions": null,
+      "communicate_info": null,
+      "nl_assertions": null,
+      "reward_basis": ["DB"]
+    },
+    "annotations": null
   }
 ]
