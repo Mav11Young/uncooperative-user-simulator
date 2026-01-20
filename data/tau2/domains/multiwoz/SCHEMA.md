@@ -120,7 +120,7 @@ contacts | list | Contact entries
 contacts[].name | string |
 contacts[].phone | string |
 contacts[].balance | number | Remaining balance for payments (float allowed)
-contacts[].bookings | list | Booking IDs for this contact
+contacts[].bookings | list | Booking index entries {domain, booking_id, status}
 
 ## State Schemas (Type-Level State)
 
@@ -170,4 +170,4 @@ bookings | list | booking entries (booking_id, reference, taxi_id, pickup_place_
 ### attraction_state (no JSON file)
 Field | Type | Notes
 ---|---|---
-bookings | list | booking entries (booking_id, reference, attraction_id, date, people, contact_name, contact_phone, status)
+bookings | list | booking entries (booking_id, reference, attraction_id, date, people, contact_name, contact_phone, total_price, payment_history, status)

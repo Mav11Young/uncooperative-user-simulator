@@ -9,7 +9,7 @@ class Contact(BaseModel):
     name: str
     phone: str
     balance: float
-    bookings: List[str] = Field(default_factory=list)
+    bookings: List[Dict[str, Any]] = Field(default_factory=list)
 
 class Restaurant(BaseModel):
     id: Union[str, int]

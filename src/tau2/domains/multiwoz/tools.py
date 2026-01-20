@@ -28,6 +28,7 @@ from tau2.domains.multiwoz.utils import (
     TAXI_STATE_PATH,
     ATTRACTION_STATE_PATH,
     contact_key,
+    normalize_contact_bookings,
 )
 from tau2.domains.multiwoz.hotel_tools import HotelTools
 from tau2.domains.multiwoz.restaurant_tools import RestaurantTools
@@ -54,6 +55,9 @@ def load_db() -> MultiWOZDB:
     contacts_payload = load_json_obj(USERS_DB_PATH)
     contacts: Dict[str, Contact] = {}
     for contact_data in contacts_payload.get("contacts", []):
+        contact_data["bookings"] = normalize_contact_bookings(
+            contact_data.get("bookings", [])
+        )
         contact = Contact(**contact_data)
         key = contact_key(contact.name, contact.phone)
         if key in contacts:

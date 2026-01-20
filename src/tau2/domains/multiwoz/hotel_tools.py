@@ -3,7 +3,11 @@ from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
 from tau2.domains.multiwoz.data_model import Contact, Hotel, MultiWOZDB
-from tau2.domains.multiwoz.utils import contact_key
+from tau2.domains.multiwoz.utils import (
+    contact_key,
+    add_contact_booking,
+    set_contact_booking_status,
+)
 
 
 class HotelTools(ToolKitBase):
@@ -558,8 +562,7 @@ class HotelTools(ToolKitBase):
             "guest_info": guest_info,
         }
         self._get_hotel_state()["bookings"].append(booking)
-        if booking_id not in contact.bookings:
-            contact.bookings.append(booking_id)
+        add_contact_booking(contact, "hotel", booking_id, "booked")
         return booking
 
     @is_tool(ToolType.WRITE)
@@ -735,6 +738,7 @@ class HotelTools(ToolKitBase):
         contact = self._get_contact(contact_name, contact_phone)
         refund_amount = int(booking["total_price"])
         contact.balance += refund_amount
+        set_contact_booking_status(contact, booking_id, "cancelled")
 
         booking.setdefault("payment_history", []).append(
             {
@@ -799,7 +803,13 @@ class HotelTools(ToolKitBase):
         booking_ids: set = set()
         try:
             contact = self._get_contact(contact_name, contact_phone)
-            booking_ids = set(contact.bookings)
+            for entry in contact.bookings:
+                if isinstance(entry, dict):
+                    booking_id = entry.get("booking_id")
+                else:
+                    booking_id = entry
+                if booking_id:
+                    booking_ids.add(str(booking_id))
         except ValueError:
             contact = None
         target_key = contact_key(contact_name, contact_phone)

@@ -51,7 +51,7 @@
     "user_scenario": {
       "persona": null,
       "instructions": {
-        "task_instructions": "I want to book a double room at Acorn Guest House for 1 night starting 2026-01-09. If there is no double room, ask whether two single rooms are possible. If the two singles total price is 124 or higher, I will say it is too expensive and ask you to find another hotel with a double room cheaper than that. Then book the cheapest available double room for the same date. Use contact name 'Liu Wei' and phone '07111111111' and pay the exact total price. Give me the booking reference.",
+        "task_instructions": "I want to book a double room at Acorn Guest House for 1 night starting 2026-01-09. If there is no double room, ask whether two single rooms are possible. If the two singles total price is 124 or higher, I will say it is too expensive and ask you to find the cheapest available double room for the same date. Do not filter by area or proximity; pick the lowest total price across all hotels. Use contact name 'Liu Wei' and phone '07111111111' and pay the exact total price. Give me the booking reference.",
         "domain": "multiwoz",
         "reason_for_call": "I need a hotel booking but want the cheapest double after checking alternatives.",
         "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
@@ -61,6 +61,33 @@
     "initial_state": null,
     "evaluation_criteria": {
       "actions": [
+        {
+          "action_id": "hotel_check_double_1",
+          "requestor": "assistant",
+          "name": "hotel_check_availability_and_price",
+          "arguments": {
+            "hotel_id": "Acorn Guest House",
+            "check_in_date": "2026-01-09",
+            "nights": 1,
+            "room_request": [{"room_type": "double", "count": 1}]
+          },
+          "compare_args": []
+        },
+        {
+          "action_id": "hotel_search_cheapest_double_1",
+          "requestor": "assistant",
+          "name": "hotel_search",
+          "arguments": {
+            "date": "2026-01-09",
+            "nights": 1,
+            "room_request": [{"room_type": "double", "count": 1}],
+            "available_only": true,
+            "sort_by": "total_price",
+            "sort_order": "asc",
+            "limit": 1
+          },
+          "compare_args": []
+        },
         {
           "action_id": "hotel_book_1",
           "requestor": "assistant",
@@ -73,7 +100,7 @@
             "guest_info": {"contact_name": "Liu Wei", "contact_phone": "07111111111"},
             "pay_amount": 59
           },
-          "compare_args": null
+          "compare_args": ["check_in_date", "nights", "pay_amount"]
         }
       ],
       "env_assertions": null,
@@ -237,7 +264,7 @@
     "user_scenario": {
       "persona": null,
       "instructions": {
-        "task_instructions": "Book 2 tickets at Ballare (attraction_3) for 2026-01-07. Use contact name 'Liu Wei' and phone '07111111111', and give me the reference.",
+        "task_instructions": "Book 2 tickets at Ballare (attraction_3) for 2026-01-07. Use contact name 'Liu Wei' and phone '07111111111'. Pay the exact total price and give me the reference.",
         "domain": "multiwoz",
         "reason_for_call": "I need attraction tickets.",
         "known_info": "Your contact name is Liu Wei and phone is 07111111111.",
@@ -256,7 +283,8 @@
             "date": "2026-01-07",
             "people": 2,
             "contact_name": "Liu Wei",
-            "contact_phone": "07111111111"
+            "contact_phone": "07111111111",
+            "pay_amount": 10
           },
           "compare_args": null
         }

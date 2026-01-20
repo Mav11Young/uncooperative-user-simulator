@@ -73,3 +73,9 @@
 - taxi_estimate_by_route 支持 sort_order，对批量估价结果排序。
 - hotel_search 支持按 total_price 排序（需提供 date/nights/room_request）。
 - hotel_search 增加按 stars 排序；使用 sort_by 时仅返回可订酒店。
+
+## 2026-01-19
+- hotel_search 与 taxi_estimate_by_route 支持 limit 参数，用于限制排序结果数量。
+- 用户 schema 升级：contacts[].bookings 改为索引对象 {domain, booking_id, status}。
+- attraction 引入支付逻辑：book/modify/cancel 支持 pay_amount、余额扣退、payment_history。
+- restaurant 预订/取消同步写入用户 booking 索引。

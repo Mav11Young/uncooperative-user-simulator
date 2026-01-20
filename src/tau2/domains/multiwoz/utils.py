@@ -31,3 +31,53 @@ def contact_key(name: str, phone: str) -> str:
     clean_name = str(name).strip().lower()
     clean_phone = re.sub(r"\s+", "", str(phone)).strip().lower()
     return f"{clean_name}|{clean_phone}"
+
+
+def infer_booking_domain(booking_id: str) -> str:
+    if booking_id and "_booking_" in booking_id:
+        return booking_id.split("_booking_")[0]
+    return "unknown"
+
+
+def normalize_contact_bookings(bookings):
+    normalized = []
+    for entry in bookings or []:
+        if isinstance(entry, dict):
+            booking_id = entry.get("booking_id")
+            if not booking_id:
+                continue
+            domain = entry.get("domain") or infer_booking_domain(str(booking_id))
+            status = entry.get("status") or "booked"
+            normalized.append(
+                {"domain": domain, "booking_id": str(booking_id), "status": status}
+            )
+        else:
+            booking_id = str(entry)
+            if not booking_id:
+                continue
+            normalized.append(
+                {
+                    "domain": infer_booking_domain(booking_id),
+                    "booking_id": booking_id,
+                    "status": "booked",
+                }
+            )
+    return normalized
+
+
+def add_contact_booking(contact, domain: str, booking_id: str, status: str = "booked") -> None:
+    for entry in contact.bookings:
+        if isinstance(entry, dict) and entry.get("booking_id") == booking_id:
+            entry["domain"] = entry.get("domain") or domain
+            entry["status"] = status
+            return
+    contact.bookings.append(
+        {"domain": domain, "booking_id": booking_id, "status": status}
+    )
+
+
+def set_contact_booking_status(contact, booking_id: str, status: str) -> None:
+    for entry in contact.bookings:
+        if isinstance(entry, dict) and entry.get("booking_id") == booking_id:
+            entry["status"] = status
+            return

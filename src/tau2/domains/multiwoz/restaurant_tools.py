@@ -3,7 +3,11 @@ from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
 from tau2.domains.multiwoz.data_model import MultiWOZDB, Restaurant
-from tau2.domains.multiwoz.utils import contact_key
+from tau2.domains.multiwoz.utils import (
+    contact_key,
+    add_contact_booking,
+    set_contact_booking_status,
+)
 
 
 class RestaurantTools(ToolKitBase):
@@ -374,6 +378,9 @@ class RestaurantTools(ToolKitBase):
             "status": "booked",
         }
         self._get_restaurant_state()["bookings"].append(booking)
+        contact = self.db.contacts.get(contact_key(contact_name, contact_phone))
+        if contact is not None:
+            add_contact_booking(contact, "restaurant", booking_id, "booked")
         return booking
 
     @is_tool(ToolType.WRITE)
@@ -517,6 +524,9 @@ class RestaurantTools(ToolKitBase):
             delta=1,
         )
         booking["status"] = "cancelled"
+        contact = self.db.contacts.get(contact_key(contact_name, contact_phone))
+        if contact is not None:
+            set_contact_booking_status(contact, booking_id, "cancelled")
         return booking
 
     @is_tool(ToolType.READ)

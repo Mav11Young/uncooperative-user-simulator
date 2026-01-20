@@ -4,7 +4,11 @@ from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
 from tau2.domains.multiwoz.data_model import Contact, MultiWOZDB, Taxi
-from tau2.domains.multiwoz.utils import contact_key
+from tau2.domains.multiwoz.utils import (
+    contact_key,
+    add_contact_booking,
+    set_contact_booking_status,
+)
 
 
 class TaxiTools(ToolKitBase):
@@ -483,8 +487,7 @@ class TaxiTools(ToolKitBase):
             "status": "booked",
         }
         self._get_taxi_state()["bookings"].append(booking)
-        if booking_id not in contact.bookings:
-            contact.bookings.append(booking_id)
+        add_contact_booking(contact, "taxi", booking_id, "booked")
         return booking
 
     @is_tool(ToolType.WRITE)
@@ -627,6 +630,7 @@ class TaxiTools(ToolKitBase):
         contact = self._get_contact(contact_name, contact_phone)
         refund_amount = float(booking["estimated_fare"])
         contact.balance += refund_amount
+        set_contact_booking_status(contact, booking_id, "cancelled")
 
         booking.setdefault("payment_history", []).append(
             {

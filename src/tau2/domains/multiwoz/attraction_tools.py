@@ -2,8 +2,12 @@ import re
 from typing import Any, Dict, List, Optional
 
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
-from tau2.domains.multiwoz.data_model import MultiWOZDB, Attraction
-from tau2.domains.multiwoz.utils import contact_key
+from tau2.domains.multiwoz.data_model import MultiWOZDB, Attraction, Contact
+from tau2.domains.multiwoz.utils import (
+    contact_key,
+    add_contact_booking,
+    set_contact_booking_status,
+)
 
 
 class AttractionTools(ToolKitBase):
@@ -21,6 +25,13 @@ class AttractionTools(ToolKitBase):
     def _require_contact(self, contact_name: str, contact_phone: str) -> None:
         if not contact_name or not contact_phone:
             raise ValueError("contact_name and contact_phone are required")
+
+    def _get_contact(self, contact_name: str, contact_phone: str) -> Contact:
+        self._require_contact(contact_name, contact_phone)
+        key = contact_key(contact_name, contact_phone)
+        if key not in self.db.contacts:
+            raise ValueError(f"Contact {contact_name} {contact_phone} not found")
+        return self.db.contacts[key]
 
     def _ensure_booking_contact(
         self, booking: Dict[str, Any], contact_name: str, contact_phone: str
@@ -64,6 +75,13 @@ class AttractionTools(ToolKitBase):
             return False
         return bool(re.search(r"\d", fee))
 
+    def _parse_fee(self, attraction: Attraction) -> float:
+        fee = attraction.entrance_fee or ""
+        match = re.findall(r"\d+(?:\.\d+)?", fee)
+        if not match:
+            raise ValueError("Unable to parse entrance fee")
+        return float(match[0])
+
     def _get_new_attraction_booking_id(self) -> str:
         bookings = self._get_attraction_state().get("bookings", [])
         existing = {b.get("booking_id") for b in bookings}
@@ -100,6 +118,11 @@ class AttractionTools(ToolKitBase):
             reasons.append("reservations_not_accepted")
         if not self._has_paid_entry(attraction):
             reasons.append("no_fee")
+        price_per_person = None
+        total_price = None
+        if self._has_paid_entry(attraction):
+            price_per_person = self._parse_fee(attraction)
+            total_price = round(price_per_person * people, 2)
 
         return {
             "ok": len(reasons) == 0,
@@ -107,6 +130,8 @@ class AttractionTools(ToolKitBase):
             "date": date,
             "people": people,
             "reasons": reasons,
+            "price_per_person": price_per_person,
+            "total_price": total_price,
         }
 
     @is_tool(ToolType.READ)
@@ -177,6 +202,7 @@ class AttractionTools(ToolKitBase):
         people: int,
         contact_name: str,
         contact_phone: str,
+        pay_amount: float,
     ) -> Dict[str, Any]:
         """
         Book an attraction date.
@@ -187,6 +213,7 @@ class AttractionTools(ToolKitBase):
             people: Party size.
             contact_name: Contact name.
             contact_phone: Contact phone.
+            pay_amount: Exact total price.
 
         Returns:
             The created booking record.
@@ -194,7 +221,7 @@ class AttractionTools(ToolKitBase):
         Raises:
             ValueError: If availability checks fail or contact info is missing.
         """
-        self._require_contact(contact_name, contact_phone)
+        contact = self._get_contact(contact_name, contact_phone)
 
         availability = self._check_attraction_availability(
             attraction_id, date, int(people)
@@ -203,6 +230,19 @@ class AttractionTools(ToolKitBase):
             raise ValueError(
                 f"Attraction not available: {availability['reasons']}"
             )
+
+        total_price = availability["total_price"]
+        if total_price is None:
+            raise ValueError("Attraction price unavailable")
+        if round(float(pay_amount), 2) != total_price:
+            raise ValueError(
+                f"pay_amount {pay_amount} does not match total_price {total_price}"
+            )
+        if contact.balance < total_price:
+            raise ValueError(
+                f"Insufficient balance: {contact.balance} < {total_price}"
+            )
+        contact.balance -= total_price
 
         booking_id = self._get_new_attraction_booking_id()
         reference = self._get_new_attraction_reference(booking_id)
@@ -215,9 +255,14 @@ class AttractionTools(ToolKitBase):
             "people": int(people),
             "contact_name": contact_name,
             "contact_phone": contact_phone,
+            "total_price": total_price,
+            "payment_history": [
+                {"payment_id": f"payment_{booking_id}_1", "amount": total_price}
+            ],
             "status": "booked",
         }
         self._get_attraction_state()["bookings"].append(booking)
+        add_contact_booking(contact, "attraction", booking_id, "booked")
         return booking
 
     @is_tool(ToolType.WRITE)
@@ -227,6 +272,7 @@ class AttractionTools(ToolKitBase):
         changes: Dict[str, Any],
         contact_name: str,
         contact_phone: str,
+        pay_amount: float,
     ) -> Dict[str, Any]:
         """
         Modify an existing attraction booking.
@@ -236,6 +282,7 @@ class AttractionTools(ToolKitBase):
             changes: Fields to change (attraction_id/date/people).
             contact_name: Contact name for verification.
             contact_phone: Contact phone for verification.
+            pay_amount: Additional charge if delta > 0, otherwise 0.
 
         Returns:
             The updated booking record.
@@ -268,11 +315,42 @@ class AttractionTools(ToolKitBase):
                 f"Attraction not available: {availability['reasons']}"
             )
 
+        new_total = availability["total_price"]
+        if new_total is None:
+            raise ValueError("Attraction price unavailable")
+        old_total = float(booking.get("total_price", 0))
+        delta = round(new_total - old_total, 2)
+
+        if delta > 0 and round(float(pay_amount), 2) != delta:
+            raise ValueError(
+                f"pay_amount {pay_amount} does not match price delta {delta}"
+            )
+        if delta <= 0 and round(float(pay_amount), 2) != 0:
+            raise ValueError("pay_amount must be 0 when no additional charge is required")
+
+        contact = self._get_contact(contact_name, contact_phone)
+        if delta > 0 and contact.balance < delta:
+            raise ValueError(f"Insufficient balance: {contact.balance} < {delta}")
+
+        if delta > 0:
+            contact.balance -= delta
+        elif delta < 0:
+            contact.balance += abs(delta)
+
+        if delta != 0:
+            booking.setdefault("payment_history", []).append(
+                {
+                    "payment_id": f"payment_{booking_id}_{len(booking['payment_history']) + 1}",
+                    "amount": delta,
+                }
+            )
+
         booking["attraction_id"] = availability["attraction_id"]
         booking["date"] = availability["date"]
         booking["people"] = int(new_people)
         booking["contact_name"] = contact_name
         booking["contact_phone"] = contact_phone
+        booking["total_price"] = new_total
 
         return booking
 
@@ -299,7 +377,18 @@ class AttractionTools(ToolKitBase):
             raise ValueError("Only booked reservations can be cancelled")
         self._ensure_booking_contact(booking, contact_name, contact_phone)
 
+        contact = self._get_contact(contact_name, contact_phone)
+        refund_amount = float(booking.get("total_price", 0))
+        contact.balance += refund_amount
+        if refund_amount:
+            booking.setdefault("payment_history", []).append(
+                {
+                    "payment_id": f"payment_{booking_id}_{len(booking['payment_history']) + 1}",
+                    "amount": -refund_amount,
+                }
+            )
         booking["status"] = "cancelled"
+        set_contact_booking_status(contact, booking_id, "cancelled")
         return booking
 
     @is_tool(ToolType.READ)
