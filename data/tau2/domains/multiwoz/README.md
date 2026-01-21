@@ -247,6 +247,7 @@
 - 房型不足触发替代：double 不够 -> 2x single 或 family + single。
 - 多晚部分可用：某几天无库存 -> 改日期或换酒店。
 - 价格波动决策：先 quote 再根据预算调整房型/天数。
+- 人数与容量：按 room_types.capacity 校验（single=1,double=2,family=3），超出必须增加房间或换房型。
 - 细节约束依赖静态字段：需要早餐/晚退房 -> 用 hotel_search 字段确认。
 - 改订/取消：延长住宿天数或换房型触发差价补退。
 

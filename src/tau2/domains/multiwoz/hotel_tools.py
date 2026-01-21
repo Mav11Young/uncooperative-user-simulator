@@ -43,13 +43,19 @@ class HotelTools(ToolKitBase):
         return self.db.hotel_state
 
     def _resolve_hotel_id(self, hotel_id_or_name: str) -> str:
+        def normalize_name(value: str) -> str:
+            normalized = str(value).strip().lower()
+            if normalized.startswith("the "):
+                normalized = normalized[4:]
+            return normalized
+
         for hotel in self.db.hotels:
             if str(hotel.id).lower() == str(hotel_id_or_name).lower():
                 return str(hotel.id)
         matches = [
             hotel
             for hotel in self.db.hotels
-            if (hotel.name or "").lower() == str(hotel_id_or_name).lower()
+            if normalize_name(hotel.name or "") == normalize_name(hotel_id_or_name)
         ]
         if len(matches) == 1:
             return str(matches[0].id)
@@ -120,6 +126,20 @@ class HotelTools(ToolKitBase):
                 combined[room_type] = count
                 order.append(room_type)
         return [{"room_type": room_type, "count": combined[room_type]} for room_type in order]
+
+    def _get_total_capacity(
+        self,
+        room_types: Dict[str, Any],
+        room_request: List[Dict[str, Any]],
+    ) -> Optional[int]:
+        total_capacity = 0
+        for item in room_request:
+            room_type = item["room_type"]
+            capacity = room_types.get(room_type, {}).get("capacity")
+            if capacity is None:
+                return None
+            total_capacity += int(capacity) * int(item["count"])
+        return total_capacity
 
     def _get_stay_dates(self, check_in_date: str, nights: int) -> List[str]:
         if nights <= 0:
@@ -214,6 +234,7 @@ class HotelTools(ToolKitBase):
         check_in_date: str,
         nights: int,
         room_request: Any,
+        people: Optional[int] = None,
     ) -> Dict[str, Any]:
         resolved_id = self._resolve_hotel_id(hotel_id)
         hotel_state = self._get_hotel_state()
@@ -235,6 +256,27 @@ class HotelTools(ToolKitBase):
         availability = {}
         nightly_prices = {}
         total_price = 0
+        people_value = None
+        total_capacity = None
+
+        if people is not None:
+            try:
+                people_value = int(people)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("people must be a positive integer") from exc
+            if people_value <= 0:
+                raise ValueError("people must be a positive integer")
+            total_capacity = self._get_total_capacity(room_types, normalized_request)
+            if total_capacity is not None and people_value > total_capacity:
+                shortfalls.append(
+                    {
+                        "date": dates[0],
+                        "room_type": "capacity",
+                        "requested": people_value,
+                        "available": total_capacity,
+                        "reason": "insufficient_capacity",
+                    }
+                )
 
         for date in dates:
             availability[date] = {}
@@ -286,6 +328,8 @@ class HotelTools(ToolKitBase):
             "shortfalls": shortfalls,
             "nightly_prices": nightly_prices,
             "total_price": total_price,
+            "people": people_value,
+            "capacity": total_capacity,
         }
 
     @is_tool(ToolType.READ)
@@ -301,10 +345,13 @@ class HotelTools(ToolKitBase):
         type: Optional[str] = None,
         breakfast_included: Optional[str] = None,
         checkout_time: Optional[str] = None,
+        checkout_time_min: Optional[str] = None,
+        checkout_time_max: Optional[str] = None,
         room_type: Optional[str] = None,
         date: Optional[str] = None,
         nights: Optional[int] = None,
         room_request: Any = None,
+        people: Optional[int] = None,
         max_total_price: Optional[float] = None,
         available_only: Optional[bool] = None,
         sort_by: Optional[str] = None,
@@ -325,10 +372,13 @@ class HotelTools(ToolKitBase):
             type: Filter by hotel type (hotel/guesthouse/etc).
             breakfast_included: Filter by breakfast inclusion.
             checkout_time: Filter by checkout time (HH:MM).
+            checkout_time_min: Filter by checkout time >= HH:MM.
+            checkout_time_max: Filter by checkout time <= HH:MM.
             room_type: Filter by available room type.
             date: Check-in date (YYYY-MM-DD) for availability checks.
             nights: Number of nights for availability checks.
             room_request: Room request map/list for availability checks.
+            people: Total number of guests for capacity checks.
             max_total_price: Maximum total price filter (requires availability check).
             available_only: If true, only return available hotels (requires availability).
             sort_by: Sorting key; supported values: total_price, stars.
@@ -370,10 +420,41 @@ class HotelTools(ToolKitBase):
         else:
             limit_value = None
         results = []
+        def normalize_name(value: Optional[str]) -> str:
+            if not value:
+                return ""
+            normalized = value.strip().lower()
+            if normalized.startswith("the "):
+                normalized = normalized[4:]
+            return normalized
+
+        def parse_time(value: str) -> int:
+            parts = value.split(":")
+            if len(parts) != 2:
+                raise ValueError("checkout_time must be HH:MM")
+            try:
+                hours = int(parts[0])
+                minutes = int(parts[1])
+            except ValueError as exc:
+                raise ValueError("checkout_time must be HH:MM") from exc
+            if not (0 <= hours <= 23 and 0 <= minutes <= 59):
+                raise ValueError("checkout_time must be HH:MM")
+            return hours * 60 + minutes
+
+        checkout_time_value = None
+        checkout_time_min_value = None
+        checkout_time_max_value = None
+        if checkout_time:
+            checkout_time_value = parse_time(checkout_time)
+        if checkout_time_min:
+            checkout_time_min_value = parse_time(checkout_time_min)
+        if checkout_time_max:
+            checkout_time_max_value = parse_time(checkout_time_max)
+
         for hotel in self.db.hotels:
             if hotel_id and str(hotel.id).lower() != str(hotel_id).lower():
                 continue
-            if name and (hotel.name or "").lower() != name.lower():
+            if name and normalize_name(hotel.name) != normalize_name(name):
                 continue
             if area and (hotel.area or "").lower() != area.lower():
                 continue
@@ -391,10 +472,24 @@ class HotelTools(ToolKitBase):
                 getattr(hotel, "breakfast_included", None) or ""
             ).lower() != breakfast_included.lower():
                 continue
-            if checkout_time and (
-                getattr(hotel, "checkout_time", None) or ""
-            ).lower() != checkout_time.lower():
-                continue
+            if (
+                checkout_time_value is not None
+                or checkout_time_min_value is not None
+                or checkout_time_max_value is not None
+            ):
+                raw_time = getattr(hotel, "checkout_time", None)
+                if not raw_time:
+                    continue
+                try:
+                    hotel_checkout_time = parse_time(str(raw_time))
+                except ValueError:
+                    continue
+                if checkout_time_value is not None and hotel_checkout_time != checkout_time_value:
+                    continue
+                if checkout_time_min_value is not None and hotel_checkout_time < checkout_time_min_value:
+                    continue
+                if checkout_time_max_value is not None and hotel_checkout_time > checkout_time_max_value:
+                    continue
 
             room_types = hotel_state.get("room_types", {}).get(str(hotel.id), {})
             if room_type and room_type not in room_types:
@@ -407,6 +502,7 @@ class HotelTools(ToolKitBase):
                     check_in_date=date,
                     nights=int(nights),
                     room_request=room_request,
+                    people=people,
                 )
                 if available_only and not availability["ok"]:
                     continue
@@ -459,6 +555,7 @@ class HotelTools(ToolKitBase):
         check_in_date: str,
         nights: int,
         room_request: Any,
+        people: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         Check availability and compute total price for a hotel stay.
@@ -468,6 +565,7 @@ class HotelTools(ToolKitBase):
             check_in_date: Check-in date in YYYY-MM-DD.
             nights: Number of nights.
             room_request: Room request map or list of {room_type,count}.
+            people: Total number of guests for capacity checks.
 
         Returns:
             Availability result including nightly prices, total_price, and
@@ -481,6 +579,7 @@ class HotelTools(ToolKitBase):
             check_in_date=check_in_date,
             nights=nights,
             room_request=room_request,
+            people=people,
         )
 
     @is_tool(ToolType.WRITE)
@@ -491,6 +590,7 @@ class HotelTools(ToolKitBase):
         nights: int,
         room_request: Any,
         guest_info: Optional[Dict[str, Any]],
+        people: int,
         pay_amount: int,
     ) -> Dict[str, Any]:
         """
@@ -502,6 +602,7 @@ class HotelTools(ToolKitBase):
             nights: Number of nights.
             room_request: Room request map or list of {room_type,count}.
             guest_info: Booking contact info {contact_name, contact_phone}.
+            people: Total number of guests staying in the booking.
             pay_amount: Exact total price.
 
         Returns:
@@ -520,6 +621,7 @@ class HotelTools(ToolKitBase):
             check_in_date=check_in_date,
             nights=nights,
             room_request=room_request,
+            people=people,
         )
         if not availability["ok"]:
             raise ValueError(f"Hotel not available: {availability['shortfalls']}")
@@ -556,6 +658,7 @@ class HotelTools(ToolKitBase):
             "check_in_date": check_in_date,
             "nights": nights,
             "room_request": availability["room_request"],
+            "people": availability["people"],
             "total_price": total_price,
             "payment_history": [payment_entry],
             "status": "booked",
@@ -621,6 +724,7 @@ class HotelTools(ToolKitBase):
             )
             new_nights = int(changes.get("nights", booking["nights"]))
             new_room_request = changes.get("room_request", booking["room_request"])
+            new_people = changes.get("people", booking.get("people"))
             new_guest_info = changes.get("guest_info")
             if new_guest_info is not None:
                 new_guest_info = self._require_guest_info(new_guest_info)
@@ -635,6 +739,7 @@ class HotelTools(ToolKitBase):
                 check_in_date=new_check_in_date,
                 nights=new_nights,
                 room_request=new_room_request,
+                people=new_people,
             )
             if not availability["ok"]:
                 raise ValueError(f"Hotel not available: {availability['shortfalls']}")
@@ -683,6 +788,7 @@ class HotelTools(ToolKitBase):
                     "check_in_date": new_check_in_date,
                     "nights": new_nights,
                     "room_request": availability["room_request"],
+                    "people": availability["people"],
                     "total_price": new_total,
                     "guest_info": new_guest_info,
                 }
