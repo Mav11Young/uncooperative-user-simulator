@@ -1,0 +1,22 @@
+{
+  "contacts": [
+    {
+      "name": "Liu Wei",
+      "phone": "07111111111",
+      "balance": 5000,
+      "bookings": []
+    },
+    {
+      "name": "Chen Li",
+      "phone": "07222222222",
+      "balance": 60,
+      "bookings": []
+    },
+    {
+      "name": "Wang Mei",
+      "phone": "07333333333",
+      "balance": 6,
+      "bookings": []
+    }
+  ]
+}

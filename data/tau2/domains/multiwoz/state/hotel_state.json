@@ -1,0 +1,2710 @@
+{
+  "date_range": {
+    "start_date": "2026-01-05",
+    "end_date": "2026-01-11"
+  },
+  "calendar": {
+    "2026-01-05": "monday",
+    "2026-01-06": "tuesday",
+    "2026-01-07": "wednesday",
+    "2026-01-08": "thursday",
+    "2026-01-09": "friday",
+    "2026-01-10": "saturday",
+    "2026-01-11": "sunday"
+  },
+  "room_types": {
+    "hotel_0": {
+      "double": {
+        "capacity": 2,
+        "min_price": 70
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 90
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 50
+      }
+    },
+    "hotel_1": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 105
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 50
+      }
+    },
+    "hotel_2": {
+      "double": {
+        "capacity": 2,
+        "min_price": 50
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 40
+      }
+    },
+    "hotel_3": {
+      "double": {
+        "capacity": 2,
+        "min_price": 60
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 90
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 35
+      }
+    },
+    "hotel_4": {
+      "double": {
+        "capacity": 2,
+        "min_price": 80
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 45
+      }
+    },
+    "hotel_5": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 100
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 50
+      }
+    },
+    "hotel_6": {
+      "double": {
+        "capacity": 2,
+        "min_price": 70
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 40
+      }
+    },
+    "hotel_7": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 85
+      }
+    },
+    "hotel_8": {
+      "double": {
+        "capacity": 2,
+        "min_price": 60
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 90
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 40
+      }
+    },
+    "hotel_9": {
+      "double": {
+        "capacity": 2,
+        "min_price": 65
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 45
+      }
+    },
+    "hotel_10": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 95
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 65
+      }
+    },
+    "hotel_11": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 90
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 50
+      }
+    },
+    "hotel_12": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 100
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 45
+      }
+    },
+    "hotel_13": {
+      "single": {
+        "capacity": 1,
+        "min_price": 40
+      }
+    },
+    "hotel_14": {
+      "double": {
+        "capacity": 2,
+        "min_price": 67
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 77
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 47
+      }
+    },
+    "hotel_15": {
+      "double": {
+        "capacity": 2,
+        "min_price": 60
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 62
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 40
+      }
+    },
+    "hotel_16": {
+      "double": {
+        "capacity": 2,
+        "min_price": 90
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 90
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 90
+      }
+    },
+    "hotel_17": {
+      "double": {
+        "capacity": 2,
+        "min_price": 50
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 50
+      }
+    },
+    "hotel_18": {
+      "double": {
+        "capacity": 2,
+        "min_price": 95
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 119
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 79
+      }
+    },
+    "hotel_19": {
+      "double": {
+        "capacity": 2,
+        "min_price": 73
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 85
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 50
+      }
+    },
+    "hotel_20": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 110
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 59
+      }
+    },
+    "hotel_21": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 105
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 50
+      }
+    },
+    "hotel_22": {
+      "double": {
+        "capacity": 2,
+        "min_price": 145
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 145
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 125
+      }
+    },
+    "hotel_23": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 130
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 50
+      }
+    },
+    "hotel_24": {
+      "double": {
+        "capacity": 2,
+        "min_price": 60
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 90
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 40
+      }
+    },
+    "hotel_25": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 40
+      }
+    },
+    "hotel_26": {
+      "double": {
+        "capacity": 2,
+        "min_price": 65
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 70
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 50
+      }
+    },
+    "hotel_27": {
+      "single": {
+        "capacity": 1,
+        "min_price": 25
+      }
+    },
+    "hotel_28": {
+      "double": {
+        "capacity": 2,
+        "min_price": 60
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 60
+      }
+    },
+    "hotel_29": {
+      "double": {
+        "capacity": 2,
+        "min_price": 90
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 125
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 65
+      }
+    },
+    "hotel_30": {
+      "double": {
+        "capacity": 2,
+        "min_price": 124
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 144
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 104
+      }
+    },
+    "hotel_31": {
+      "double": {
+        "capacity": 2,
+        "min_price": 75
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 95
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 55
+      }
+    },
+    "hotel_32": {
+      "double": {
+        "capacity": 2,
+        "min_price": 60
+      },
+      "family": {
+        "capacity": 3,
+        "min_price": 85
+      },
+      "single": {
+        "capacity": 1,
+        "min_price": 49
+      }
+    }
+  },
+  "inventory": {
+    "hotel_0": {
+      "2026-01-05": {
+        "double": 5,
+        "family": 1,
+        "single": 5
+      },
+      "2026-01-06": {
+        "double": 0,
+        "family": 0,
+        "single": 0
+      },
+      "2026-01-07": {
+        "double": 5,
+        "family": 1,
+        "single": 0
+      },
+      "2026-01-08": {
+        "double": 3,
+        "family": 1,
+        "single": 0
+      },
+      "2026-01-09": {
+        "double": 2,
+        "family": 0,
+        "single": 3
+      },
+      "2026-01-10": {
+        "double": 2,
+        "family": 4,
+        "single": 2
+      },
+      "2026-01-11": {
+        "double": 5,
+        "family": 5,
+        "single": 2
+      }
+    },
+    "hotel_1": {
+      "2026-01-05": {
+        "double": 3,
+        "family": 5,
+        "single": 1
+      },
+      "2026-01-06": {
+        "double": 2,
+        "family": 5,
+        "single": 4
+      },
+      "2026-01-07": {
+        "double": 4,
+        "family": 1,
+        "single": 5
+      },
+      "2026-01-08": {
+        "double": 1,
+        "family": 0,
+        "single": 2
+      },
+      "2026-01-09": {
+        "double": 0,
+        "family": 5,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 5,
+        "family": 2,
+        "single": 5
+      },
+      "2026-01-11": {
+        "double": 2,
+        "family": 3,
+        "single": 3
+      }
+    },
+    "hotel_2": {
+      "2026-01-05": {
+        "double": 4,
+        "single": 0
+      },
+      "2026-01-06": {
+        "double": 1,
+        "single": 0
+      },
+      "2026-01-07": {
+        "double": 3,
+        "single": 4
+      },
+      "2026-01-08": {
+        "double": 0,
+        "single": 4
+      },
+      "2026-01-09": {
+        "double": 5,
+        "single": 2
+      },
+      "2026-01-10": {
+        "double": 3,
+        "single": 5
+      },
+      "2026-01-11": {
+        "double": 2,
+        "single": 1
+      }
+    },
+    "hotel_3": {
+      "2026-01-05": {
+        "double": 4,
+        "family": 2,
+        "single": 4
+      },
+      "2026-01-06": {
+        "double": 4,
+        "family": 4,
+        "single": 0
+      },
+      "2026-01-07": {
+        "double": 2,
+        "family": 1,
+        "single": 0
+      },
+      "2026-01-08": {
+        "double": 4,
+        "family": 1,
+        "single": 1
+      },
+      "2026-01-09": {
+        "double": 3,
+        "family": 4,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 2,
+        "family": 5,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 3,
+        "family": 1,
+        "single": 4
+      }
+    },
+    "hotel_4": {
+      "2026-01-05": {
+        "double": 5,
+        "single": 1
+      },
+      "2026-01-06": {
+        "double": 2,
+        "single": 1
+      },
+      "2026-01-07": {
+        "double": 4,
+        "single": 4
+      },
+      "2026-01-08": {
+        "double": 1,
+        "single": 1
+      },
+      "2026-01-09": {
+        "double": 2,
+        "single": 3
+      },
+      "2026-01-10": {
+        "double": 0,
+        "single": 0
+      },
+      "2026-01-11": {
+        "double": 0,
+        "single": 3
+      }
+    },
+    "hotel_5": {
+      "2026-01-05": {
+        "double": 1,
+        "family": 4,
+        "single": 5
+      },
+      "2026-01-06": {
+        "double": 0,
+        "family": 1,
+        "single": 1
+      },
+      "2026-01-07": {
+        "double": 1,
+        "family": 2,
+        "single": 3
+      },
+      "2026-01-08": {
+        "double": 5,
+        "family": 4,
+        "single": 3
+      },
+      "2026-01-09": {
+        "double": 2,
+        "family": 0,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 0,
+        "family": 4,
+        "single": 4
+      },
+      "2026-01-11": {
+        "double": 1,
+        "family": 1,
+        "single": 4
+      }
+    },
+    "hotel_6": {
+      "2026-01-05": {
+        "double": 0,
+        "single": 4
+      },
+      "2026-01-06": {
+        "double": 2,
+        "single": 5
+      },
+      "2026-01-07": {
+        "double": 2,
+        "single": 5
+      },
+      "2026-01-08": {
+        "double": 3,
+        "single": 0
+      },
+      "2026-01-09": {
+        "double": 4,
+        "single": 0
+      },
+      "2026-01-10": {
+        "double": 1,
+        "single": 1
+      },
+      "2026-01-11": {
+        "double": 4,
+        "single": 4
+      }
+    },
+    "hotel_7": {
+      "2026-01-05": {
+        "double": 0,
+        "family": 5
+      },
+      "2026-01-06": {
+        "double": 1,
+        "family": 5
+      },
+      "2026-01-07": {
+        "double": 2,
+        "family": 1
+      },
+      "2026-01-08": {
+        "double": 5,
+        "family": 4
+      },
+      "2026-01-09": {
+        "double": 0,
+        "family": 2
+      },
+      "2026-01-10": {
+        "double": 2,
+        "family": 5
+      },
+      "2026-01-11": {
+        "double": 1,
+        "family": 3
+      }
+    },
+    "hotel_8": {
+      "2026-01-05": {
+        "double": 4,
+        "family": 2,
+        "single": 1
+      },
+      "2026-01-06": {
+        "double": 2,
+        "family": 0,
+        "single": 1
+      },
+      "2026-01-07": {
+        "double": 4,
+        "family": 3,
+        "single": 5
+      },
+      "2026-01-08": {
+        "double": 1,
+        "family": 1,
+        "single": 5
+      },
+      "2026-01-09": {
+        "double": 3,
+        "family": 5,
+        "single": 2
+      },
+      "2026-01-10": {
+        "double": 5,
+        "family": 0,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 1,
+        "family": 3,
+        "single": 0
+      }
+    },
+    "hotel_9": {
+      "2026-01-05": {
+        "double": 5,
+        "single": 4
+      },
+      "2026-01-06": {
+        "double": 0,
+        "single": 1
+      },
+      "2026-01-07": {
+        "double": 0,
+        "single": 5
+      },
+      "2026-01-08": {
+        "double": 3,
+        "single": 4
+      },
+      "2026-01-09": {
+        "double": 4,
+        "single": 0
+      },
+      "2026-01-10": {
+        "double": 4,
+        "single": 5
+      },
+      "2026-01-11": {
+        "double": 1,
+        "single": 5
+      }
+    },
+    "hotel_10": {
+      "2026-01-05": {
+        "double": 5,
+        "family": 4,
+        "single": 3
+      },
+      "2026-01-06": {
+        "double": 5,
+        "family": 1,
+        "single": 3
+      },
+      "2026-01-07": {
+        "double": 1,
+        "family": 4,
+        "single": 2
+      },
+      "2026-01-08": {
+        "double": 3,
+        "family": 4,
+        "single": 3
+      },
+      "2026-01-09": {
+        "double": 5,
+        "family": 3,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 0,
+        "family": 4,
+        "single": 1
+      },
+      "2026-01-11": {
+        "double": 1,
+        "family": 3,
+        "single": 0
+      }
+    },
+    "hotel_11": {
+      "2026-01-05": {
+        "double": 3,
+        "family": 1,
+        "single": 0
+      },
+      "2026-01-06": {
+        "double": 5,
+        "family": 0,
+        "single": 0
+      },
+      "2026-01-07": {
+        "double": 5,
+        "family": 4,
+        "single": 3
+      },
+      "2026-01-08": {
+        "double": 5,
+        "family": 3,
+        "single": 4
+      },
+      "2026-01-09": {
+        "double": 1,
+        "family": 2,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 4,
+        "family": 1,
+        "single": 2
+      },
+      "2026-01-11": {
+        "double": 2,
+        "family": 4,
+        "single": 1
+      }
+    },
+    "hotel_12": {
+      "2026-01-05": {
+        "double": 3,
+        "family": 4,
+        "single": 0
+      },
+      "2026-01-06": {
+        "double": 4,
+        "family": 0,
+        "single": 3
+      },
+      "2026-01-07": {
+        "double": 2,
+        "family": 3,
+        "single": 3
+      },
+      "2026-01-08": {
+        "double": 5,
+        "family": 4,
+        "single": 3
+      },
+      "2026-01-09": {
+        "double": 3,
+        "family": 3,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 5,
+        "family": 3,
+        "single": 4
+      },
+      "2026-01-11": {
+        "double": 3,
+        "family": 5,
+        "single": 5
+      }
+    },
+    "hotel_13": {
+      "2026-01-05": {
+        "single": 0
+      },
+      "2026-01-06": {
+        "single": 3
+      },
+      "2026-01-07": {
+        "single": 3
+      },
+      "2026-01-08": {
+        "single": 3
+      },
+      "2026-01-09": {
+        "single": 0
+      },
+      "2026-01-10": {
+        "single": 0
+      },
+      "2026-01-11": {
+        "single": 5
+      }
+    },
+    "hotel_14": {
+      "2026-01-05": {
+        "double": 0,
+        "family": 0,
+        "single": 3
+      },
+      "2026-01-06": {
+        "double": 4,
+        "family": 3,
+        "single": 2
+      },
+      "2026-01-07": {
+        "double": 4,
+        "family": 5,
+        "single": 1
+      },
+      "2026-01-08": {
+        "double": 0,
+        "family": 3,
+        "single": 5
+      },
+      "2026-01-09": {
+        "double": 4,
+        "family": 5,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 5,
+        "family": 0,
+        "single": 0
+      },
+      "2026-01-11": {
+        "double": 2,
+        "family": 5,
+        "single": 3
+      }
+    },
+    "hotel_15": {
+      "2026-01-05": {
+        "double": 5,
+        "family": 3,
+        "single": 3
+      },
+      "2026-01-06": {
+        "double": 4,
+        "family": 2,
+        "single": 4
+      },
+      "2026-01-07": {
+        "double": 3,
+        "family": 5,
+        "single": 2
+      },
+      "2026-01-08": {
+        "double": 0,
+        "family": 3,
+        "single": 5
+      },
+      "2026-01-09": {
+        "double": 0,
+        "family": 3,
+        "single": 2
+      },
+      "2026-01-10": {
+        "double": 4,
+        "family": 2,
+        "single": 4
+      },
+      "2026-01-11": {
+        "double": 0,
+        "family": 4,
+        "single": 5
+      }
+    },
+    "hotel_16": {
+      "2026-01-05": {
+        "double": 0,
+        "family": 5,
+        "single": 5
+      },
+      "2026-01-06": {
+        "double": 3,
+        "family": 2,
+        "single": 5
+      },
+      "2026-01-07": {
+        "double": 2,
+        "family": 2,
+        "single": 1
+      },
+      "2026-01-08": {
+        "double": 0,
+        "family": 5,
+        "single": 1
+      },
+      "2026-01-09": {
+        "double": 4,
+        "family": 4,
+        "single": 0
+      },
+      "2026-01-10": {
+        "double": 2,
+        "family": 0,
+        "single": 0
+      },
+      "2026-01-11": {
+        "double": 5,
+        "family": 5,
+        "single": 3
+      }
+    },
+    "hotel_17": {
+      "2026-01-05": {
+        "double": 3,
+        "single": 2
+      },
+      "2026-01-06": {
+        "double": 0,
+        "single": 0
+      },
+      "2026-01-07": {
+        "double": 0,
+        "single": 1
+      },
+      "2026-01-08": {
+        "double": 2,
+        "single": 1
+      },
+      "2026-01-09": {
+        "double": 4,
+        "single": 4
+      },
+      "2026-01-10": {
+        "double": 4,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 4,
+        "single": 2
+      }
+    },
+    "hotel_18": {
+      "2026-01-05": {
+        "double": 0,
+        "family": 1,
+        "single": 1
+      },
+      "2026-01-06": {
+        "double": 0,
+        "family": 3,
+        "single": 1
+      },
+      "2026-01-07": {
+        "double": 3,
+        "family": 1,
+        "single": 5
+      },
+      "2026-01-08": {
+        "double": 1,
+        "family": 5,
+        "single": 2
+      },
+      "2026-01-09": {
+        "double": 0,
+        "family": 4,
+        "single": 4
+      },
+      "2026-01-10": {
+        "double": 3,
+        "family": 5,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 4,
+        "family": 3,
+        "single": 0
+      }
+    },
+    "hotel_19": {
+      "2026-01-05": {
+        "double": 0,
+        "family": 4,
+        "single": 0
+      },
+      "2026-01-06": {
+        "double": 2,
+        "family": 1,
+        "single": 2
+      },
+      "2026-01-07": {
+        "double": 4,
+        "family": 3,
+        "single": 3
+      },
+      "2026-01-08": {
+        "double": 2,
+        "family": 0,
+        "single": 5
+      },
+      "2026-01-09": {
+        "double": 5,
+        "family": 4,
+        "single": 0
+      },
+      "2026-01-10": {
+        "double": 3,
+        "family": 0,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 4,
+        "family": 3,
+        "single": 0
+      }
+    },
+    "hotel_20": {
+      "2026-01-05": {
+        "double": 5,
+        "family": 0,
+        "single": 1
+      },
+      "2026-01-06": {
+        "double": 0,
+        "family": 0,
+        "single": 1
+      },
+      "2026-01-07": {
+        "double": 4,
+        "family": 3,
+        "single": 3
+      },
+      "2026-01-08": {
+        "double": 4,
+        "family": 1,
+        "single": 1
+      },
+      "2026-01-09": {
+        "double": 3,
+        "family": 4,
+        "single": 0
+      },
+      "2026-01-10": {
+        "double": 4,
+        "family": 5,
+        "single": 1
+      },
+      "2026-01-11": {
+        "double": 2,
+        "family": 4,
+        "single": 2
+      }
+    },
+    "hotel_21": {
+      "2026-01-05": {
+        "double": 4,
+        "family": 3,
+        "single": 5
+      },
+      "2026-01-06": {
+        "double": 3,
+        "family": 5,
+        "single": 5
+      },
+      "2026-01-07": {
+        "double": 3,
+        "family": 1,
+        "single": 0
+      },
+      "2026-01-08": {
+        "double": 4,
+        "family": 0,
+        "single": 5
+      },
+      "2026-01-09": {
+        "double": 0,
+        "family": 2,
+        "single": 3
+      },
+      "2026-01-10": {
+        "double": 2,
+        "family": 4,
+        "single": 2
+      },
+      "2026-01-11": {
+        "double": 3,
+        "family": 0,
+        "single": 5
+      }
+    },
+    "hotel_22": {
+      "2026-01-05": {
+        "double": 0,
+        "family": 5,
+        "single": 0
+      },
+      "2026-01-06": {
+        "double": 0,
+        "family": 2,
+        "single": 3
+      },
+      "2026-01-07": {
+        "double": 4,
+        "family": 5,
+        "single": 1
+      },
+      "2026-01-08": {
+        "double": 3,
+        "family": 1,
+        "single": 1
+      },
+      "2026-01-09": {
+        "double": 2,
+        "family": 3,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 0,
+        "family": 4,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 3,
+        "family": 1,
+        "single": 0
+      }
+    },
+    "hotel_23": {
+      "2026-01-05": {
+        "double": 0,
+        "family": 2,
+        "single": 5
+      },
+      "2026-01-06": {
+        "double": 0,
+        "family": 2,
+        "single": 1
+      },
+      "2026-01-07": {
+        "double": 5,
+        "family": 2,
+        "single": 5
+      },
+      "2026-01-08": {
+        "double": 5,
+        "family": 5,
+        "single": 5
+      },
+      "2026-01-09": {
+        "double": 2,
+        "family": 0,
+        "single": 0
+      },
+      "2026-01-10": {
+        "double": 3,
+        "family": 1,
+        "single": 2
+      },
+      "2026-01-11": {
+        "double": 2,
+        "family": 2,
+        "single": 3
+      }
+    },
+    "hotel_24": {
+      "2026-01-05": {
+        "double": 0,
+        "family": 1,
+        "single": 3
+      },
+      "2026-01-06": {
+        "double": 4,
+        "family": 3,
+        "single": 4
+      },
+      "2026-01-07": {
+        "double": 2,
+        "family": 5,
+        "single": 3
+      },
+      "2026-01-08": {
+        "double": 2,
+        "family": 1,
+        "single": 4
+      },
+      "2026-01-09": {
+        "double": 4,
+        "family": 0,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 3,
+        "family": 0,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 1,
+        "family": 3,
+        "single": 5
+      }
+    },
+    "hotel_25": {
+      "2026-01-05": {
+        "double": 5,
+        "single": 3
+      },
+      "2026-01-06": {
+        "double": 3,
+        "single": 2
+      },
+      "2026-01-07": {
+        "double": 2,
+        "single": 3
+      },
+      "2026-01-08": {
+        "double": 2,
+        "single": 5
+      },
+      "2026-01-09": {
+        "double": 5,
+        "single": 3
+      },
+      "2026-01-10": {
+        "double": 0,
+        "single": 0
+      },
+      "2026-01-11": {
+        "double": 4,
+        "single": 0
+      }
+    },
+    "hotel_26": {
+      "2026-01-05": {
+        "double": 1,
+        "family": 1,
+        "single": 1
+      },
+      "2026-01-06": {
+        "double": 4,
+        "family": 1,
+        "single": 1
+      },
+      "2026-01-07": {
+        "double": 1,
+        "family": 1,
+        "single": 2
+      },
+      "2026-01-08": {
+        "double": 5,
+        "family": 0,
+        "single": 2
+      },
+      "2026-01-09": {
+        "double": 0,
+        "family": 4,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 3,
+        "family": 0,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 0,
+        "family": 0,
+        "single": 1
+      }
+    },
+    "hotel_27": {
+      "2026-01-05": {
+        "single": 5
+      },
+      "2026-01-06": {
+        "single": 4
+      },
+      "2026-01-07": {
+        "single": 3
+      },
+      "2026-01-08": {
+        "single": 3
+      },
+      "2026-01-09": {
+        "single": 5
+      },
+      "2026-01-10": {
+        "single": 5
+      },
+      "2026-01-11": {
+        "single": 4
+      }
+    },
+    "hotel_28": {
+      "2026-01-05": {
+        "double": 1,
+        "single": 3
+      },
+      "2026-01-06": {
+        "double": 0,
+        "single": 2
+      },
+      "2026-01-07": {
+        "double": 1,
+        "single": 0
+      },
+      "2026-01-08": {
+        "double": 0,
+        "single": 1
+      },
+      "2026-01-09": {
+        "double": 4,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 2,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 5,
+        "single": 2
+      }
+    },
+    "hotel_29": {
+      "2026-01-05": {
+        "double": 4,
+        "family": 5,
+        "single": 0
+      },
+      "2026-01-06": {
+        "double": 0,
+        "family": 3,
+        "single": 4
+      },
+      "2026-01-07": {
+        "double": 5,
+        "family": 4,
+        "single": 5
+      },
+      "2026-01-08": {
+        "double": 1,
+        "family": 2,
+        "single": 1
+      },
+      "2026-01-09": {
+        "double": 3,
+        "family": 5,
+        "single": 0
+      },
+      "2026-01-10": {
+        "double": 3,
+        "family": 2,
+        "single": 2
+      },
+      "2026-01-11": {
+        "double": 4,
+        "family": 0,
+        "single": 0
+      }
+    },
+    "hotel_30": {
+      "2026-01-05": {
+        "double": 4,
+        "family": 2,
+        "single": 4
+      },
+      "2026-01-06": {
+        "double": 3,
+        "family": 5,
+        "single": 3
+      },
+      "2026-01-07": {
+        "double": 2,
+        "family": 3,
+        "single": 0
+      },
+      "2026-01-08": {
+        "double": 1,
+        "family": 2,
+        "single": 0
+      },
+      "2026-01-09": {
+        "double": 1,
+        "family": 4,
+        "single": 5
+      },
+      "2026-01-10": {
+        "double": 0,
+        "family": 3,
+        "single": 0
+      },
+      "2026-01-11": {
+        "double": 4,
+        "family": 5,
+        "single": 0
+      }
+    },
+    "hotel_31": {
+      "2026-01-05": {
+        "double": 3,
+        "family": 2,
+        "single": 0
+      },
+      "2026-01-06": {
+        "double": 4,
+        "family": 2,
+        "single": 1
+      },
+      "2026-01-07": {
+        "double": 4,
+        "family": 4,
+        "single": 2
+      },
+      "2026-01-08": {
+        "double": 5,
+        "family": 1,
+        "single": 1
+      },
+      "2026-01-09": {
+        "double": 5,
+        "family": 5,
+        "single": 4
+      },
+      "2026-01-10": {
+        "double": 3,
+        "family": 4,
+        "single": 4
+      },
+      "2026-01-11": {
+        "double": 5,
+        "family": 3,
+        "single": 3
+      }
+    },
+    "hotel_32": {
+      "2026-01-05": {
+        "double": 0,
+        "family": 3,
+        "single": 0
+      },
+      "2026-01-06": {
+        "double": 5,
+        "family": 0,
+        "single": 3
+      },
+      "2026-01-07": {
+        "double": 5,
+        "family": 3,
+        "single": 4
+      },
+      "2026-01-08": {
+        "double": 2,
+        "family": 4,
+        "single": 0
+      },
+      "2026-01-09": {
+        "double": 2,
+        "family": 0,
+        "single": 1
+      },
+      "2026-01-10": {
+        "double": 4,
+        "family": 1,
+        "single": 3
+      },
+      "2026-01-11": {
+        "double": 2,
+        "family": 0,
+        "single": 0
+      }
+    }
+  },
+  "daily_prices": {
+    "hotel_0": {
+      "2026-01-05": {
+        "double": 80,
+        "family": 101,
+        "single": 72
+      },
+      "2026-01-06": {
+        "double": 92,
+        "family": 125,
+        "single": 87
+      },
+      "2026-01-07": {
+        "double": 89,
+        "family": 126,
+        "single": 74
+      },
+      "2026-01-08": {
+        "double": 82,
+        "family": 138,
+        "single": 55
+      },
+      "2026-01-09": {
+        "double": 91,
+        "family": 156,
+        "single": 52
+      },
+      "2026-01-10": {
+        "double": 99,
+        "family": 130,
+        "single": 64
+      },
+      "2026-01-11": {
+        "double": 72,
+        "family": 100,
+        "single": 75
+      }
+    },
+    "hotel_1": {
+      "2026-01-05": {
+        "double": 85,
+        "family": 149,
+        "single": 65
+      },
+      "2026-01-06": {
+        "double": 101,
+        "family": 139,
+        "single": 66
+      },
+      "2026-01-07": {
+        "double": 102,
+        "family": 147,
+        "single": 67
+      },
+      "2026-01-08": {
+        "double": 143,
+        "family": 119,
+        "single": 60
+      },
+      "2026-01-09": {
+        "double": 122,
+        "family": 122,
+        "single": 62
+      },
+      "2026-01-10": {
+        "double": 92,
+        "family": 112,
+        "single": 64
+      },
+      "2026-01-11": {
+        "double": 103,
+        "family": 152,
+        "single": 59
+      }
+    },
+    "hotel_2": {
+      "2026-01-05": {
+        "double": 62,
+        "single": 62
+      },
+      "2026-01-06": {
+        "double": 85,
+        "single": 62
+      },
+      "2026-01-07": {
+        "double": 63,
+        "single": 57
+      },
+      "2026-01-08": {
+        "double": 71,
+        "single": 55
+      },
+      "2026-01-09": {
+        "double": 59,
+        "single": 49
+      },
+      "2026-01-10": {
+        "double": 50,
+        "single": 58
+      },
+      "2026-01-11": {
+        "double": 74,
+        "single": 53
+      }
+    },
+    "hotel_3": {
+      "2026-01-05": {
+        "double": 66,
+        "family": 124,
+        "single": 52
+      },
+      "2026-01-06": {
+        "double": 88,
+        "family": 105,
+        "single": 44
+      },
+      "2026-01-07": {
+        "double": 67,
+        "family": 191,
+        "single": 67
+      },
+      "2026-01-08": {
+        "double": 83,
+        "family": 176,
+        "single": 57
+      },
+      "2026-01-09": {
+        "double": 89,
+        "family": 124,
+        "single": 39
+      },
+      "2026-01-10": {
+        "double": 72,
+        "family": 119,
+        "single": 51
+      },
+      "2026-01-11": {
+        "double": 64,
+        "family": 94,
+        "single": 39
+      }
+    },
+    "hotel_4": {
+      "2026-01-05": {
+        "double": 105,
+        "single": 47
+      },
+      "2026-01-06": {
+        "double": 83,
+        "single": 64
+      },
+      "2026-01-07": {
+        "double": 85,
+        "single": 58
+      },
+      "2026-01-08": {
+        "double": 156,
+        "single": 63
+      },
+      "2026-01-09": {
+        "double": 97,
+        "single": 64
+      },
+      "2026-01-10": {
+        "double": 160,
+        "single": 63
+      },
+      "2026-01-11": {
+        "double": 99,
+        "single": 48
+      }
+    },
+    "hotel_5": {
+      "2026-01-05": {
+        "double": 112,
+        "family": 105,
+        "single": 75
+      },
+      "2026-01-06": {
+        "double": 163,
+        "family": 135,
+        "single": 104
+      },
+      "2026-01-07": {
+        "double": 133,
+        "family": 146,
+        "single": 57
+      },
+      "2026-01-08": {
+        "double": 111,
+        "family": 133,
+        "single": 54
+      },
+      "2026-01-09": {
+        "double": 83,
+        "family": 164,
+        "single": 58
+      },
+      "2026-01-10": {
+        "double": 121,
+        "family": 108,
+        "single": 52
+      },
+      "2026-01-11": {
+        "double": 80,
+        "family": 177,
+        "single": 56
+      }
+    },
+    "hotel_6": {
+      "2026-01-05": {
+        "double": 109,
+        "single": 46
+      },
+      "2026-01-06": {
+        "double": 77,
+        "single": 46
+      },
+      "2026-01-07": {
+        "double": 84,
+        "single": 53
+      },
+      "2026-01-08": {
+        "double": 81,
+        "single": 53
+      },
+      "2026-01-09": {
+        "double": 105,
+        "single": 64
+      },
+      "2026-01-10": {
+        "double": 148,
+        "single": 51
+      },
+      "2026-01-11": {
+        "double": 95,
+        "single": 60
+      }
+    },
+    "hotel_7": {
+      "2026-01-05": {
+        "double": 128,
+        "family": 89
+      },
+      "2026-01-06": {
+        "double": 123,
+        "family": 109
+      },
+      "2026-01-07": {
+        "double": 86,
+        "family": 127
+      },
+      "2026-01-08": {
+        "double": 107,
+        "family": 106
+      },
+      "2026-01-09": {
+        "double": 95,
+        "family": 87
+      },
+      "2026-01-10": {
+        "double": 104,
+        "family": 127
+      },
+      "2026-01-11": {
+        "double": 131,
+        "family": 109
+      }
+    },
+    "hotel_8": {
+      "2026-01-05": {
+        "double": 61,
+        "family": 116,
+        "single": 50
+      },
+      "2026-01-06": {
+        "double": 87,
+        "family": 144,
+        "single": 63
+      },
+      "2026-01-07": {
+        "double": 87,
+        "family": 134,
+        "single": 43
+      },
+      "2026-01-08": {
+        "double": 128,
+        "family": 131,
+        "single": 58
+      },
+      "2026-01-09": {
+        "double": 84,
+        "family": 126,
+        "single": 43
+      },
+      "2026-01-10": {
+        "double": 63,
+        "family": 143,
+        "single": 47
+      },
+      "2026-01-11": {
+        "double": 89,
+        "family": 105,
+        "single": 68
+      }
+    },
+    "hotel_9": {
+      "2026-01-05": {
+        "double": 97,
+        "single": 52
+      },
+      "2026-01-06": {
+        "double": 102,
+        "single": 87
+      },
+      "2026-01-07": {
+        "double": 83,
+        "single": 63
+      },
+      "2026-01-08": {
+        "double": 85,
+        "single": 48
+      },
+      "2026-01-09": {
+        "double": 71,
+        "single": 61
+      },
+      "2026-01-10": {
+        "double": 87,
+        "single": 62
+      },
+      "2026-01-11": {
+        "double": 80,
+        "single": 66
+      }
+    },
+    "hotel_10": {
+      "2026-01-05": {
+        "double": 109,
+        "family": 110,
+        "single": 76
+      },
+      "2026-01-06": {
+        "double": 86,
+        "family": 139,
+        "single": 87
+      },
+      "2026-01-07": {
+        "double": 113,
+        "family": 135,
+        "single": 74
+      },
+      "2026-01-08": {
+        "double": 104,
+        "family": 126,
+        "single": 79
+      },
+      "2026-01-09": {
+        "double": 83,
+        "family": 133,
+        "single": 71
+      },
+      "2026-01-10": {
+        "double": 114,
+        "family": 111,
+        "single": 97
+      },
+      "2026-01-11": {
+        "double": 82,
+        "family": 124,
+        "single": 115
+      }
+    },
+    "hotel_11": {
+      "2026-01-05": {
+        "double": 90,
+        "family": 120,
+        "single": 77
+      },
+      "2026-01-06": {
+        "double": 94,
+        "family": 168,
+        "single": 86
+      },
+      "2026-01-07": {
+        "double": 95,
+        "family": 117,
+        "single": 65
+      },
+      "2026-01-08": {
+        "double": 108,
+        "family": 127,
+        "single": 61
+      },
+      "2026-01-09": {
+        "double": 127,
+        "family": 124,
+        "single": 57
+      },
+      "2026-01-10": {
+        "double": 93,
+        "family": 106,
+        "single": 56
+      },
+      "2026-01-11": {
+        "double": 87,
+        "family": 94,
+        "single": 75
+      }
+    },
+    "hotel_12": {
+      "2026-01-05": {
+        "double": 90,
+        "family": 123,
+        "single": 60
+      },
+      "2026-01-06": {
+        "double": 110,
+        "family": 198,
+        "single": 56
+      },
+      "2026-01-07": {
+        "double": 86,
+        "family": 143,
+        "single": 57
+      },
+      "2026-01-08": {
+        "double": 95,
+        "family": 145,
+        "single": 50
+      },
+      "2026-01-09": {
+        "double": 93,
+        "family": 117,
+        "single": 63
+      },
+      "2026-01-10": {
+        "double": 81,
+        "family": 146,
+        "single": 57
+      },
+      "2026-01-11": {
+        "double": 97,
+        "family": 101,
+        "single": 55
+      }
+    },
+    "hotel_13": {
+      "2026-01-05": {
+        "single": 53
+      },
+      "2026-01-06": {
+        "single": 47
+      },
+      "2026-01-07": {
+        "single": 46
+      },
+      "2026-01-08": {
+        "single": 45
+      },
+      "2026-01-09": {
+        "single": 68
+      },
+      "2026-01-10": {
+        "single": 70
+      },
+      "2026-01-11": {
+        "single": 41
+      }
+    },
+    "hotel_14": {
+      "2026-01-05": {
+        "double": 109,
+        "family": 113,
+        "single": 63
+      },
+      "2026-01-06": {
+        "double": 99,
+        "family": 104,
+        "single": 51
+      },
+      "2026-01-07": {
+        "double": 99,
+        "family": 81,
+        "single": 73
+      },
+      "2026-01-08": {
+        "double": 126,
+        "family": 92,
+        "single": 52
+      },
+      "2026-01-09": {
+        "double": 90,
+        "family": 86,
+        "single": 65
+      },
+      "2026-01-10": {
+        "double": 87,
+        "family": 138,
+        "single": 67
+      },
+      "2026-01-11": {
+        "double": 69,
+        "family": 90,
+        "single": 66
+      }
+    },
+    "hotel_15": {
+      "2026-01-05": {
+        "double": 87,
+        "family": 84,
+        "single": 44
+      },
+      "2026-01-06": {
+        "double": 89,
+        "family": 81,
+        "single": 55
+      },
+      "2026-01-07": {
+        "double": 73,
+        "family": 80,
+        "single": 57
+      },
+      "2026-01-08": {
+        "double": 84,
+        "family": 80,
+        "single": 48
+      },
+      "2026-01-09": {
+        "double": 87,
+        "family": 69,
+        "single": 47
+      },
+      "2026-01-10": {
+        "double": 81,
+        "family": 79,
+        "single": 59
+      },
+      "2026-01-11": {
+        "double": 81,
+        "family": 86,
+        "single": 50
+      }
+    },
+    "hotel_16": {
+      "2026-01-05": {
+        "double": 105,
+        "family": 101,
+        "single": 116
+      },
+      "2026-01-06": {
+        "double": 115,
+        "family": 109,
+        "single": 115
+      },
+      "2026-01-07": {
+        "double": 122,
+        "family": 104,
+        "single": 105
+      },
+      "2026-01-08": {
+        "double": 182,
+        "family": 98,
+        "single": 140
+      },
+      "2026-01-09": {
+        "double": 134,
+        "family": 117,
+        "single": 146
+      },
+      "2026-01-10": {
+        "double": 98,
+        "family": 130,
+        "single": 171
+      },
+      "2026-01-11": {
+        "double": 132,
+        "family": 129,
+        "single": 95
+      }
+    },
+    "hotel_17": {
+      "2026-01-05": {
+        "double": 62,
+        "single": 55
+      },
+      "2026-01-06": {
+        "double": 81,
+        "single": 85
+      },
+      "2026-01-07": {
+        "double": 87,
+        "single": 69
+      },
+      "2026-01-08": {
+        "double": 52,
+        "single": 73
+      },
+      "2026-01-09": {
+        "double": 65,
+        "single": 56
+      },
+      "2026-01-10": {
+        "double": 60,
+        "single": 57
+      },
+      "2026-01-11": {
+        "double": 75,
+        "single": 64
+      }
+    },
+    "hotel_18": {
+      "2026-01-05": {
+        "double": 155,
+        "family": 140,
+        "single": 89
+      },
+      "2026-01-06": {
+        "double": 154,
+        "family": 136,
+        "single": 103
+      },
+      "2026-01-07": {
+        "double": 98,
+        "family": 243,
+        "single": 102
+      },
+      "2026-01-08": {
+        "double": 147,
+        "family": 128,
+        "single": 112
+      },
+      "2026-01-09": {
+        "double": 137,
+        "family": 164,
+        "single": 115
+      },
+      "2026-01-10": {
+        "double": 101,
+        "family": 137,
+        "single": 116
+      },
+      "2026-01-11": {
+        "double": 121,
+        "family": 124,
+        "single": 156
+      }
+    },
+    "hotel_19": {
+      "2026-01-05": {
+        "double": 109,
+        "family": 110,
+        "single": 100
+      },
+      "2026-01-06": {
+        "double": 94,
+        "family": 139,
+        "single": 55
+      },
+      "2026-01-07": {
+        "double": 89,
+        "family": 126,
+        "single": 59
+      },
+      "2026-01-08": {
+        "double": 85,
+        "family": 141,
+        "single": 62
+      },
+      "2026-01-09": {
+        "double": 107,
+        "family": 87,
+        "single": 67
+      },
+      "2026-01-10": {
+        "double": 105,
+        "family": 144,
+        "single": 51
+      },
+      "2026-01-11": {
+        "double": 86,
+        "family": 112,
+        "single": 70
+      }
+    },
+    "hotel_20": {
+      "2026-01-05": {
+        "double": 93,
+        "family": 213,
+        "single": 92
+      },
+      "2026-01-06": {
+        "double": 100,
+        "family": 143,
+        "single": 100
+      },
+      "2026-01-07": {
+        "double": 101,
+        "family": 156,
+        "single": 66
+      },
+      "2026-01-08": {
+        "double": 80,
+        "family": 202,
+        "single": 96
+      },
+      "2026-01-09": {
+        "double": 88,
+        "family": 125,
+        "single": 77
+      },
+      "2026-01-10": {
+        "double": 97,
+        "family": 137,
+        "single": 90
+      },
+      "2026-01-11": {
+        "double": 96,
+        "family": 131,
+        "single": 85
+      }
+    },
+    "hotel_21": {
+      "2026-01-05": {
+        "double": 89,
+        "family": 107,
+        "single": 62
+      },
+      "2026-01-06": {
+        "double": 89,
+        "family": 147,
+        "single": 75
+      },
+      "2026-01-07": {
+        "double": 111,
+        "family": 170,
+        "single": 88
+      },
+      "2026-01-08": {
+        "double": 109,
+        "family": 172,
+        "single": 74
+      },
+      "2026-01-09": {
+        "double": 137,
+        "family": 138,
+        "single": 66
+      },
+      "2026-01-10": {
+        "double": 107,
+        "family": 125,
+        "single": 66
+      },
+      "2026-01-11": {
+        "double": 108,
+        "family": 154,
+        "single": 73
+      }
+    },
+    "hotel_22": {
+      "2026-01-05": {
+        "double": 185,
+        "family": 196,
+        "single": 206
+      },
+      "2026-01-06": {
+        "double": 207,
+        "family": 171,
+        "single": 134
+      },
+      "2026-01-07": {
+        "double": 175,
+        "family": 202,
+        "single": 177
+      },
+      "2026-01-08": {
+        "double": 190,
+        "family": 234,
+        "single": 173
+      },
+      "2026-01-09": {
+        "double": 193,
+        "family": 210,
+        "single": 159
+      },
+      "2026-01-10": {
+        "double": 208,
+        "family": 167,
+        "single": 168
+      },
+      "2026-01-11": {
+        "double": 206,
+        "family": 310,
+        "single": 180
+      }
+    },
+    "hotel_23": {
+      "2026-01-05": {
+        "double": 148,
+        "family": 131,
+        "single": 69
+      },
+      "2026-01-06": {
+        "double": 150,
+        "family": 180,
+        "single": 77
+      },
+      "2026-01-07": {
+        "double": 82,
+        "family": 174,
+        "single": 69
+      },
+      "2026-01-08": {
+        "double": 106,
+        "family": 136,
+        "single": 66
+      },
+      "2026-01-09": {
+        "double": 105,
+        "family": 229,
+        "single": 85
+      },
+      "2026-01-10": {
+        "double": 82,
+        "family": 260,
+        "single": 63
+      },
+      "2026-01-11": {
+        "double": 106,
+        "family": 189,
+        "single": 74
+      }
+    },
+    "hotel_24": {
+      "2026-01-05": {
+        "double": 77,
+        "family": 175,
+        "single": 59
+      },
+      "2026-01-06": {
+        "double": 71,
+        "family": 91,
+        "single": 42
+      },
+      "2026-01-07": {
+        "double": 80,
+        "family": 102,
+        "single": 56
+      },
+      "2026-01-08": {
+        "double": 63,
+        "family": 146,
+        "single": 47
+      },
+      "2026-01-09": {
+        "double": 67,
+        "family": 146,
+        "single": 46
+      },
+      "2026-01-10": {
+        "double": 64,
+        "family": 153,
+        "single": 42
+      },
+      "2026-01-11": {
+        "double": 92,
+        "family": 107,
+        "single": 54
+      }
+    },
+    "hotel_25": {
+      "2026-01-05": {
+        "double": 102,
+        "single": 53
+      },
+      "2026-01-06": {
+        "double": 98,
+        "single": 41
+      },
+      "2026-01-07": {
+        "double": 83,
+        "single": 59
+      },
+      "2026-01-08": {
+        "double": 79,
+        "single": 47
+      },
+      "2026-01-09": {
+        "double": 88,
+        "single": 46
+      },
+      "2026-01-10": {
+        "double": 156,
+        "single": 70
+      },
+      "2026-01-11": {
+        "double": 111,
+        "single": 63
+      }
+    },
+    "hotel_26": {
+      "2026-01-05": {
+        "double": 93,
+        "family": 127,
+        "single": 63
+      },
+      "2026-01-06": {
+        "double": 65,
+        "family": 133,
+        "single": 76
+      },
+      "2026-01-07": {
+        "double": 91,
+        "family": 91,
+        "single": 51
+      },
+      "2026-01-08": {
+        "double": 79,
+        "family": 119,
+        "single": 63
+      },
+      "2026-01-09": {
+        "double": 89,
+        "family": 72,
+        "single": 63
+      },
+      "2026-01-10": {
+        "double": 86,
+        "family": 89,
+        "single": 61
+      },
+      "2026-01-11": {
+        "double": 118,
+        "family": 118,
+        "single": 59
+      }
+    },
+    "hotel_27": {
+      "2026-01-05": {
+        "single": 29
+      },
+      "2026-01-06": {
+        "single": 32
+      },
+      "2026-01-07": {
+        "single": 31
+      },
+      "2026-01-08": {
+        "single": 26
+      },
+      "2026-01-09": {
+        "single": 26
+      },
+      "2026-01-10": {
+        "single": 33
+      },
+      "2026-01-11": {
+        "single": 34
+      }
+    },
+    "hotel_28": {
+      "2026-01-05": {
+        "double": 102,
+        "single": 72
+      },
+      "2026-01-06": {
+        "double": 80,
+        "single": 71
+      },
+      "2026-01-07": {
+        "double": 100,
+        "single": 89
+      },
+      "2026-01-08": {
+        "double": 98,
+        "single": 99
+      },
+      "2026-01-09": {
+        "double": 77,
+        "single": 64
+      },
+      "2026-01-10": {
+        "double": 86,
+        "single": 86
+      },
+      "2026-01-11": {
+        "double": 62,
+        "single": 78
+      }
+    },
+    "hotel_29": {
+      "2026-01-05": {
+        "double": 100,
+        "family": 155,
+        "single": 98
+      },
+      "2026-01-06": {
+        "double": 160,
+        "family": 178,
+        "single": 85
+      },
+      "2026-01-07": {
+        "double": 115,
+        "family": 183,
+        "single": 74
+      },
+      "2026-01-08": {
+        "double": 141,
+        "family": 147,
+        "single": 120
+      },
+      "2026-01-09": {
+        "double": 93,
+        "family": 165,
+        "single": 86
+      },
+      "2026-01-10": {
+        "double": 109,
+        "family": 135,
+        "single": 88
+      },
+      "2026-01-11": {
+        "double": 117,
+        "family": 186,
+        "single": 99
+      }
+    },
+    "hotel_30": {
+      "2026-01-05": {
+        "double": 151,
+        "family": 160,
+        "single": 110
+      },
+      "2026-01-06": {
+        "double": 131,
+        "family": 193,
+        "single": 131
+      },
+      "2026-01-07": {
+        "double": 127,
+        "family": 215,
+        "single": 120
+      },
+      "2026-01-08": {
+        "double": 237,
+        "family": 168,
+        "single": 158
+      },
+      "2026-01-09": {
+        "double": 199,
+        "family": 184,
+        "single": 146
+      },
+      "2026-01-10": {
+        "double": 204,
+        "family": 145,
+        "single": 192
+      },
+      "2026-01-11": {
+        "double": 149,
+        "family": 174,
+        "single": 185
+      }
+    },
+    "hotel_31": {
+      "2026-01-05": {
+        "double": 106,
+        "family": 99,
+        "single": 80
+      },
+      "2026-01-06": {
+        "double": 78,
+        "family": 130,
+        "single": 70
+      },
+      "2026-01-07": {
+        "double": 99,
+        "family": 119,
+        "single": 65
+      },
+      "2026-01-08": {
+        "double": 106,
+        "family": 113,
+        "single": 99
+      },
+      "2026-01-09": {
+        "double": 78,
+        "family": 118,
+        "single": 76
+      },
+      "2026-01-10": {
+        "double": 101,
+        "family": 126,
+        "single": 64
+      },
+      "2026-01-11": {
+        "double": 87,
+        "family": 98,
+        "single": 72
+      }
+    },
+    "hotel_32": {
+      "2026-01-05": {
+        "double": 73,
+        "family": 104,
+        "single": 66
+      },
+      "2026-01-06": {
+        "double": 86,
+        "family": 139,
+        "single": 63
+      },
+      "2026-01-07": {
+        "double": 87,
+        "family": 124,
+        "single": 65
+      },
+      "2026-01-08": {
+        "double": 78,
+        "family": 91,
+        "single": 84
+      },
+      "2026-01-09": {
+        "double": 89,
+        "family": 116,
+        "single": 99
+      },
+      "2026-01-10": {
+        "double": 76,
+        "family": 147,
+        "single": 59
+      },
+      "2026-01-11": {
+        "double": 80,
+        "family": 157,
+        "single": 73
+      }
+    }
+  },
+  "bookings": []
+}
