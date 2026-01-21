@@ -8,12 +8,13 @@ SIMULATION_PATH = "data/simulations"
 RESULT_PATH = "user_simulator/task_success/results"
 
 agent_llms = ["qwen3-moe-235b"]
-user_llms = ["qwen-2.5-14b", "qwen-2.5-72b", "qwen3-moe-30b"]
-user_llms = ["qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen3-32b"]
-# user_llms = ["qwen-2.5-3b", "qwen-2.5-7b", "qwen-2.5-14b", "qwen-2.5-32b", "qwen-2.5-72b", "qwen3-moe-32b", "qwen3-moe-235b", "qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen3-32b"]
+# user_llms = ["qwen-2.5-14b", "qwen-2.5-72b", "qwen3-moe-30b"]
+# user_llms = ["qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen3-32b"]
+user_llms = ["qwen-2.5-7b", "qwen-2.5-14b", "qwen-2.5-32b", "qwen-2.5-72b", "qwen3-moe-30b", "qwen3-moe-235b"]
+# user_llms = ["qwen-2.5-3b", "qwen-2.5-7b", "qwen-2.5-14b", "qwen-2.5-32b", "qwen-2.5-72b", "qwen3-moe-30b", "qwen3-moe-235b", "qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen3-32b"]
 user_simulator = ["user_simulator", "prompt_stack_user_simulator_v3", "prompt_stack_user_simulator_tool_v0", "prompt_stack_user_simulator_tool_v1"]
 user_simulator = ["user_simulator", "prompt_stack_user_simulator_v3", "prompt_stack_user_simulator_tool_v0", "prompt_stack_user_simulator_tool_v1", "prompt_stack_user_simulator_tool_v2"]
-user_simulator = ["user_simulator", "prompt_stack_user_simulator_tool_v1"]
+user_simulator = ["user_simulator", "prompt_stack_user_simulator_tool_v1", "prompt_stack_user_simulator_tool_v2"]
 domain = "retail"
 trail  = 2
 

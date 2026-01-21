@@ -68,7 +68,7 @@ class TauBenchDataSynthesizer:
         unsolvable_samples = []
         error_samples = []
         
-        curr_retail_user_file = "data_synthesis/retail_curr_user_ids.json"
+        curr_retail_user_file = "data_synthesis/retail/retail_curr_user_ids.json"
         curr_retail_users = set(json.load(open(curr_retail_user_file, 'r', encoding='utf-8')))
         
         # 2. 获取候选用户并随机打乱 (防止每次都只采前几个用户)
@@ -177,11 +177,13 @@ class TauBenchDataSynthesizer:
         processed_golden_actions = []
         communication_infos = []
         for act in raw_golden_actions:
-            if act['name'] == 'get_order_details':
+            # 从所有包含 communication 字段的 action 中提取信息
+            if 'communication' in act:
                 communication_info = act.get('communication', [])
-                communication_infos.extend(communication_info)
-                if 'communication' in act:
-                    del act['communication']
+                if communication_info:
+                    communication_infos.extend(communication_info)
+                # 移除 communication 字段（因为后续处理不需要）
+                del act['communication']
             processed_golden_actions.append(act)
         return processed_golden_actions, communication_infos
 
@@ -370,20 +372,21 @@ class TauBenchDataSynthesizer:
 if __name__ == "__main__":
     # 配置你的路径
     DB_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail/db.json"
-    
-    difficulty='easy'
+    difficulties = ['easy', 'medium', 'hard', 'expert']
+    difficulties = ['expert']
     solvable_target = 100
     unsolvable_target = 10
     error_target = 10
     samples_per_user = 10
-    OUTPUT_PATH = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data_synthesis/data/retail_{difficulty}.json"
-    
-    synthesizer = TauBenchDataSynthesizer(DB_PATH, OUTPUT_PATH)
-    
-    synthesizer.generate(samples_per_user=samples_per_user,
-        target_solvable=solvable_target, 
-        target_unsolvable=unsolvable_target, 
-        target_error_count=error_target, 
-        difficulty=difficulty,
-        debug=False
+    OUTPUT_BASE_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data_synthesis/retail/data"
+    for difficulty in difficulties:
+        OUTPUT_PATH = f"{OUTPUT_BASE_PATH}/retail_{difficulty}.json"
+        synthesizer = TauBenchDataSynthesizer(DB_PATH, OUTPUT_PATH)
+        synthesizer.generate(
+            samples_per_user=samples_per_user,
+            target_solvable=solvable_target, 
+            target_unsolvable=unsolvable_target, 
+            target_error_count=error_target, 
+            difficulty=difficulty,
+            debug=False
         )

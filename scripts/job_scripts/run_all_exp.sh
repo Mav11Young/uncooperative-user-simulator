@@ -19,22 +19,22 @@ AGENT_PORT=8006
 
 # Host 配置 (可以设置为远程机器 IP 或 hostname)
 # 如果设置为远程机器，则不会启动 vLLM 服务，只检查服务是否可用
-AGENT_HOST="10.10.10.12"  # 默认本地，可以设置为远程 IP，如 "192.168.1.100"
-# AGENT_HOST="localhost"  # 默认本地，可以设置为远程 IP，如 "192.168.1.100"
+# AGENT_HOST="10.10.10.12"  # 默认本地，可以设置为远程 IP，如 "192.168.1.100"
+AGENT_HOST="localhost"  # 默认本地，可以设置为远程 IP，如 "192.168.1.100"
 USER_HOST="localhost"   # 默认本地，可以设置为远程 IP，如 "192.168.1.101"
 
 # 显卡分配
 AGENT_GPUS="0,1,2,3,4,5,6,7"
 # Agent 模型名称（直接使用 config.py 中的模型名称）
-AGENT_MODEL_NAME="qwen3-moe-235b"
+# AGENT_MODEL_NAME="qwen3-moe-235b"
 # 示例：AGENT_MODEL_NAME="qwen-2.5-72b"
-# 示例：AGENT_MODEL_NAME="qwen3-moe-30b"
+AGENT_MODEL_NAME="qwen3-moe-30b"
 
 # User 轮换模型列表（直接使用 config.py 中的模型名称）
 # USER_MODEL_NAMES=("qwen3-moe-235b" "qwen3-moe-30b" "qwen-2.5-72b" "qwen-2.5-32b" "qwen-2.5-14b" "qwen-2.5-7b")
 # USER_MODEL_NAMES=("qwen3-moe-30b" "qwen-2.5-72b" "qwen-2.5-14b")
-USER_MODEL_NAMES=("qwen3-moe-235b" "qwen-2.5-32b" "qwen-2.5-7b" "qwen-2.5-3b")
-# USER_MODEL_NAMES=("qwen3-4b" "qwen3-8b" "qwen3-14b" "qwen3-32b")
+# USER_MODEL_NAMES=("qwen3-moe-235b" "qwen-2.5-32b" "qwen-2.5-7b" "qwen-2.5-3b")
+USER_MODEL_NAMES=(qwen3-moe-30b)
 USER_GPUS_DEFAULT="0,1,2,3,4,5,6,7"  # 默认使用所有 GPU
 USER_GPUS_SMALL="0,1,2,3"  # 小模型（≤8B：3B, 7B, 8B等）只使用前 4 个 GPU
 
@@ -292,8 +292,8 @@ run_tau_supervisor() {
     echo ">>> API BASE AGENT: $VLLM_API_BASE_AGENT"
 
     # 需要测试的 domain 列表
-    local domains=("retail")
-    # local domains=("retail" "airline")
+    # local domains=("retail")
+    local domains=("retail_synthetic")
     local trials=2
     local temperature=0.2
 
@@ -381,8 +381,8 @@ for user_model_name in "${USER_MODEL_NAMES[@]}"; do
     echo "###############################################"
 
     # 确定当前使用的 User host 和 port
-    # if [[ "$user_model_name" == "$AGENT_MODEL_NAME" ]]; then
-    if false; then
+    if [[ "$user_model_name" == "$AGENT_MODEL_NAME" ]]; then
+    # if false; then
         # 如果模型名称相同，可以复用 Agent 服务（无论本地还是远程）
         echo "♻️  User model matches Agent (${user_model_name})."
         echo "♻️  REUSING existing Agent vLLM endpoint (${AGENT_HOST}:${AGENT_PORT})."
@@ -423,7 +423,7 @@ for user_model_name in "${USER_MODEL_NAMES[@]}"; do
     fi
 
     # 运行实验 (包含 Supervisor 逻辑)
-    # run_tau_supervisor "${user_model_name}" "${AGENT_MODEL_NAME}" "${AGENT_HOST}" "${CURRENT_USER_HOST}" "${CURRENT_USER_PORT}" "user_simulator"
+    run_tau_supervisor "${user_model_name}" "${AGENT_MODEL_NAME}" "${AGENT_HOST}" "${CURRENT_USER_HOST}" "${CURRENT_USER_PORT}" "user_simulator"
     # run_tau_supervisor "${user_model_name}" "${AGENT_MODEL_NAME}" "${AGENT_HOST}" "${CURRENT_USER_HOST}" "${CURRENT_USER_PORT}" "prompt_stack_user_simulator_v2"
     # run_tau_supervisor "${user_model_name}" "${AGENT_MODEL_NAME}" "${AGENT_HOST}" "${CURRENT_USER_HOST}" "${CURRENT_USER_PORT}" "prompt_stack_user_simulator_v3"
     # run_tau_supervisor "${user_model_name}" "${AGENT_MODEL_NAME}" "${AGENT_HOST}" "${CURRENT_USER_HOST}" "${CURRENT_USER_PORT}" "prompt_stack_user_simulator_tool_v0"

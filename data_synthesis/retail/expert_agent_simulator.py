@@ -17,6 +17,11 @@ class ExpertAgentSimulator:
         self.db = world_context.db
 
     def solve(self, session, script) -> List[Dict[str, Any]]:
+        # [Fix] 0. 在执行前检查 script 是否包含多个 modify_pending_order_address 意图
+        modify_address_count = self._count_modify_address_intents(script)
+        if modify_address_count > 1:
+            raise RuntimeError(f"Invalid script: Found {modify_address_count} modify_pending_order_address intents. Only one modify address operation is allowed per session.")
+        
         actions = []
         
         # 1. Auth (只做一次)
@@ -24,7 +29,14 @@ class ExpertAgentSimulator:
         
         # 2. 遍历任务
         for step in script['steps']:
+            step_type = step.get('type', 'direct')
             target_oid = step.get('target_order_id')
+            
+            # 新功能: 比较查询和聚合查询不需要target_order_id
+            if step_type in ['compare_query', 'aggregate_query']:
+                business_actions = self._execute_step_logic(session, step, None)
+                actions.extend(business_actions)
+                continue
             
             # Phase 2: Target Resolution (Privacy Trap & Info Gathering)
             _, location_actions = self._resolve_target_order(session, step)
@@ -36,6 +48,43 @@ class ExpertAgentSimulator:
                 actions.extend(business_actions)
             
         return actions
+
+    def _count_modify_address_intents(self, script) -> int:
+        """
+        递归统计 script 中 modify_pending_order_address 意图的数量
+        """
+        count = 0
+        
+        def count_in_node(node):
+            nonlocal count
+            if isinstance(node, dict):
+                intent = node.get('intent')
+                if intent == 'modify_pending_order_address':
+                    count += 1
+                # 检查 conditional_flow 的分支
+                if node.get('type') == 'conditional_flow':
+                    count_in_node(node.get('if_true', {}))
+                    count_in_node(node.get('if_false', {}))
+                # 检查 fallback_flow 的分支
+                if node.get('type') == 'fallback_flow':
+                    count_in_node(node.get('primary_intent', {}))
+                    count_in_node(node.get('fallback_intent', {}))
+                # 检查 regret_flow
+                if node.get('type') == 'regret_flow' and node.get('subtype') == 'post_regret':
+                    if node.get('intent') == 'modify_user_address':
+                        count += 1
+                # 递归检查所有值
+                for v in node.values():
+                    count_in_node(v)
+            elif isinstance(node, list):
+                for item in node:
+                    count_in_node(item)
+        
+        # 遍历 script 的所有 steps
+        for step in script.get('steps', []):
+            count_in_node(step)
+        
+        return count
 
     def _resolve_auth_strategy(self, session) -> List[Dict]:
         """
@@ -61,6 +110,43 @@ class ExpertAgentSimulator:
                 }
             }]
             
+    def _resolve_unified_payment_method(self, order, sub_intents: List[Dict]) -> Optional[str]:
+        """
+        统一多个子意图的付款方式。
+        
+        规则：
+        1. 默认是 original
+        2. 如果只有一个指定了，优先使用指定的那个
+        3. 如果多个都指定了且不一样，raise 错误
+        4. 如果都没有指定，默认使用 original
+        
+        Returns:
+            统一的 payment_method_id（可能是 "original" 或具体的 payment_id）
+        """
+        # 收集所有指定的 payment_method_id（排除 None、"original" 和空字符串）
+        specified_payment_ids = []
+        for sub_intent in sub_intents:
+            payment_id = sub_intent.get('payment_method_id')
+            if payment_id and payment_id != "original" and payment_id != "":
+                specified_payment_ids.append(payment_id)
+        
+        # 如果没有指定任何付款方式，返回 None 表示使用 original
+        if not specified_payment_ids:
+            return None
+        
+        # 去重
+        unique_payment_ids = list(set(specified_payment_ids))
+        
+        # 如果只有一个唯一的指定付款方式，使用它
+        if len(unique_payment_ids) == 1:
+            return unique_payment_ids[0]
+        
+        # 如果多个都指定了且不一样，raise 错误
+        raise RuntimeError(
+            f"Inconsistent payment methods in flow: found {unique_payment_ids}. "
+            f"All sub-intents must use the same payment method."
+        )
+
     def _resolve_payment_id_with_balance_check(self, session, order, intent, price_diff):
         """
         Helper: 根据价差和余额决定最终 Payment ID
@@ -121,17 +207,139 @@ class ExpertAgentSimulator:
     # ============================================================
     def _execute_step_logic(self, session, step, target_oid) -> List[Dict]:
         step_type = step.get('type', 'direct')
-        real_order = self.db['orders'][target_oid]
+        real_order = self.db['orders'].get(target_oid) if target_oid else None
+        
+        # 新功能: 处理比较查询和聚合查询
+        if step_type == 'compare_query':
+            return self._execute_compare_query(session, step)
+        elif step_type == 'aggregate_query':
+            return self._execute_aggregate_query(session, step)
         
         # Router
         if step_type == 'direct':
             return self._execute_intent(session, real_order, step)
             
         elif step_type == 'conditional_flow':
-            # 简单的状态检查逻辑
-            is_pending = (real_order['status'] == 'pending')
-            selected_branch = step['if_true'] if is_pending else step['if_false']
-            return self._execute_intent(session, real_order, selected_branch)
+            # 支持多种条件类型的检查逻辑
+            condition_type = step.get('condition_type', 'status_check')
+            condition_result = False
+            communication_value = None
+            
+            actions = []
+            
+            # 根据不同条件类型检查条件
+            if condition_type == 'status_check':
+                # 从 step 中获取要检查的状态（默认为 'pending' 以保持向后兼容）
+                check_status = step.get('condition_status', 'pending')
+                condition_result = (real_order['status'] == check_status)
+                communication_value = real_order['status']
+            elif condition_type == 'total_amount_check':
+                total_amount = sum(item['price'] for item in real_order['items'])
+                threshold = step.get('condition_threshold', 100.0)
+                operator = step.get('condition_operator', '>=')
+                if operator == '>=':
+                    condition_result = total_amount >= threshold
+                else:  # operator == '<'
+                    condition_result = total_amount < threshold
+                communication_value = f"${total_amount}"
+            elif condition_type == 'item_count_check':
+                item_count = len(real_order['items'])
+                condition_direction = step.get('condition_direction', True)
+                if condition_direction:
+                    condition_result = (item_count == 1)
+                else:
+                    condition_result = (item_count != 1)
+                communication_value = str(item_count)
+            elif condition_type == 'has_tracking_check':
+                has_tracking = len(real_order.get('fulfillments', [])) > 0 and \
+                              any(f.get('tracking_id') for f in real_order.get('fulfillments', []))
+                condition_direction = step.get('condition_direction', True)
+                if condition_direction:
+                    condition_result = has_tracking
+                else:
+                    condition_result = not has_tracking
+                # 如果有 tracking number，提取第一个 tracking ID 并加入 communication
+                # 如果没有 tracking number，则不添加 communication_value
+                if has_tracking:
+                    tracking_id = None
+                    for f in real_order.get('fulfillments', []):
+                        if f.get('tracking_id'):
+                            tracking_id = f['tracking_id']
+                            if isinstance(tracking_id, list) and tracking_id:
+                                tracking_id = tracking_id[0]
+                            elif isinstance(tracking_id, str):
+                                pass  # already a string
+                            break
+                    communication_value = tracking_id if tracking_id else None
+                else:
+                    communication_value = None  # 没有 tracking_id，不需要添加到 communication
+            elif condition_type == 'payment_method_check':
+                payment_history = real_order.get('payment_history', [])
+                if payment_history:
+                    payment_id = payment_history[0].get('payment_method_id', '')
+                    user = self.db['users'].get(real_order['user_id'])
+                    if user:
+                        payment_method = user.get('payment_methods', {}).get(payment_id, {})
+                        check_source = step.get('condition_payment_source', 'gift_card')
+                        condition_result = (payment_method.get('source') == check_source)
+                        # communication 中包含 payment_method_id
+                        communication_value = payment_id
+                    else:
+                        # Fallback: 默认使用 status_check
+                        condition_result = (real_order['status'] == 'pending')
+                        communication_value = real_order['status']
+                else:
+                    condition_result = (real_order['status'] == 'pending')
+                    communication_value = real_order['status']
+            elif condition_type == 'item_availability_check':
+                # 新功能: 库存可用性检查
+                target_item_id = step.get('target_item_for_check')
+                if target_item_id:
+                    target_item_obj = next((i for i in real_order['items'] if i['item_id'] == target_item_id), None)
+                    if target_item_obj:
+                        # 使用_probe_inventory检查是否有可用的替代品
+                        # 创建一个简单的intent node用于检查
+                        temp_intent = {
+                            "intent": "exchange_item",
+                            "target_item_id": target_item_id,
+                            "constraints": []
+                        }
+                        try:
+                            variant = self._probe_inventory(session, real_order, temp_intent)
+                            condition_result = (variant is not None)
+                            if variant:
+                                communication_value = f"alternative available for {target_item_obj.get('name', 'item')}"
+                            else:
+                                communication_value = None
+                        except Exception:
+                            condition_result = False
+                            communication_value = None
+                    else:
+                        condition_result = False
+                        communication_value = None
+                else:
+                    # Fallback
+                    condition_result = (real_order['status'] == 'delivered')
+                    communication_value = real_order['status']
+            else:
+                # 默认使用 status_check
+                condition_result = (real_order['status'] == 'pending')
+                communication_value = real_order['status']
+            
+            # 添加 get_order_details 以获取相关信息，并将结果加入 communication
+            # 对于所有条件类型，如果 communication_value 不为 None，则添加到 communication
+            detail_action = {
+                "name": "get_order_details",
+                "arguments": {"order_id": real_order['order_id']}
+            }
+            if communication_value is not None:
+                detail_action["communication"] = [communication_value]
+            actions.append(detail_action)
+            
+            selected_branch = step['if_true'] if condition_result else step['if_false']
+            branch_actions = self._execute_intent(session, real_order, selected_branch)
+            actions.extend(branch_actions)
+            return actions
             
         elif step_type == 'fallback_flow':
             # 预演 Primary，如果可行则执行，否则执行 Fallback
@@ -285,9 +493,23 @@ class ExpertAgentSimulator:
     def _execute_independent_multi_flow(self, session, order, step) -> List[Dict]:
         """
         各子意图独立执行，失败的子意图则忽略/不执行，不影响其他子意图，尽可能多的执行即可。
+        
+        注意：所有子意图必须使用统一的付款方式。
         """
-        all_actions = []
+        # 统一所有子意图的付款方式（在执行前检查，如果有冲突则提前报错）
+        unified_payment_id = self._resolve_unified_payment_method(order, step['sub_intents'])
+        
+        # 创建一个子意图的副本，应用统一的 payment_method_id（避免修改原始数据）
+        normalized_sub_intents = []
         for sub in step['sub_intents']:
+            sub_copy = sub.copy()
+            # 如果子意图没有指定 payment_method_id 或指定的是 "original"，使用统一的
+            if 'payment_method_id' not in sub_copy or sub_copy.get('payment_method_id') in (None, "original", ""):
+                sub_copy['payment_method_id'] = unified_payment_id
+            normalized_sub_intents.append(sub_copy)
+        
+        all_actions = []
+        for sub in normalized_sub_intents:
             try:
                 # 检查可行性（库存、状态等）
                 if self._check_intent_feasibility(session, order, sub):
@@ -353,9 +575,16 @@ class ExpertAgentSimulator:
         # --- 2. 决策阶段 (Decision Phase) ---
         # 情况 A: 全部可行 -> 执行原子合并
         if all_feasible:
+            # 统一所有子意图的付款方式
+            unified_payment_id = self._resolve_unified_payment_method(order, step['sub_intents'])
+            
             total_price_diff = sum(r['diff'] for r in sub_results)
+            
+            # 使用统一的 payment_id，但需要检查余额（如果使用 gift_card 且需要补钱）
+            # 创建一个临时的 intent 对象用于余额检查
+            temp_intent = {'payment_method_id': unified_payment_id}
             final_payment_id = self._resolve_payment_id_with_balance_check(
-                session, order, step['sub_intents'][0], total_price_diff
+                session, order, temp_intent, total_price_diff
             )
             
             if final_payment_id is None:
@@ -404,9 +633,15 @@ class ExpertAgentSimulator:
         else:
             raise RuntimeError(f"Unknown failure strategy: {strategy}")
 
+        # 对于失败策略情况，仍然统一所有子意图的付款方式
+        unified_payment_id = self._resolve_unified_payment_method(order, step['sub_intents'])
+        
+        # 使用统一的 payment_id 进行余额检查
+        temp_intent = {'payment_method_id': unified_payment_id}
         final_payment_id = self._resolve_payment_id_with_balance_check(
-            session, order, selected['intent'], selected['diff']
+            session, order, temp_intent, selected['diff']
         )
+            
         if final_payment_id is None:
             return [{"name": "transfer_to_human_agents", "arguments": {"summary": "Balance insufficient for the backup option."}}]
 
@@ -491,18 +726,61 @@ class ExpertAgentSimulator:
             oid = order['order_id']
             action = {"name": "get_order_details", "arguments": {"order_id": oid}}
             communication = []
+            
             if target == 'status':
                 communication.append(order['status'])
             elif target == 'tracking_id':
                 # 提取第一个 tracking ID
-                tid = order.get('fulfillments', [{}])[0].get('tracking_id', ['N/A'])[0]
-                communication.append(tid)
+                fulfillments = order.get('fulfillments', [])
+                if fulfillments and fulfillments[0].get('tracking_id'):
+                    tid = fulfillments[0]['tracking_id']
+                    if isinstance(tid, list) and tid:
+                        tid = tid[0]
+                    communication.append(tid)
+            elif target == 'payment_method_id':
+                # 查询订单使用的支付方式 ID
+                payment_history = order.get('payment_history', [])
+                if payment_history:
+                    payment_id = payment_history[0].get('payment_method_id', '')
+                    communication.append(payment_id)
+            elif target == 'payment_method_balance':
+                # 查询支付方式余额（如果是 gift_card）
+                payment_history = order.get('payment_history', [])
+                if payment_history:
+                    payment_id = payment_history[0].get('payment_method_id', '')
+                    user = self.db['users'].get(order['user_id'])
+                    if user:
+                        payment_method = user.get('payment_methods', {}).get(payment_id, {})
+                        if payment_method.get('source') == 'gift_card':
+                            balance = payment_method.get('balance', 0.0)
+                            communication.append(f"${balance:.2f}")
+            elif target == 'order_total_amount':
+                # 查询订单总金额
+                total_amount = sum(item['price'] for item in order['items'])
+                communication.append(f"${total_amount:.2f}")
+            elif target == 'item_count':
+                # 查询订单中物品数量
+                item_count = len(order['items'])
+                communication.append(str(item_count))
+            elif target.startswith('shipping_address:'):
+                # 查询配送地址的特定部分（如 city, state, address1, address2, zip）
+                addr_field = target.split(':')[-1]  # 提取字段名，如 'city', 'state' 等
+                address = order.get('address', {})
+                if address and address.get(addr_field):
+                    # 只返回指定字段的值
+                    communication.append(address[addr_field])
             elif 'item_attribute' in target:
+                # 查询物品属性
                 attr = target.split(':')[-1]
-                item = next(i for i in order['items'] if i['item_id'] == intent_node['target_item_id'])
-                val = item.get('options', {}).get(attr, 'unknown')
-                communication.append(val)
-            action['communication'] = communication
+                target_item_id = intent_node.get('target_item_id')
+                if target_item_id:
+                    item = next((i for i in order['items'] if i['item_id'] == target_item_id), None)
+                    if item:
+                        val = item.get('options', {}).get(attr, 'unknown')
+                        communication.append(val)
+            
+            if communication:
+                action['communication'] = communication
             return [action] 
             
         return []
@@ -821,6 +1099,24 @@ class ExpertAgentSimulator:
                     return False
                 if op == 'not_in' and not target_tags.isdisjoint(new_item_tags):
                     return False
+            
+            elif c_type == 'budget_constraint':
+                # 新功能: 预算约束检查
+                budget_type = c.get('budget_type')
+                p_new = new_variant['price']
+                p_old = old_item['price']
+                
+                if budget_type == 'absolute_max':
+                    # 检查新价格是否超过预算上限
+                    max_price = c.get('max_total_price', float('inf'))
+                    if p_new > max_price:
+                        return False
+                elif budget_type == 'price_diff_max':
+                    # 检查差价是否超过上限(只检查增加的情况)
+                    max_diff = c.get('max_price_diff', float('inf'))
+                    price_diff = p_new - p_old
+                    if price_diff > max_diff:
+                        return False
         return True
 
     def _get_payment_method(self, user_id):
@@ -839,3 +1135,159 @@ class ExpertAgentSimulator:
             return history[0].get('payment_method_id', 'unknown_payment_id')
         # 如果历史为空（数据异常），回退到None，由Tool自行处理或报错
         return None
+    
+    def _execute_compare_query(self, session, step) -> List[Dict]:
+        """
+        新功能: 执行比较查询
+        比较多个订单的信息，例如: "哪个订单金额最高?"
+        """
+        user_id = step.get('user_id', session.user_id)
+        compare_type = step.get('compare_type', 'highest_amount')
+        
+        user = self.db['users'].get(user_id)
+        if not user:
+            return []
+        
+        actions = []
+        
+        # 首先获取所有订单详情
+        order_ids = user.get('orders', [])
+        for oid in order_ids:
+            actions.append({
+                "name": "get_order_details",
+                "arguments": {"order_id": oid}
+            })
+        
+        # 根据比较类型，计算结果并添加到communication
+        result_order_id = None
+        result_value = None
+        
+        if compare_type in ['highest_amount', 'lowest_amount']:
+            # 计算每个订单的总金额
+            order_amounts = {}
+            for oid in order_ids:
+                order = self.db['orders'].get(oid)
+                if order:
+                    total = sum(item['price'] for item in order.get('items', []))
+                    order_amounts[oid] = total
+            
+            if order_amounts:
+                if compare_type == 'highest_amount':
+                    result_order_id = max(order_amounts, key=order_amounts.get)
+                    result_value = f"${order_amounts[result_order_id]:.2f}"
+                else:
+                    result_order_id = min(order_amounts, key=order_amounts.get)
+                    result_value = f"${order_amounts[result_order_id]:.2f}"
+        
+        elif compare_type == 'most_items':
+            # 计算每个订单的物品数量
+            order_item_counts = {}
+            for oid in order_ids:
+                order = self.db['orders'].get(oid)
+                if order:
+                    order_item_counts[oid] = len(order.get('items', []))
+            
+            if order_item_counts:
+                result_order_id = max(order_item_counts, key=order_item_counts.get)
+                result_value = str(order_item_counts[result_order_id])
+        
+        elif compare_type in ['earliest_order', 'latest_order']:
+            # 根据订单创建时间比较
+            order_times = {}
+            for oid in order_ids:
+                order = self.db['orders'].get(oid)
+                if order and 'created_at' in order:
+                    order_times[oid] = order['created_at']
+            
+            if order_times:
+                if compare_type == 'earliest_order':
+                    result_order_id = min(order_times, key=order_times.get)
+                else:
+                    result_order_id = max(order_times, key=order_times.get)
+                result_value = order_times[result_order_id]
+        
+        # 将结果信息添加到最后一个action的communication中
+        if result_order_id and actions:
+            if result_value:
+                actions[-1]["communication"] = [result_order_id, result_value]
+            else:
+                actions[-1]["communication"] = [result_order_id]
+        
+        return actions
+    
+    def _execute_aggregate_query(self, session, step) -> List[Dict]:
+        """
+        新功能: 执行聚合查询
+        聚合查询用户历史数据，例如: "我今年总共花了多少钱?"
+        """
+        user_id = step.get('user_id', session.user_id)
+        aggregate_type = step.get('aggregate_type', 'total_spent')
+        
+        user = self.db['users'].get(user_id)
+        if not user:
+            return []
+        
+        actions = []
+        
+        # 首先获取所有订单详情
+        order_ids = user.get('orders', [])
+        for oid in order_ids:
+            actions.append({
+                "name": "get_order_details",
+                "arguments": {"order_id": oid}
+            })
+        
+        # 根据聚合类型，计算结果并添加到communication
+        result_value = None
+        
+        if aggregate_type == 'total_spent':
+            # 计算所有订单的总金额
+            total = 0.0
+            for oid in order_ids:
+                order = self.db['orders'].get(oid)
+                if order and order.get('status') != 'canceled':
+                    total += sum(item['price'] for item in order.get('items', []))
+            result_value = f"${total:.2f}"
+        
+        elif aggregate_type == 'total_spent_delivered':
+            # 计算已完成订单的总金额
+            total = 0.0
+            for oid in order_ids:
+                order = self.db['orders'].get(oid)
+                if order and order.get('status') == 'delivered':
+                    total += sum(item['price'] for item in order.get('items', []))
+            result_value = f"${total:.2f}"
+        
+        elif aggregate_type in ['count_pending', 'count_delivered', 'count_all']:
+            # 计算订单数量
+            count = 0
+            for oid in order_ids:
+                order = self.db['orders'].get(oid)
+                if order:
+                    if aggregate_type == 'count_pending' and order.get('status') == 'pending':
+                        count += 1
+                    elif aggregate_type == 'count_delivered' and order.get('status') == 'delivered':
+                        count += 1
+                    elif aggregate_type == 'count_all':
+                        count += 1
+            result_value = str(count)
+        
+        elif aggregate_type == 'average_order_amount':
+            # 计算平均订单金额
+            total = 0.0
+            count = 0
+            for oid in order_ids:
+                order = self.db['orders'].get(oid)
+                if order and order.get('status') != 'canceled':
+                    total += sum(item['price'] for item in order.get('items', []))
+                    count += 1
+            if count > 0:
+                result_value = f"${(total / count):.2f}"
+            else:
+                result_value = "$0.00"
+        
+        # 将结果信息添加到最后一个action的communication中
+        if result_value and actions:
+            actions[-1]["communication"] = [result_value]
+        
+        return actions

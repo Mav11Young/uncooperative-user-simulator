@@ -85,8 +85,8 @@ def load_eval_data(file_path: str):
         return json.load(f)
 
 
-# 评估结果目录（目前写死为 retail v2 / GPT4.1 / Base-retail）
-EVAL_BASE_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v3/GPT4.1/raw"
+# 评估结果目录（目前写死）
+EVAL_BASE_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v4/GPT4.1/raw"
 
 # -----------------------------------------------------------------------------
 # 2. 侧边栏与主逻辑

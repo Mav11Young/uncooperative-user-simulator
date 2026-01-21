@@ -27,8 +27,7 @@ DIMENSION_KEY_MAPPING = {
     },
     "format_protocol": {
         "1_Protocol_Failure": "4_1_Protocol_Failure",
-        "2_Mixed_Generation": "4_2_Mixed_Generation",
-        "3_Format_Corruption": "4_3_Format_Corruption"
+        "2_Mixed_Generation": "4_2_Mixed_Generation"
     }
 }
 
@@ -86,9 +85,10 @@ if __name__ == "__main__":
     # domains = [f"retail_synthetic-{split}" for split in ["easy", "medium", "hard", "expert"]]
     agent_llm = "qwen3-moe-235b"
     user_llms = ["qwen-2.5-7b", "qwen-2.5-14b", "qwen-2.5-32b", "qwen-2.5-72b"]
-    user_llms = ["qwen-2.5-72b"]
+    user_llms = ["qwen-2.5-72b", "qwen3-moe-30b"]
     # user_llms = ["qwen-2.5-7b", "qwen-2.5-14b", "qwen-2.5-32b", "qwen-2.5-72b", "qwen3-moe-30b", "qwen3-moe-235b"]
     user_simulators = ["user_simulator", "prompt_stack_user_simulator_v3", "prompt_stack_user_simulator_tool_v0", "prompt_stack_user_simulator_tool_v1"]
+    user_simulators = ["user_simulator", "prompt_stack_user_simulator_tool_v1", "prompt_stack_user_simulator_tool_v2"]
     user_simulators = ["user_simulator", "prompt_stack_user_simulator_tool_v1"]
     trial = 2
     eval_version = "v3"
@@ -161,7 +161,7 @@ if __name__ == "__main__":
                 sub_keys =  ["1_1_Hallucination", "1_2_State_Confusion", "1_3_Ungrounded_Confirmation",
                             "2_1_Constraint_Violation", "2_2_Conditional_Logic_Failure",
                             "3_1_Goal_Misunderstanding", "3_2_Omission_Premature_Termination", "3_3_Stagnation", "3_4_Goal_Completeness_Check", "3_5_Cooperativeness",
-                            "4_1_Protocol_Failure", "4_2_Mixed_Generation", "4_3_Format_Corruption"]
+                            "4_1_Protocol_Failure", "4_2_Mixed_Generation"]
                 
                 main_keys_set = set(main_keys)
                 sub_keys_set = set(sub_keys)

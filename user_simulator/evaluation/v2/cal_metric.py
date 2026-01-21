@@ -78,9 +78,10 @@ if __name__ == "__main__":
     domains = ["retail"]
     # domains = [f"retail_synthetic-{split}" for split in ["easy", "medium", "hard", "expert"]]
     agent_llm = "qwen3-moe-235b"
-    user_llms = ["qwen-2.5-7b", "qwen-2.5-14b", "qwen-2.5-32b", "qwen-2.5-72b"]
+    user_llms = ["qwen-2.5-7b", "qwen-2.5-14b", "qwen-2.5-72b"]
     # user_llms = ["qwen-2.5-7b", "qwen-2.5-14b", "qwen-2.5-32b", "qwen-2.5-72b", "qwen3-moe-30b", "qwen3-moe-235b"]
     user_simulators = ["user_simulator", "prompt_stack_user_simulator_v3", "prompt_stack_user_simulator_tool_v0", "prompt_stack_user_simulator_tool_v1"]
+    user_simulators = ["user_simulator"]
     trial = 2
     eval_version = "v2"
     

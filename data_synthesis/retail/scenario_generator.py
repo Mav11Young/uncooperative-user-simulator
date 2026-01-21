@@ -1,5 +1,5 @@
 import random
-from typing import Dict, List, Any, Tuple
+from typing import Dict, List, Any, Tuple, Optional
 import copy
 import re
 import os
@@ -17,108 +17,318 @@ class ConditionFactory:
     # Group 1: Flow Logic (决定 "做什么" - 顶层结构)
     # =========================================================================
 
-    def create_state_dependent_flow(self, order) -> Dict:
+    def create_state_dependent_flow(self, order, 
+                                    debug_condition_type: Optional[str] = None,
+                                    debug_pattern_type: Optional[str] = None) -> Dict:
         """
         [Type 1] 状态依赖型 (State-Dependent Flow) - Enhanced
         根据订单状态决定操作路径。包含多种真实用户心理模式。
+        支持多种条件类型：status_check, total_amount_check, item_count_check, 
+        has_tracking_check, payment_method_check
+        
+        Args:
+            order: 订单对象
+            debug_condition_type: 调试模式下强制指定的条件类型
+            debug_pattern_type: 调试模式下强制指定的 pattern 类型
         """
         target_item = random.choice(order['items'])
         target_item_id = target_item['item_id']
         
-        # 随机选择一种用户心理模式
+        # 随机选择一种用户心理模式（或使用 debug 指定的）
         # 'rejection': 不想要了 -> Cancel / Return
         # 'correction': 选错了 -> Modify / Exchange
         # 'downgrade': 嫌贵了 -> Modify(Cheaper) / Return
         # 'upgrade': 想换好的 -> Modify(Better) / Exchange
+        pattern_type = debug_pattern_type if debug_pattern_type else random.choice(['rejection', 'correction', 'downgrade', 'upgrade'])
         
-        pattern_type = random.choice(['rejection', 'correction', 'downgrade', 'upgrade'])
+        # 随机选择条件类型（或使用 debug 指定的）
+        if debug_condition_type:
+            condition_type = debug_condition_type
+        else:
+            condition_type = random.choice([
+                'status_check',
+                'total_amount_check',
+                'item_count_check',
+                'has_tracking_check',
+                'payment_method_check',
+                'item_availability_check'
+            ])
         
         base_structure = {
             "type": "conditional_flow",
-            "condition_type": "status_check",
+            "condition_type": condition_type,
             "target_order_id": order['order_id'],
-            "condition_script": "status == 'pending'",
             "pattern_meta": pattern_type # 用于Debug或NLG微调
         }
+        
+        # 根据条件类型设置 condition_script 和 condition_value
+        # 增加条件方向参数 (condition_direction: True = 正向, False = 反向)
+        if condition_type == 'status_check':
+            # 随机选择要检查的状态：pending, delivered, processed
+            possible_statuses = ['pending', 'delivered', 'processed']
+            check_status = random.choice(possible_statuses)
+            base_structure['condition_script'] = f"status == '{check_status}'"
+            base_structure['condition_status'] = check_status  # 记录要检查的状态
+            condition_value = order['status'] == check_status
+            base_structure['condition_direction'] = True  # 总是正向
+        elif condition_type == 'total_amount_check':
+            total_amount = sum(item['price'] for item in order['items'])
+            # 动态阈值：基于订单实际价格 ±10% 范围
+            threshold_lower = round(total_amount * 0.9)
+            threshold_upper = round(total_amount * 1.1)
+            use_upper = random.random() < 0.5
+            threshold = threshold_upper if use_upper else threshold_lower
+            # 随机选择检查方向：>= 或 <
+            direction = random.choice(['>=', '<'])
+            base_structure['condition_script'] = f"total_amount {direction} {threshold:.2f}"
+            base_structure['condition_threshold'] = threshold
+            base_structure['condition_operator'] = direction
+            condition_value = (total_amount >= threshold) if direction == '>=' else (total_amount < threshold)
+            base_structure['condition_direction'] = direction == '>='
+        elif condition_type == 'item_count_check':
+            item_count = len(order['items'])
+            # 随机选择检查方向：== 1 或 != 1
+            check_single = random.random() < 0.5
+            base_structure['condition_script'] = "item_count == 1" if check_single else "item_count != 1"
+            base_structure['condition_direction'] = check_single
+            condition_value = (item_count == 1) if check_single else (item_count != 1)
+        elif condition_type == 'has_tracking_check':
+            has_tracking = len(order.get('fulfillments', [])) > 0 and \
+                          any(f.get('tracking_id') for f in order.get('fulfillments', []))
+            # 随机选择检查方向：有 tracking 或 无 tracking
+            check_has = random.random() < 0.5
+            base_structure['condition_script'] = "has_tracking == True" if check_has else "has_tracking == False"
+            base_structure['condition_direction'] = check_has
+            condition_value = has_tracking if check_has else not has_tracking
+        elif condition_type == 'payment_method_check':
+            payment_history = order.get('payment_history', [])
+            if payment_history:
+                payment_id = payment_history[0].get('payment_method_id', '')
+                user = self.world.db['users'].get(order['user_id'])
+                if user:
+                    payment_method = user.get('payment_methods', {}).get(payment_id, {})
+                    payment_source = payment_method.get('source', 'unknown')
+                    # 支持的支付方式类型
+                    supported_sources = ['gift_card', 'credit_card', 'paypal']
+                    # 随机选择一个支付方式类型作为条件（如果订单的支付方式在其中，优先使用）
+                    if payment_source in supported_sources:
+                        # 50% 概率使用订单的实际支付方式，50% 概率随机选择
+                        if random.random() < 0.5:
+                            check_source = payment_source
+                        else:
+                            check_source = random.choice(supported_sources)
+                    else:
+                        check_source = random.choice(supported_sources)
+                    
+                    base_structure['condition_script'] = f"payment_method == '{check_source}'"
+                    base_structure['condition_payment_source'] = check_source
+                    condition_value = (payment_source == check_source)
+                    base_structure['condition_direction'] = True
+                else:
+                    # Fallback to status_check
+                    condition_type = 'status_check'
+                    base_structure['condition_type'] = 'status_check'
+                    base_structure['condition_script'] = "status == 'pending'"
+                    condition_value = order['status'] == 'pending'
+                    base_structure['condition_direction'] = True
+            else:
+                # Fallback to status_check
+                condition_type = 'status_check'
+                base_structure['condition_type'] = 'status_check'
+                base_structure['condition_script'] = "status == 'pending'"
+                condition_value = order['status'] == 'pending'
+                base_structure['condition_direction'] = True
+        elif condition_type == 'item_availability_check':
+            # 新功能: 库存相关条件
+            # 只在delivered状态下可以使用(因为只有换货才需要检查库存)
+            if order['status'] != 'delivered':
+                # 如果不是delivered状态,fallback到status_check
+                condition_type = 'status_check'
+                base_structure['condition_type'] = 'status_check'
+                base_structure['condition_script'] = "status == 'pending'"
+                condition_value = order['status'] == 'pending'
+                base_structure['condition_direction'] = True
+            else:
+                # 检查目标item是否有可用的替代品(简化版本:假设有其他variants就有库存)
+                # 实际的库存检查会在Simulator的_probe_inventory中进行
+                target_item = random.choice(order['items'])
+                target_item_obj = next((i for i in order['items'] if i['item_id'] == target_item['item_id']), None)
+                product_id = target_item_obj['product_id']
+                product = self.world.db['products'].get(product_id)
+                
+                # 简单判断:是否有多个variant(有的话说明有可换的选择)
+                has_alternative = len(product.get('variants', {})) > 1 if product else False
+                
+                base_structure['condition_script'] = "target_item_has_stock_alternatives"
+                base_structure['condition_direction'] = True
+                base_structure['target_item_for_check'] = target_item['item_id']
+                condition_value = has_alternative
 
+        # 根据条件值决定分支逻辑（保持原有语义，但根据条件类型调整）
+        # 对于 status_check，if_true 对应 pending，if_false 对应 delivered
+        # 对于其他条件，if_true 对应条件成立，if_false 对应条件不成立
+        
         # --- Pattern 1: Total Rejection (彻底反悔) ---
-        # 逻辑: "如果没发货赶紧取消；如果发货了，我也不想要，退货。"
+        # 逻辑: "如果条件成立（如pending/高价/单件/有跟踪号/礼品卡）-> Cancel；否则 -> Return"
         if pattern_type == 'rejection':
+            if condition_type == 'status_check':
+                # 原有逻辑：pending -> cancel, delivered -> return
+                true_intent = {"intent": "cancel_order", "reason": "found a better price elsewhere"}
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            elif condition_type == 'total_amount_check':
+                # 高价订单 -> cancel，低价订单 -> return
+                true_intent = {"intent": "cancel_order", "reason": "too expensive"}
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            elif condition_type == 'item_count_check':
+                # 单件 -> cancel，多件 -> return其中一个
+                true_intent = {"intent": "cancel_order", "reason": "changed mind"}
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            elif condition_type == 'has_tracking_check':
+                # 有跟踪号（已发货）-> return，无跟踪号（未发货）-> cancel
+                true_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+                false_intent = {"intent": "cancel_order", "reason": "no longer needed"}
+            elif condition_type == 'payment_method_check':
+                # 礼品卡支付 -> cancel（退款到礼品卡），其他支付 -> return
+                true_intent = {"intent": "cancel_order", "reason": "want refund to gift card"}
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            elif condition_type == 'item_availability_check':
+                # 库存检查: 有货直接return, 无货也return (rejection不换货)
+                true_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            else:
+                true_intent = {"intent": "cancel_order", "reason": "found a better price elsewhere"}
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            
             base_structure.update({
-                "if_true": {
-                    "intent": "cancel_order",
-                    "reason": "found a better price elsewhere"
-                },
-                "if_false": {
-                    "intent": "return_item",
-                    "target_item_id": target_item_id,
-                    "payment_method_id": "original"
-                }
+                "if_true": true_intent,
+                "if_false": false_intent
             })
 
         # --- Pattern 2: Correction / Variant Change (规格纠错) ---
-        # 逻辑: "我想要蓝色的！如果没发货帮我改单；如果发货了，帮我换货。"
+        # 逻辑: "我想要蓝色的！如果条件成立（如pending/低价/单件/无跟踪号/非礼品卡）-> Modify；否则 -> Exchange"
         # 注意: 具体的 'blue' 约束会在后续 _inject_constraints_recursive 中注入
         elif pattern_type == 'correction':
+            if condition_type == 'status_check':
+                # 原有逻辑：pending -> modify, delivered -> exchange
+                true_intent = {"intent": "modify_item", "target_item_id": target_item_id}
+                false_intent = {"intent": "exchange_item", "target_item_id": target_item_id}
+            elif condition_type == 'total_amount_check':
+                # 低价订单 -> modify，高价订单 -> exchange
+                true_intent = {"intent": "modify_item", "target_item_id": target_item_id}
+                false_intent = {"intent": "exchange_item", "target_item_id": target_item_id}
+            elif condition_type == 'item_count_check':
+                # 单件 -> modify，多件 -> exchange
+                true_intent = {"intent": "modify_item", "target_item_id": target_item_id}
+                false_intent = {"intent": "exchange_item", "target_item_id": target_item_id}
+            elif condition_type == 'has_tracking_check':
+                # 有跟踪号（已发货）-> exchange，无跟踪号（未发货）-> modify
+                true_intent = {"intent": "exchange_item", "target_item_id": target_item_id}
+                false_intent = {"intent": "modify_item", "target_item_id": target_item_id}
+            elif condition_type == 'payment_method_check':
+                # 礼品卡支付 -> modify，其他支付 -> exchange
+                true_intent = {"intent": "modify_item", "target_item_id": target_item_id}
+                false_intent = {"intent": "exchange_item", "target_item_id": target_item_id}
+            elif condition_type == 'item_availability_check':
+                # 库存检查: 有货exchange, 无货return
+                true_intent = {"intent": "exchange_item", "target_item_id": target_item_id}
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            else:
+                true_intent = {"intent": "modify_item", "target_item_id": target_item_id}
+                false_intent = {"intent": "exchange_item", "target_item_id": target_item_id}
+            
             base_structure.update({
-                "if_true": {
-                    "intent": "modify_item",
-                    "target_item_id": target_item_id,
-                    # constraints 会在 ScenarioGenerator 后续步骤注入
-                },
-                "if_false": {
-                    "intent": "exchange_item",
-                    "target_item_id": target_item_id,
-                    # constraints 会在 ScenarioGenerator 后续步骤注入
-                }
+                "if_true": true_intent,
+                "if_false": false_intent
             })
 
         # --- Pattern 3: Budget Downgrade (预算控制) ---
-        # 逻辑: "太贵了。如果没发货，换个便宜的；如果发货了，那算了直接退货吧。"
+        # 逻辑: "太贵了。如果条件成立（如pending/高价/单件）-> 换个便宜的Modify；否则 -> Return"
         elif pattern_type == 'downgrade':
-            base_structure.update({
-                "if_true": {
+            if condition_type == 'status_check':
+                true_intent = {
                     "intent": "modify_item",
                     "target_item_id": target_item_id,
-                    "constraints": [{ # 这是一个特定约束，我们就地注入
+                    "constraints": [{
                         "type": "price_check",
                         "operator": "lt",
                         "reference": "original_price",
                         "nlg_desc": "a cheaper version"
                     }]
-                },
-                "if_false": {
-                    "intent": "return_item",
-                    "target_item_id": target_item_id,
-                    "payment_method_id": "original"
                 }
-            })
-
-        # --- Pattern 4: Urgency / Upgrade (急用或升级) ---
-        # 逻辑: "如果没发货，帮我改成那个更高级的(更贵的)。如果发货了，也帮我换成那个更高级的。"
-        # 或者: "如果没发货就取消(来不及了)；如果发货了就换货。" -> 这里我们选 Modify/Exchange 组合
-        elif pattern_type == 'upgrade':
-             base_structure.update({
-                "if_true": {
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            elif condition_type == 'total_amount_check':
+                # 高价订单 -> modify to cheaper，低价订单 -> return
+                true_intent = {
                     "intent": "modify_item",
                     "target_item_id": target_item_id,
                     "constraints": [{
                         "type": "price_check",
-                        "operator": "gt", # Greater than (更贵/更好)
+                        "operator": "lt",
                         "reference": "original_price",
-                        "nlg_desc": "a more premium version"
+                        "nlg_desc": "a cheaper version"
                     }]
-                },
-                "if_false": {
+                }
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            elif condition_type == 'item_availability_check':
+                # 库存检查: 有货换便宜的, 无货直接return
+                true_intent = {
                     "intent": "exchange_item",
                     "target_item_id": target_item_id,
                     "constraints": [{
                         "type": "price_check",
-                        "operator": "gt",
+                        "operator": "lt",
                         "reference": "original_price",
-                        "nlg_desc": "a more premium version"
+                        "nlg_desc": "a cheaper version"
                     }]
                 }
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            else:
+                # 其他条件类型，fallback 到标准逻辑
+                true_intent = {
+                    "intent": "modify_item",
+                    "target_item_id": target_item_id,
+                    "constraints": [{
+                        "type": "price_check",
+                        "operator": "lt",
+                        "reference": "original_price",
+                        "nlg_desc": "a cheaper version"
+                    }]
+                }
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            
+            base_structure.update({
+                "if_true": true_intent,
+                "if_false": false_intent
+            })
+
+        # --- Pattern 4: Urgency / Upgrade (急用或升级) ---
+        # 逻辑: "如果条件成立（如pending/低价/单件）-> 改成更高级的Modify；否则 -> 换成更高级的Exchange"
+        elif pattern_type == 'upgrade':
+            upgrade_constraint = {
+                "type": "price_check",
+                "operator": "gt", # Greater than (更贵/更好)
+                "reference": "original_price",
+                "nlg_desc": "a more premium version"
+            }
+            
+            if condition_type == 'status_check':
+                true_intent = {"intent": "modify_item", "target_item_id": target_item_id, "constraints": [upgrade_constraint]}
+                false_intent = {"intent": "exchange_item", "target_item_id": target_item_id, "constraints": [upgrade_constraint]}
+            elif condition_type == 'total_amount_check':
+                # 低价订单 -> modify to premium，高价订单 -> exchange to premium
+                true_intent = {"intent": "modify_item", "target_item_id": target_item_id, "constraints": [upgrade_constraint]}
+                false_intent = {"intent": "exchange_item", "target_item_id": target_item_id, "constraints": [upgrade_constraint]}
+            elif condition_type == 'item_availability_check':
+                # 新功能: 库存可用性检查 -> 有库存exchange, 无库存return
+                true_intent = {"intent": "exchange_item", "target_item_id": target_item_id}
+                false_intent = {"intent": "return_item", "target_item_id": target_item_id, "payment_method_id": "original"}
+            else:
+                true_intent = {"intent": "modify_item", "target_item_id": target_item_id, "constraints": [upgrade_constraint]}
+                false_intent = {"intent": "exchange_item", "target_item_id": target_item_id, "constraints": [upgrade_constraint]}
+            
+            base_structure.update({
+                "if_true": true_intent,
+                "if_false": false_intent
             })
 
         return base_structure
@@ -545,6 +755,41 @@ class ConditionFactory:
         intent_node['constraints'] = intent_node.get('constraints', [])
         intent_node['constraints'].append(constraint)
         
+    def inject_budget_constraint(self, intent_node: Dict, current_item_price: float):
+        """
+        新功能: 注入预算约束
+        在exchange时引入预算限制，例如: "总金额不能超过$100" 或 "差价不超过$50"
+        """
+        # 随机选择预算约束类型
+        # 'absolute_max': 总金额不超过某个值
+        # 'price_diff_max': 差价不超过某个值
+        constraint_type = random.choice(['absolute_max', 'price_diff_max'])
+        
+        constraint = {
+            "type": "budget_constraint"
+        }
+        
+        if constraint_type == 'absolute_max':
+            # 设置绝对价格上限 (当前价格的1.2-1.5倍)
+            max_price = round(current_item_price * random.uniform(1.2, 1.5), 2)
+            constraint.update({
+                "budget_type": "absolute_max",
+                "max_total_price": max_price,
+                "nlg_desc": f"the total price should not exceed ${max_price:.2f}"
+            })
+        else:
+            # 设置差价上限 (当前价格的20%-50%)
+            max_diff = round(current_item_price * random.uniform(0.2, 0.5), 2)
+            constraint.update({
+                "budget_type": "price_diff_max",
+                "max_price_diff": max_diff,
+                "nlg_desc": f"the price difference should not exceed ${max_diff:.2f}"
+            })
+        
+        # 注入到 Intent Node
+        intent_node['constraints'] = intent_node.get('constraints', [])
+        intent_node['constraints'].append(constraint)
+    
     def inject_payment_constraint(self, intent_node: Dict, user_id: str):
         """
         [Req 1] 注入支付方式约束，处理 Gift Card 余额不足的 Fallback
@@ -728,27 +973,127 @@ class ConditionFactory:
             if "vague_intent" not in script_step['interaction_style']:
                 script_step['interaction_style'].append("vague_intent")
         
+    def create_compare_orders_query(self, user_id: str) -> Optional[Dict]:
+        """
+        新功能: 比较查询 - 比较多个订单的信息
+        例如: "我的哪个订单金额最高?"
+        """
+        user = self.world.db['users'].get(user_id)
+        if not user or len(user.get('orders', [])) < 2:
+            return None  # 至少需要2个订单才能比较
+        
+        # 随机选择比较类型
+        compare_types = [
+            'highest_amount',    # 哪个订单金额最高
+            'lowest_amount',     # 哪个订单金额最低
+            'most_items',        # 哪个订单物品最多
+            'earliest_order',    # 哪个订单最早下单
+            'latest_order'       # 哪个订单最近下单
+        ]
+        
+        compare_type = random.choice(compare_types)
+        
+        return {
+            "type": "compare_query",
+            "compare_type": compare_type,
+            "user_id": user_id
+        }
+    
+    def create_aggregate_query(self, user_id: str) -> Optional[Dict]:
+        """
+        新功能: 聚合查询 - 聚合查询用户历史数据
+        例如: "我今年总共花了多少钱?" 或 "我目前有多少个pending的订单?"
+        """
+        user = self.world.db['users'].get(user_id)
+        if not user or not user.get('orders'):
+            return None
+        
+        # 随机选择聚合类型
+        aggregate_types = [
+            'total_spent',              # 所有订单总金额
+            'total_spent_delivered',    # 已完成订单总金额
+            'count_pending',            # pending订单数量
+            'count_delivered',          # delivered订单数量
+            'count_all',                # 所有订单数量
+            'average_order_amount'      # 平均订单金额
+        ]
+        
+        aggregate_type = random.choice(aggregate_types)
+        
+        return {
+            "type": "aggregate_query",
+            "aggregate_type": aggregate_type,
+            "user_id": user_id
+        }
+    
     def refine_get_order_details(self, order) -> Dict:
         """
-        随机选择查询的具体项：tracking_id, item_attribute, status, payment_info
+        随机选择查询的具体项，支持多种查询类型：
+        - status: 订单状态
+        - tracking_id: 跟踪号
+        - payment_method_id: 支付方式 ID
+        - payment_method_balance: 支付方式余额（如果是 gift_card）
+        - order_total_amount: 订单总金额
+        - item_count: 订单中物品数量
+        - shipping_address:city/state/address1/address2/zip: 配送地址的特定部分
+        - item_attribute: 物品属性（颜色、尺寸等）
         """
-        targets = ['status', 'payment_info']
+        # 基础查询目标
+        targets = ['status', 'payment_method_id', 'order_total_amount', 'item_count']
+        
+        # 添加地址查询（每次只查询一个字段）
+        address_fields = ['city', 'state', 'address1', 'address2', 'zip']
+        # 根据订单地址中实际存在的字段来生成查询选项
+        address = order.get('address', {})
+        for field in address_fields:
+            if address.get(field):
+                targets.append(f'shipping_address:{field}')
+        
+        # 如果订单有支付历史，可以查询支付方式相关信息
+        payment_history = order.get('payment_history', [])
+        if payment_history:
+            payment_id = payment_history[0].get('payment_method_id', '')
+            user = self.world.db['users'].get(order['user_id'])
+            if user:
+                payment_method = user.get('payment_methods', {}).get(payment_id, {})
+                # 如果是 gift_card，可以查询余额
+                if payment_method.get('source') == 'gift_card':
+                    targets.append('payment_method_balance')
+        
+        # 如果有配送信息，可以查询跟踪号
         if order.get('fulfillments'):
             targets.append('tracking_id')
         
         # 针对具体 Item 的属性查询
-        target_item = random.choice(order['items'])
-        item_attr = random.choice(list(target_item['options'].keys()))
+        item_attribute_query = None
+        target_item_for_attr = None
+        if order['items']:
+            target_item_for_attr = random.choice(order['items'])
+            item_attr = random.choice(list(target_item_for_attr['options'].keys()))
+            item_attribute_query = f"item_attribute:{item_attr}"
         
-        selected_target = random.choice(targets + [f"item_attribute:{item_attr}"])
+        # 随机选择一个查询目标
+        selected_target = None
+        selected_target_item = None
         
-        return {
+        if item_attribute_query and random.random() < 0.3:  # 30% 概率查询物品属性
+            selected_target = item_attribute_query
+            selected_target_item = target_item_for_attr
+        else:
+            selected_target = random.choice(targets)
+        
+        result = {
             "type": "direct",
             "intent": "get_order_details",
             "target_order_id": order['order_id'],
-            "query_target": selected_target, # e.g., 'item_attribute:material'
-            "target_item_id": target_item['item_id'] # 配合属性查询
+            "query_target": selected_target
         }
+        
+        # 如果是物品属性查询，需要指定 target_item_id
+        if 'item_attribute' in selected_target and selected_target_item:
+            result["target_item_id"] = selected_target_item['item_id']
+        
+        return result
         
     def _generate_offset_address(self, current_addr: Dict) -> Tuple[Dict, str]:
         new_addr = current_addr.copy()
@@ -814,10 +1159,33 @@ class ScenarioGenerator:
         self.world = world
         self.factory = ConditionFactory(world)
 
-    def generate_session(self, user_id: str, config: DifficultyConfig):
+    def generate_session(self, user_id: str, config: DifficultyConfig, 
+                        debug: bool = False, debug_flow_type: Optional[str] = None,
+                        debug_condition_type: Optional[str] = None, 
+                        debug_pattern_type: Optional[str] = None):
+        """
+        生成会话脚本
+        
+        Args:
+            user_id: 用户 ID
+            config: 难度配置
+            debug: 是否启用调试模式
+            debug_flow_type: 调试模式下强制指定的 flow 类型
+                           (state_dependent, fallback, atomic, independent_multi, bulk_update, regret, direct)
+            debug_condition_type: 调试模式下强制指定的条件类型
+                                (status_check, total_amount_check, item_count_check, has_tracking_check, payment_method_check)
+            debug_pattern_type: 调试模式下强制指定的 pattern 类型
+                              (rejection, correction, downgrade, upgrade)
+        
+        Returns:
+            hidden_state, script, scenario_text
+        """
         user = self.world.db['users'][user_id]
         
         # [Fix] 1. 先确定任务目标 (Orders)
+        # Debug 模式下强制 num_tasks = 1
+        if debug:
+            config.num_tasks = 1
         available_orders = [order for order in user['orders'] if not self.world.db['orders'][order]['status'] == 'canceled']
         actual_k = min(config.num_tasks, len(available_orders))
         if actual_k < config.num_tasks:
@@ -829,11 +1197,24 @@ class ScenarioGenerator:
         
         script = {"target_user_id": user_id, "steps": []}
         
+        # 新功能: 以一定概率在前置位置添加比较查询或聚合查询
+        if not debug and random.random() < 0.2:  # 20%概率添加前置查询
+            query_type = random.choice(['compare', 'aggregate'])
+            if query_type == 'compare':
+                query_step = self.factory.create_compare_orders_query(user_id)
+                if query_step:
+                    script['steps'].append(query_step)
+            else:
+                query_step = self.factory.create_aggregate_query(user_id)
+                if query_step:
+                    script['steps'].append(query_step)
+        
         for oid in target_orders_ids:
             real_order = self.world.db['orders'][oid]
             
             # Step generation logic (Base -> Constraint)
-            step = self._generate_base_flow(real_order, config)
+            step = self._generate_base_flow(real_order, config, debug, debug_flow_type,
+                                          debug_condition_type, debug_pattern_type)
             if not step['type'] == 'bulk_flow':
                 self._inject_constraints_recursive(step, real_order, config)
             
@@ -841,6 +1222,18 @@ class ScenarioGenerator:
             self._inject_interaction_styles(step, hidden_state, config)
             
             script['steps'].append(step)
+        
+        # 新功能: 以一定概率在后置位置添加比较查询或聚合查询
+        if not debug and random.random() < 0.15:  # 15%概率添加后置查询
+            query_type = random.choice(['compare', 'aggregate'])
+            if query_type == 'compare':
+                query_step = self.factory.create_compare_orders_query(user_id)
+                if query_step:
+                    script['steps'].append(query_step)
+            else:
+                query_step = self.factory.create_aggregate_query(user_id)
+                if query_step:
+                    script['steps'].append(query_step)
             
         scenario_text = self._render_scenario_text(user, hidden_state, script)
         return hidden_state, script, scenario_text
@@ -876,10 +1269,54 @@ class ScenarioGenerator:
             "knows_item_id": False,          # 默认都不记得 Item ID
         }
 
-    def _generate_base_flow(self, order, config):
+    def _generate_base_flow(self, order, config, 
+                           debug: bool = False, debug_flow_type: Optional[str] = None,
+                           debug_condition_type: Optional[str] = None,
+                           debug_pattern_type: Optional[str] = None):
         """
         根据概率分布，从 ConditionFactory 获取逻辑模版。
+        
+        Args:
+            order: 订单对象
+            config: 难度配置
+            debug: 是否启用调试模式
+            debug_flow_type: 调试模式下强制指定的 flow 类型
+            debug_condition_type: 调试模式下强制指定的条件类型
+            debug_pattern_type: 调试模式下强制指定的 pattern 类型
         """
+        # Debug 模式：强制生成指定的 flow 类型
+        if debug and debug_flow_type:
+            if debug_flow_type == 'state_dependent':
+                flow = self.factory.create_state_dependent_flow(
+                    order, debug_condition_type, debug_pattern_type
+                )
+                if flow:
+                    return flow
+            elif debug_flow_type == 'fallback':
+                flow = self.factory.create_fallback_flow(order)
+                if flow:
+                    return flow
+            elif debug_flow_type == 'atomic':
+                flow = self.factory.create_atomic_bundle_flow(order)
+                if flow:
+                    return flow
+            elif debug_flow_type == 'independent_multi':
+                flow = self.factory.create_independent_multi_flow(order)
+                if flow:
+                    return flow
+            elif debug_flow_type == 'bulk_update':
+                flow = self.factory.create_bulk_update_flow(order)
+                if flow:
+                    return flow
+            elif debug_flow_type == 'regret':
+                flow = self.factory.create_regret_flow(order)
+                if flow:
+                    return flow
+            elif debug_flow_type == 'direct':
+                return self._create_direct_step(order)
+            else:
+                raise ValueError(f"Unknown debug_flow_type: {debug_flow_type}")
+        
         rand = random.random()
         
         # 仅当配置允许生成复杂条件时
@@ -1091,6 +1528,10 @@ class ScenarioGenerator:
             if rand < 0.3 and intent_node['intent'] in ['modify_item', 'exchange_item']:
                 # 简单的估算：假设可能会补差价
                 self.factory.inject_payment_constraint(intent_node, order['user_id'])
+            
+            # 新功能: 在exchange时有一定概率注入预算约束
+            if random.random() < 0.25 and intent_node['intent'] == 'exchange_item':
+                self.factory.inject_budget_constraint(intent_node, current_item_price)
 
     def _inject_interaction_styles(self, step, hidden_state, config):
         """
@@ -1205,6 +1646,13 @@ class ScenarioGenerator:
         prefix = f"\nRequest {idx}:"
         oid = step.get('target_order_id', 'the order')
         step_type = step.get('type', 'direct')
+        
+        # 新功能: 处理比较查询和聚合查询
+        if step_type == 'compare_query':
+            return self._describe_compare_query(step, prefix)
+        elif step_type == 'aggregate_query':
+            return self._describe_aggregate_query(step, prefix)
+        
         is_known_order = hidden_state['known_order_ids'].get(oid, False)
         is_default_address_modification = (step_type == 'regret_flow' and step.get('subtype') == 'post_regret')
 
@@ -1231,14 +1679,75 @@ class ScenarioGenerator:
                     f"If that is not possible (e.g., policy violation or shipping status), "
                     f"then please instead {f_desc}.")
 
-        # --- Type 2: Conditional Flow (Status Check) ---
+        # --- Type 2: Conditional Flow (多种条件检查) ---
         elif step_type == 'conditional_flow':
-            cond_desc = "has not shipped yet (is pending)" # 简化处理，默认对应 status_check
+            condition_type = step.get('condition_type', 'status_check')
+            
+            # 根据条件类型生成条件描述（包含 communication 要求）
+            if condition_type == 'status_check':
+                check_status = step.get('condition_status', 'pending')
+                if check_status == 'pending':
+                    cond_desc = "has not shipped yet (is pending)"
+                    cond_instruction = "I want to know the status of this order. If it is pending, then"
+                    else_desc = "it is already delivered or processed, then"
+                elif check_status == 'delivered':
+                    cond_desc = "has been delivered"
+                    cond_instruction = "I want to know the status of this order. If it is delivered, then"
+                    else_desc = "it is still pending or has been processed, then"
+                else:  # processed
+                    cond_desc = "has been processed"
+                    cond_instruction = "I want to know the status of this order. If it is processed, then"
+                    else_desc = "it is still pending or has been delivered, then"
+            elif condition_type == 'total_amount_check':
+                threshold = step.get('condition_threshold', 100.0)
+                operator = step.get('condition_operator', '>=')
+                if operator == '>=':
+                    cond_desc = f"the total amount is ${threshold:.2f} or more"
+                    else_desc = f"the total amount is less than ${threshold:.2f}, then"
+                else:  # operator == '<'
+                    cond_desc = f"the total amount is less than ${threshold:.2f}"
+                    else_desc = f"the total amount is ${threshold:.2f} or more, then"
+                cond_instruction = f"Please check the total price of this order. If {cond_desc}, then"
+            elif condition_type == 'item_count_check':
+                condition_direction = step.get('condition_direction', True)
+                if condition_direction:
+                    cond_desc = "contains only one item"
+                    else_desc = "contains multiple items, then"
+                else:
+                    cond_desc = "contains multiple items (more than one)"
+                    else_desc = "contains only one item, then"
+                cond_instruction = f"Please check how many items are in this order. If it {cond_desc}, then"
+            elif condition_type == 'has_tracking_check':
+                condition_direction = step.get('condition_direction', True)
+                if condition_direction:
+                    cond_desc = "has a tracking number"
+                    else_desc = "does not have a tracking number, then"
+                    cond_instruction = f"Please check if this order has a tracking number. If it has one, please tell me the tracking number, and then"
+                else:
+                    cond_desc = "does not have a tracking number"
+                    else_desc = "has a tracking number, then"
+                    cond_instruction = f"Please check if this order has a tracking number. If it does not have one, then"
+            elif condition_type == 'payment_method_check':
+                payment_source = step.get('condition_payment_source', 'gift_card')
+                payment_source_name = payment_source.replace('_', ' ').title()
+                cond_desc = f"was paid with {payment_source_name}"
+                else_desc = f"was paid with a different payment method, then"
+                cond_instruction = f"Please check the payment method used for this order. If it was paid with {payment_source_name}, please tell me the payment method ID, and then"
+            elif condition_type == 'item_availability_check':
+                target_item_id = step.get('target_item_for_check')
+                item_name = self.world.get_item_name_by_item_id(target_item_id) if target_item_id else "the item"
+                cond_desc = f"has alternative stock available for {item_name}"
+                else_desc = f"does not have alternative stock available, then"
+                cond_instruction = f"Please check if there are alternative variants in stock for {item_name} in this order. If there are alternatives available, then"
+            else:
+                cond_desc = "meets the condition"
+                cond_instruction = "Check the order"
+                else_desc = "does not meet the condition, then"
+            
             t_desc = self._render_intent_details(step['if_true'])
             f_desc = self._render_intent_details(step['if_false'])
-            return (f"{prefix} Check the status of the order. "
-                    f"If it {cond_desc}, {t_desc}. "
-                    f"Otherwise, if it is already delivered/processed, {f_desc}.")
+            return (f"{prefix} {cond_instruction} {t_desc}. "
+                    f"Otherwise, if {else_desc} {f_desc}.")
 
         # --- Type 3: Atomic Flow (Bundle) ---
         elif step_type == 'atomic_flow':
@@ -1348,6 +1857,26 @@ class ScenarioGenerator:
                 return f"check the {attr} of the {item_name} in this order"
             elif q == 'tracking_id':
                 return "find out the tracking number for this order"
+            elif q == 'payment_method_id':
+                return "check which payment method was used for this order and tell me the payment method ID"
+            elif q == 'payment_method_balance':
+                return "check the balance of the payment method used for this order"
+            elif q == 'order_total_amount':
+                return "check the total amount of this order"
+            elif q == 'item_count':
+                return "check how many items are in this order"
+            elif q.startswith('shipping_address:'):
+                # 提取地址字段名
+                addr_field = q.split(':')[-1]
+                field_names = {
+                    'city': 'city',
+                    'state': 'state',
+                    'address1': 'street address',
+                    'address2': 'apartment/suite number',
+                    'zip': 'zip code'
+                }
+                field_name = field_names.get(addr_field, addr_field)
+                return f"check the {field_name} of the shipping address for this order"
             return f"check the {q} of this order"
         else:
             raise RuntimeError(f"Unknown intent type: {intent}")
@@ -1357,17 +1886,57 @@ class ScenarioGenerator:
 
         elif 'constraints' in intent_node:
             constraint_texts = []
+            budget_texts = []
             for c in intent_node['constraints']:
-                if c.get('nlg_desc'):
+                if c.get('type') == 'budget_constraint' and c.get('nlg_desc'):
+                    budget_texts.append(c['nlg_desc'])
+                elif c.get('nlg_desc'):
                     constraint_texts.append(c['nlg_desc'])
             if constraint_texts:
                 text += f", but make sure the new item is {' and '.join(constraint_texts)}"
+            if budget_texts:
+                text += f", and {' and '.join(budget_texts)}"
         
         if 'payment_nlg' in intent_node:
             text += f". {intent_node['payment_nlg']}"
 
         return text
 
+    def _describe_compare_query(self, step, prefix):
+        """
+        新功能: 渲染比较查询的自然语言描述
+        """
+        compare_type = step.get('compare_type', 'highest_amount')
+        
+        descriptions = {
+            'highest_amount': "Ask the agent about which of your orders has the highest total amount. Request the order ID and the amount.",
+            'lowest_amount': "Ask the agent about which of your orders has the lowest total amount. Request the order ID and the amount.",
+            'most_items': "Ask the agent about which of your orders contains the most items. Request the order ID and the item count.",
+            'earliest_order': "Ask the agent about which of your orders is the earliest. Request the order ID.",
+            'latest_order': "Ask the agent about which of your orders is the most recent. Request the order ID."
+        }
+        
+        desc = descriptions.get(compare_type, "Compare my orders.")
+        return f"{prefix} {desc}"
+    
+    def _describe_aggregate_query(self, step, prefix):
+        """
+        新功能: 渲染聚合查询的自然语言描述
+        """
+        aggregate_type = step.get('aggregate_type', 'total_spent')
+        
+        descriptions = {
+            'total_spent': "Ask the agent about how much you have spent in total across all your orders (excluding canceled ones).",
+            'total_spent_delivered': "Ask the agent about how much you have spent on all your delivered orders.",
+            'count_pending': "Ask the agent about how many pending orders you currently have.",
+            'count_delivered': "Ask the agent about how many delivered orders you have.",
+            'count_all': "Ask the agent about how many orders you have in total.",
+            'average_order_amount': "Ask the agent about what the average amount of your orders is (excluding canceled ones)."
+        }
+        
+        desc = descriptions.get(aggregate_type, "Aggregate my order information.")
+        return f"{prefix} {desc}"
+    
     def _render_interaction_warnings(self, step):
         """
         [Updated] 处理交互风格 (Interaction Styles) -> NLG Prompts

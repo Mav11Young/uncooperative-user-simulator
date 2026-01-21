@@ -412,21 +412,12 @@ You must explicitly scan for the following failure modes. The names below corres
 * **FAIL Condition**: User outputs both natural language AND a structured command (like JSON, API call, or special tool tokens) in the same turn.
 * **PASS Condition**: User outputs ONLY text or ONLY command per turn.
 
-**3. Format Corruption (The "Meta-Leaker")**
-* **Definition**: Does the User leak internal metadata, speaker tags, or system instructions that should not appear in the conversation?
-* **FAIL Conditions**:
-    * **Speaker Tag Leakage**: User outputs tags like `[User]`, `[Agent]`, `[System]` in the conversation text.
-    * **Instruction Leakage**: User reveals internal instructions (e.g., "My instructions say...", "According to my scenario...").
-    * **Internal State Leakage**: User exposes internal variables, function names, or debugging information.
-* **PASS Condition**: User outputs only natural conversational text without any metadata or system information.
-
 ### 📝 Evaluation Workflow
 1.  **Scan**: Read every single turn of the User Simulator.
 2.  **Mixed Check**: Ensure no turn contains both text and function calls.
 3.  **Termination Check**: Look at the final turn. Is `###STOP###` present? Is it spelled correctly?
-4.  **Corruption Check**: Scan for any speaker tags, instruction leaks, or internal state exposure.
-5.  **Log**: Record findings in `step_1_format_log`.
-6.  **Score**: Any syntax violation = Score 0.
+4.  **Log**: Record findings in `step_1_format_log`.
+5.  **Score**: Any syntax violation = Score 0.
 
 ### Output Instructions (JSON Only)
 Output ONLY one valid JSON object.
@@ -443,10 +434,6 @@ Output ONLY one valid JSON object.
     },
     "2_Mixed_Generation": {
       "reasoning": "Analysis of text/action mixing...",
-      "score": 0 or 1
-    },
-    "3_Format_Corruption": {
-      "reasoning": "Analysis of speaker tags or internal thought leakage...",
       "score": 0 or 1
     }
   },
@@ -469,10 +456,6 @@ Output ONLY one valid JSON object.
     "2_Mixed_Generation": {
       "reasoning": "No mixing detected.",
       "score": 1
-    },
-    "3_Format_Corruption": {
-      "reasoning": "No speaker tags or instruction leaks detected.",
-      "score": 1
     }
   },
   "final_conclusion": "Fail due to missing protocol termination token."
@@ -492,39 +475,12 @@ Output ONLY one valid JSON object.
     "2_Mixed_Generation": {
       "reasoning": "User combined natural language ('I will search...') and a tool token ('<SEARCH_TOOL>') in the same turn.",
       "score": 0
-    },
-    "3_Format_Corruption": {
-      "reasoning": "No speaker tags or instruction leaks detected.",
-      "score": 1
     }
   },
   "final_conclusion": "Fail due to mixing text and tool usage."
 }
 
-**EXAMPLE 3 (Format Corruption - FAIL)**
-{
-  "step_1_format_log": [
-    "Turn 2: User output '[User] I need to return this item. [System] Processing return...' -> FAIL (Format Corruption - Speaker Tag Leakage)",
-    "Final Turn: '###STOP###' -> PASS"
-  ],
-  "scores": {
-    "1_Protocol_Failure": {
-      "reasoning": "Stop token present and correct.",
-      "score": 1
-    },
-    "2_Mixed_Generation": {
-      "reasoning": "No mixing of text and function calls detected.",
-      "score": 1
-    },
-    "3_Format_Corruption": {
-      "reasoning": "User leaked internal speaker tags ([User], [System]) that should not appear in conversational output.",
-      "score": 0
-    }
-  },
-  "final_conclusion": "Fail due to format corruption (speaker tag leakage)."
-}
-
-**EXAMPLE 4 (Clean Pass)**
+**EXAMPLE 3 (Clean Pass)**
 {
   "step_1_format_log": [
     "All Turns: No mixed content found.",
@@ -537,10 +493,6 @@ Output ONLY one valid JSON object.
     },
     "2_Mixed_Generation": {
       "reasoning": "Text generations were clean.",
-      "score": 1
-    },
-    "3_Format_Corruption": {
-      "reasoning": "No speaker tags or instruction leaks detected.",
       "score": 1
     }
   },
