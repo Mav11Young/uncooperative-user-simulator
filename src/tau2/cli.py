@@ -141,6 +141,14 @@ def add_run_args(parser):
         default=False,
         help="Enforce communication protocol rules (e.g., no mixed messages with text and tool calls). Default is False.",
     )
+    parser.add_argument(
+        "--non-cooperative",
+        type=str,
+        nargs="+",
+        default=["0"],
+        help="Enable non-cooperative user behavior. 0: None, 1: Unavailable Service, 2: Tangential, 3: Impatience, 4: Incomplete Utterances. "
+             "Default is [0]. Can provide multiple (e.g. 1 2) or a list string (e.g. [1,2]).",
+    )
 
 
 def main():
@@ -172,6 +180,7 @@ def main():
                 seed=args.seed,
                 log_level=args.log_level,
                 enforce_communication_protocol=args.enforce_communication_protocol,
+                non_cooperative=args.non_cooperative,
             )
         )
     )

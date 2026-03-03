@@ -436,6 +436,76 @@ class MarkdownDisplay:
         return f"```json\n{json.dumps([action.model_dump() for action in actions], indent=2)}\n```"
 
     @classmethod
+    def display_task(cls, task: Task) -> str:
+        """Display task in markdown format."""
+        output = []
+        
+        # Task ID
+        if task.id is not None:
+            output.append(f"**ID**: {task.id}")
+        
+        # Description section
+        if task.description:
+            if task.description.purpose:
+                output.append(f"**Purpose**: {task.description.purpose}")
+            if task.description.relevant_policies:
+                output.append(f"**Relevant Policies**: {task.description.relevant_policies}")
+            if task.description.notes:
+                output.append(f"**Notes**: {task.description.notes}")
+        
+        # User Scenario section
+        scenario_parts = []
+        if task.user_scenario.persona:
+            scenario_parts.append(f"**Persona**: {task.user_scenario.persona}")
+        scenario_parts.append(f"**Task Instructions**: {task.user_scenario.instructions}")
+        
+        if scenario_parts:
+            output.append("\n### User Scenario")
+            output.extend(scenario_parts)
+        
+        # Initial State section
+        if task.initial_state:
+            initial_state_parts = []
+            if task.initial_state.initialization_data:
+                initial_state_parts.append(
+                    f"**Initialization Data**:\n```json\n{task.initial_state.initialization_data.model_dump_json(indent=2)}\n```"
+                )
+            if task.initial_state.initialization_actions:
+                initial_state_parts.append(
+                    f"**Initialization Actions**:\n```json\n{json.dumps([a.model_dump() for a in task.initial_state.initialization_actions], indent=2)}\n```"
+                )
+            if task.initial_state.message_history:
+                initial_state_parts.append(
+                    f"**Message History**:\n```json\n{json.dumps([m.model_dump() for m in task.initial_state.message_history], indent=2)}\n```"
+                )
+            
+            if initial_state_parts:
+                output.append("\n### Initial State")
+                output.extend(initial_state_parts)
+        
+        # Evaluation Criteria section
+        if task.evaluation_criteria:
+            eval_parts = []
+            if task.evaluation_criteria.actions:
+                eval_parts.append(
+                    f"**Required Actions**:\n```json\n{json.dumps([a.model_dump() for a in task.evaluation_criteria.actions], indent=2)}\n```"
+                )
+            if task.evaluation_criteria.env_assertions:
+                eval_parts.append(
+                    f"**Env Assertions**:\n```json\n{json.dumps([a.model_dump() for a in task.evaluation_criteria.env_assertions], indent=2)}\n```"
+                )
+            if task.evaluation_criteria.communicate_info:
+                eval_parts.append(
+                    f"**Information to Communicate**:\n```json\n{json.dumps(task.evaluation_criteria.communicate_info, indent=2)}\n```"
+                )
+            
+            if eval_parts:
+                output.append("\n### Evaluation Criteria")
+                output.extend(eval_parts)
+        
+        return "\n\n".join(output)
+
+    @classmethod
     def display_messages(cls, messages: list[Message]) -> str:
         """Display messages in markdown format."""
         return "\n\n".join(cls.display_message(msg) for msg in messages)

@@ -1,10 +1,11 @@
 from copy import deepcopy
+import json
 from enum import Enum
 from pathlib import Path
 from typing import Optional
 
 import pandas as pd
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing_extensions import Annotated
 
 from tau2.config import (
@@ -167,6 +168,71 @@ class RunConfig(BaseModel):
             default=False,
         ),
     ]
+    non_cooperative: Annotated[
+        list[int],
+        Field(
+            description="The non-cooperative modes. 0: None, 1: Unavailable Service, 2: Tangential, 3: Impatience, 4: Incomplete Utterances",
+            default_factory=lambda: [0],
+        ),
+    ]
+
+    @field_validator("non_cooperative", mode="before")
+    @classmethod
+    def _normalize_non_cooperative(cls, value):
+        if value is None:
+            return [0]
+        if isinstance(value, int):
+            modes = [value]
+        elif isinstance(value, str):
+            raw = value.strip()
+            if raw.startswith("[") and raw.endswith("]"):
+                try:
+                    parsed = json.loads(raw)
+                    modes = parsed if isinstance(parsed, list) else [parsed]
+                except Exception:
+                    modes = [raw]
+            else:
+                modes = [raw]
+        elif isinstance(value, list):
+            # Handle list with a single string like "[1,3]"
+            if len(value) == 1 and isinstance(value[0], str):
+                raw = value[0].strip()
+                if raw.startswith("[") and raw.endswith("]"):
+                    try:
+                        parsed = json.loads(raw)
+                        modes = parsed if isinstance(parsed, list) else [parsed]
+                    except Exception:
+                        modes = value
+                else:
+                    modes = value
+            else:
+                modes = value
+        else:
+            modes = [value]
+
+        normalized = []
+        for item in modes:
+            if isinstance(item, int):
+                normalized.append(item)
+            elif isinstance(item, str):
+                if item.strip() == "":
+                    continue
+                try:
+                    normalized.append(int(item))
+                except Exception:
+                    raise ValueError(f"Invalid non_cooperative value: {item}")
+            else:
+                raise ValueError(f"Invalid non_cooperative value: {item}")
+
+        allowed = {0, 1, 2, 3, 4}
+        normalized = [x for x in normalized if x in allowed]
+        seen = set()
+        normalized = [x for x in normalized if not (x in seen or seen.add(x))]
+        if len(normalized) == 0:
+            normalized = [0]
+        if 0 in normalized and len(normalized) > 1:
+            normalized = [x for x in normalized if x != 0]
+        return normalized
 
     def validate(self) -> None:
         """
@@ -296,6 +362,10 @@ class UserInfo(BaseModel):
     )
     global_simulation_guidelines: Optional[str] = Field(
         description="The global simulation guidelines for the user.", default=None
+    )
+    non_cooperative: list[int] = Field(
+        description="The non-cooperative modes. 0: None, 1: Unavailable Service, 2: Tangential, 3: Impatience, 4: Incomplete Utterances",
+        default_factory=lambda: [0],
     )
 
 

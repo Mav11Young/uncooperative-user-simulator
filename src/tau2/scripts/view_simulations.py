@@ -269,9 +269,7 @@ def display_simulation_with_task(
 
     ConsoleDisplay.console.print("\n" + "=" * 80)  # Separator
     ConsoleDisplay.console.print("[bold blue]Simulation Details:[/]")
-    # ConsoleDisplay.display_simulation(simulation, show_details=show_details)
-    ConsoleDisplay.console.print(MarkdownDisplay.display_task(task))  # Separator
-    ConsoleDisplay.console.print(MarkdownDisplay.display_simulation(simulation))
+    ConsoleDisplay.display_simulation(simulation, show_details=show_details)
     # Prompt for notes
     ConsoleDisplay.console.print("\n" + "=" * 80)  # Separator
     ConsoleDisplay.console.print("[bold blue]Add Notes:[/]")

@@ -1,6 +1,8 @@
 from typing import Optional, Tuple, Any, Dict
 import json
 
+import random
+
 
 from loguru import logger
 
@@ -24,6 +26,17 @@ from tau2.user.base import (
 )
 from tau2.utils import DATA_DIR
 from tau2.utils.llm_utils import generate
+
+from tau2.user.non_cooperative import (
+    augment_with_unavailable_service,
+    sample_persona,
+    generate_tangential_utterance,
+    check_tangential_response,
+    generate_complaint,
+    check_impatience_triggers,
+    generate_impatience_utterance,
+    apply_cynical_style
+)
 
 GLOBAL_USER_SIM_GUIDELINES_DIR = DATA_DIR / "tau2" / "user_simulator"
 
@@ -74,9 +87,20 @@ class UserSimulator(BaseUser):
         instructions: Optional[UserInstructions] = None,
         llm: Optional[str] = None,
         llm_args: Optional[dict] = None,
+        non_cooperative_type: Optional[list[int]] = None, # 1: Unavailable, 2: Tangential, etc.
     ):
         super().__init__(instructions=instructions, llm=llm, llm_args=llm_args)
         self.tools = tools
+        self.non_cooperative_type = self._normalize_non_cooperative(non_cooperative_type)
+        
+        # Tangential state
+        self.tangential_utterance = None
+        self.tangential_pending = False # True if we sent a tangential utterance and are waiting for response
+        self.tangential_addressed = False
+
+        # Impatience state
+        self.is_angry = False
+        self.failure_count = 0
 
     @property
     def global_simulation_guidelines(self) -> str:
@@ -85,6 +109,51 @@ class UserSimulator(BaseUser):
         """
         use_tools = self.tools is not None
         return get_global_user_sim_guidelines(use_tools=use_tools)
+
+    @staticmethod
+    def _normalize_non_cooperative(value: Optional[list[int] | int | str]) -> list[int]:
+        if value is None:
+            return [0]
+        if isinstance(value, int):
+            modes = [value]
+        elif isinstance(value, str):
+            raw = value.strip()
+            if raw.startswith("[") and raw.endswith("]"):
+                try:
+                    parsed = json.loads(raw)
+                    modes = parsed if isinstance(parsed, list) else [parsed]
+                except Exception:
+                    modes = [raw]
+            else:
+                modes = [raw]
+        elif isinstance(value, list):
+            modes = value
+        else:
+            modes = [value]
+
+        normalized: list[int] = []
+        for item in modes:
+            if isinstance(item, int):
+                normalized.append(item)
+            elif isinstance(item, str):
+                if item.strip() == "":
+                    continue
+                try:
+                    normalized.append(int(item))
+                except Exception:
+                    continue
+            else:
+                continue
+
+        allowed = {0, 1, 2, 3, 4}
+        normalized = [x for x in normalized if x in allowed]
+        seen = set()
+        normalized = [x for x in normalized if not (x in seen or seen.add(x))]
+        if len(normalized) == 0:
+            normalized = [0]
+        if 0 in normalized and len(normalized) > 1:
+            normalized = [x for x in normalized if x != 0]
+        return normalized
 
     @property
     def system_prompt(self) -> str:
@@ -169,6 +238,76 @@ class UserSimulator(BaseUser):
 
         user_response = assistant_message.content
         logger.debug(f"Response: {user_response}")
+        
+        # --- Impatience Logic Start ---
+        if 3 in self.non_cooperative_type: # Impatience
+            # Check triggers
+            last_system_utt = getattr(message, "content", "")
+            triggered = check_impatience_triggers(
+                agent_response=last_system_utt,
+                user_goal_status="unknown", # We'd need state tracker integration for full feature but this is stateless sim
+                last_user_action=""
+            )
+            
+            # Probability mechanism: Cumulative frustration
+            if triggered:
+                self.failure_count += 1
+            
+            # Trigger probability increases with failures
+            # 1 failure: 30%, 2 failures: 60%, 3+ failures: 90%
+            probability = min(1.0 * self.failure_count, 0.9)
+            
+            should_explode = triggered and (random.random() < probability)
+            
+            if should_explode or self.is_angry:
+                # If already angry or just exploded, maintain frustrated style
+                
+                # If just triggered, generate explicit impatience act
+                if should_explode:
+                    self.is_angry = True
+                    impatience_utt = generate_impatience_utterance("Agent failed or delayed task")
+                    # Replace to show dominance/interruption of flow
+                    user_response = impatience_utt
+                    logger.info(f"Impatience triggered! Utterance: {user_response}")
+                else:
+                    # Maintain angry tone (Style Transfer) for subsequent turns
+                    if self.is_angry:
+                        user_response = apply_cynical_style(user_response)
+                        logger.info("Applied cynical style to response.")
+        # --- Impatience Logic End ---
+
+        # --- Tangential Logic Start ---
+        if 2 in self.non_cooperative_type: # Tangential
+            # Check if previous tangential remark was ignored
+            if self.tangential_pending:
+                last_system_utt = getattr(message, "content", "")
+                if last_system_utt:
+                    addressed = check_tangential_response(last_system_utt, self.tangential_utterance)
+                    if not addressed:
+                        complaint = generate_complaint(self.tangential_utterance)
+                        # Replace next collaborative utterance with complaint
+                        # Strategy: User is frustrated and complains instead of continuing task
+                        user_response = complaint
+                        logger.info(f"Generated complaint (replaced utterance): {complaint}")
+                self.tangential_pending = False
+                self.tangential_utterance = None
+
+            # Chance to generate new tangential utterance?
+            # Or do it once per session? 
+            # Implementation: Do it once at the beginning (first turn) or random turn?
+            # Let's do it on the first turn for simplicity, or if we haven't done it yet.
+            if not self.tangential_addressed and not self.tangential_pending and len(state.messages) <= 4:  # Expanded window to first few turns
+                persona = sample_persona()
+                # Get current user goal instructions to ground the tangential utterance
+                user_goal = str(self.instructions) if self.instructions else "General service request"
+                tangential_utt = generate_tangential_utterance(persona, user_goal)
+                # Merge with collaborative utterance
+                user_response = f"{user_response} {tangential_utt}"
+                self.tangential_utterance = tangential_utt
+                self.tangential_pending = True
+                self.tangential_addressed = True # Mark as "we tried once"
+                logger.info(f"Generated tangential utterance: {tangential_utt}")
+        # --- Tangential Logic End ---
 
         user_message = UserMessage(
             role="user",
@@ -236,6 +375,7 @@ class UserSimulatorStateTracker(UserSimulator):
         # LLM for state tracking(维护 state dict)
         state_llm: Optional[str] = None,
         state_llm_args: Optional[dict] = None,
+        non_cooperative_type: Optional[list[int]] = None,
     ):
         # BaseUser 需要一个 llm，这里我们把 user_llm 作为主 llm 传下去
         super().__init__(
@@ -243,6 +383,7 @@ class UserSimulatorStateTracker(UserSimulator):
             instructions=instructions,
             llm=user_llm,
             llm_args=user_llm_args or {},
+            non_cooperative_type=non_cooperative_type,
         )
         self.user_llm = user_llm
         self.user_llm_args = user_llm_args or {}

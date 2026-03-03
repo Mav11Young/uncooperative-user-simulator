@@ -24,6 +24,16 @@ from tau2.metrics.agent_metrics import compute_metrics
 from tau2.orchestrator.orchestrator import Orchestrator
 from tau2.registry import RegistryInfo, registry
 from tau2.user.user_simulator import DummyUser, UserSimulatorStateTracker, get_global_user_sim_guidelines
+from tau2.user.non_cooperative import (
+    augment_with_unavailable_service, 
+    sample_persona, 
+    check_tangential_response, 
+    generate_complaint, 
+    generate_tangential_utterance,
+    check_impatience_triggers,
+    generate_impatience_utterance,
+    apply_cynical_style
+)
 from src.tau2.user.prompt_stack_user_simulator.user_simulator import PromptStackUserSimulator
 from src.tau2.user.prompt_stack_user_simulator_v2.user_simulator import PromptStackUserSimulatorV2
 from src.tau2.user.prompt_stack_user_simulator_v3.user_simulator import PromptStackUserSimulatorV3
@@ -33,6 +43,53 @@ from src.tau2.user.prompt_stack_user_simulator_tool_v2.user_simulator import Pro
 from tau2.utils.display import ConsoleDisplay, Text
 from tau2.utils.pydantic_utils import get_pydantic_hash
 from tau2.utils.utils import DATA_DIR, get_commit_hash, get_now, show_dict_diff
+
+
+def _normalize_non_cooperative(value: object) -> list[int]:
+    """Normalize non_cooperative input to a list of ints with robust parsing."""
+    if value is None:
+        return [0]
+    if isinstance(value, int):
+        modes = [value]
+    elif isinstance(value, str):
+        raw = value.strip()
+        if raw.startswith("[") and raw.endswith("]"):
+            try:
+                parsed = json.loads(raw)
+                modes = parsed if isinstance(parsed, list) else [parsed]
+            except Exception:
+                modes = [raw]
+        else:
+            modes = [raw]
+    elif isinstance(value, list):
+        modes = value
+    else:
+        modes = [value]
+
+    normalized: list[int] = []
+    for item in modes:
+        if isinstance(item, int):
+            normalized.append(item)
+        elif isinstance(item, str):
+            if item.strip() == "":
+                continue
+            try:
+                normalized.append(int(item))
+            except Exception:
+                raise ValueError(f"Invalid non_cooperative value: {item}")
+        else:
+            raise ValueError(f"Invalid non_cooperative value: {item}")
+
+    allowed = {0, 1, 2, 3, 4}
+    normalized = [x for x in normalized if x in allowed]
+    # Remove duplicates while preserving order
+    seen = set()
+    normalized = [x for x in normalized if not (x in seen or seen.add(x))]
+    if len(normalized) == 0:
+        normalized = [0]
+    if 0 in normalized and len(normalized) > 1:
+        normalized = [x for x in normalized if x != 0]
+    return normalized
 
 
 def get_options() -> RegistryInfo:
@@ -111,6 +168,11 @@ def make_run_name(config: RunConfig) -> str:
     clean_llm_user_name = [x for x in config.llm_user.split("/") if x][-1]
     user_name = f"{config.user}_{clean_llm_user_name}"
 
+    non_cooperative = _normalize_non_cooperative(config.non_cooperative)
+    if any(mode > 0 for mode in non_cooperative):
+        modes_str = "-".join(str(x) for x in non_cooperative)
+        user_name = f"{user_name}_non_cooperative_{modes_str}"
+
     return f"{get_now()}_{config.domain}_{agent_name}_{user_name}"
 
 
@@ -119,6 +181,7 @@ def run_domain(config: RunConfig) -> Results:
     Run simulations for a domain
     """
     config.validate()
+    config.non_cooperative = _normalize_non_cooperative(config.non_cooperative)
     ConsoleDisplay.display_run_config(config)
     if config.task_set_name is None:
         task_set_name = config.domain
@@ -175,6 +238,7 @@ def run_domain(config: RunConfig) -> Results:
         seed=config.seed,
         log_level=config.log_level,
         enforce_communication_protocol=config.enforce_communication_protocol,
+        non_cooperative=config.non_cooperative,
     )
     metrics = compute_metrics(simulation_results)
     ConsoleDisplay.display_agent_metrics(metrics)
@@ -201,6 +265,7 @@ def run_tasks(
     seed: Optional[int] = 300,
     log_level: Optional[str] = "INFO",
     enforce_communication_protocol: bool = False,
+    non_cooperative: list[int] = [0],
 ) -> Results:
     """
     Runs tasks for a given domain.
@@ -223,11 +288,13 @@ def run_tasks(
         seed (int): The seed to use for the simulation.
         log_level (str): The log level to use.
         enforce_communication_protocol (bool): Whether to enforce communication protocol rules.
+        non_cooperative (int): The non-cooperative mode. 0: None, 1: Unavailable Service, 2: Tangential.
     Returns:
         The simulation results and the annotations (if llm_review is True).
     """
     if isinstance(save_to, str):
         save_to = Path(save_to)
+    non_cooperative = _normalize_non_cooperative(non_cooperative)
     # Set log level from config
     logger.remove()
     logger.add(lambda msg: print(msg), level=log_level)
@@ -251,6 +318,38 @@ def run_tasks(
     if "seed" in llm_args_user:
         logger.warning("Each trial will modify the seed for the user")
 
+    # If non_cooperative is set, augment tasks based on the selected mode
+    if any(mode > 0 for mode in non_cooperative):
+        logger.info(f"Applying non-cooperative behaviors {non_cooperative} to tasks...")
+        
+        # Get environment to access tools (needed for mode 1)
+        env_constructor = registry.get_env_constructor(domain)
+        temp_env = env_constructor() 
+        tools = temp_env.get_tools()
+        
+        # Function to augment a single task
+        def _augment_task(t: Task) -> Task:
+            new_task = t.model_copy(deep=True)
+            instructions = new_task.user_scenario.instructions
+            
+            if 1 in non_cooperative: # Unavailable Service
+                instructions = augment_with_unavailable_service(
+                    user_instructions=instructions,
+                    agent_tools=tools
+                )
+            # Mode 2 (Tangential) doesn't modify instructions directly, 
+            # it modifies UserSimulator behavior dynamically.
+            # But we might want to tag the task if needed.
+            
+            new_task.user_scenario.instructions = instructions
+            return new_task
+
+        # Run augmentation in parallel as it involves LLM calls
+        if 1 in non_cooperative:
+            with ThreadPoolExecutor(max_workers=max_concurrency) as executor:
+                tasks = list(executor.map(_augment_task, tasks))
+            logger.info("Tasks augmented successfully.")
+
     lock = multiprocessing.Lock()
 
     info = get_info(
@@ -265,6 +364,7 @@ def run_tasks(
         max_steps=max_steps,
         max_errors=max_errors,
         seed=seed,
+        non_cooperative=non_cooperative, # Pass this
     )
     simulation_results = Results(
         info=info,
@@ -378,6 +478,7 @@ def run_tasks(
                 evaluation_type=evaluation_type,
                 seed=seed,
                 enforce_communication_protocol=enforce_communication_protocol,
+                non_cooperative=non_cooperative,
             )
             simulation.trial = trial
             if console_display:
@@ -425,6 +526,7 @@ def run_task(
     evaluation_type: EvaluationType = EvaluationType.ALL,
     seed: Optional[int] = None,
     enforce_communication_protocol: bool = False,
+    non_cooperative: list[int] = [0],
 ) -> SimulationRun:
     """
     Runs tasks for a given domain.
@@ -448,6 +550,7 @@ def run_task(
          The simulation run.
     """
 
+    non_cooperative = _normalize_non_cooperative(non_cooperative)
     if max_steps <= 0:
         raise ValueError("Max steps must be greater than 0")
     if max_errors <= 0:
@@ -459,6 +562,9 @@ def run_task(
     environment_constructor = registry.get_env_constructor(domain)
     environment = environment_constructor()
     AgentConstructor = registry.get_agent_constructor(agent)
+
+    # Note: Task augmentation is now handled in run_tasks, so we don't need to do it here.
+    # The 'task' object passed to this function should already have the modified instructions.
 
     solo_mode = False
     if issubclass(AgentConstructor, LLMAgent):
@@ -516,7 +622,7 @@ def run_task(
     except Exception:
         user_tools = None
 
-    UserConstructor = registry.get_user_constructor(user)
+        UserConstructor = registry.get_user_constructor(user)
     if issubclass(UserConstructor, DummyUser):
         assert isinstance(
             agent, LLMSoloAgent
@@ -529,6 +635,7 @@ def run_task(
             user_llm_args=llm_args_user,
             state_llm=llm_user,
             state_llm_args=llm_args_user,
+            non_cooperative_type=non_cooperative, # Pass non_cooperative type
         ) 
     elif issubclass(UserConstructor, PromptStackUserSimulator) \
         or issubclass(UserConstructor, PromptStackUserSimulatorV2):
@@ -537,7 +644,8 @@ def run_task(
             instructions=str(task.user_scenario),
             user_goal_state=task.user_scenario.user_goal_state,
             user_llm=llm_user,
-            user_llm_args=llm_args_user
+            user_llm_args=llm_args_user,
+            non_cooperative_type=non_cooperative, # Pass non_cooperative type
         )
     elif issubclass(UserConstructor, PromptStackUserSimulatorV3) \
         or issubclass(UserConstructor, PromptStackUserSimulatorToolV0) \
@@ -548,7 +656,8 @@ def run_task(
             instructions=str(task.user_scenario),
             user_goal_state=task.user_scenario.user_goal_state_v1,
             user_llm=llm_user,
-            user_llm_args=llm_args_user
+            user_llm_args=llm_args_user,
+            non_cooperative_type=non_cooperative, # Pass non_cooperative type
         )
     else:       
         user = UserConstructor(
@@ -556,6 +665,7 @@ def run_task(
             instructions=str(task.user_scenario),
             llm=llm_user,
             llm_args=llm_args_user,
+            non_cooperative_type=non_cooperative, # Pass non_cooperative type
         )
 
     orchestrator = Orchestrator(
@@ -600,12 +710,15 @@ def get_info(
     max_steps: int = 100,
     max_errors: int = 10,
     seed: Optional[int] = None,
+    non_cooperative: list[int] = [0],
 ) -> Info:
+    non_cooperative = _normalize_non_cooperative(non_cooperative)
     user_info = UserInfo(
         implementation=user,
         llm=llm_user,
         llm_args=llm_args_user,
         global_simulation_guidelines=get_global_user_sim_guidelines(),
+        non_cooperative=non_cooperative,
     )
     agent_info = AgentInfo(
         implementation=agent,
