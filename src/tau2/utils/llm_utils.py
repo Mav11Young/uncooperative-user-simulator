@@ -91,6 +91,7 @@ def _parse_ft_model_name(model: str) -> str:
 def get_response_cost(response: ModelResponse) -> float:
     """
     Get the cost of the response from the litellm completion.
+    If the model is not in litellm's pricing map, returns 0.0 and logs a short warning.
     """
     response.model = _parse_ft_model_name(
         response.model
@@ -98,7 +99,13 @@ def get_response_cost(response: ModelResponse) -> float:
     try:
         cost = completion_cost(completion_response=response)
     except Exception as e:
-        logger.error(e)
+        err_msg = str(e).lower()
+        if "isn't mapped" in err_msg or "not mapped" in err_msg or "model_prices" in err_msg:
+            logger.warning(
+                f"Model '{getattr(response, 'model', 'unknown')}' has no pricing in litellm; cost set to 0.0."
+            )
+        else:
+            logger.error(e)
         return 0.0
     return cost
 

@@ -572,6 +572,7 @@ class AgentGymEnv(gym.Env):
         task_id: str,
         max_steps: int = 100,
         solo_mode: bool = False,
+        user_implementation: str = "user_simulator",
         user_llm: Optional[str] = None,
         user_llm_args: Optional[dict] = None,
         all_messages_as_observation: bool = False,
@@ -587,7 +588,14 @@ class AgentGymEnv(gym.Env):
         self.task_id = task_id
         self.max_steps = max_steps
         self.solo_mode = solo_mode
-        self.user_llm = user_llm if user_llm else DEFAULT_LLM_USER
+        self.user_implementation = (
+            user_implementation.strip()
+            if isinstance(user_implementation, str)
+            else "user_simulator"
+        )
+        # Normalize user_llm to avoid accidental trailing/leading whitespace causing invalid model names.
+        normalized_user_llm = user_llm.strip() if isinstance(user_llm, str) else user_llm
+        self.user_llm = normalized_user_llm if normalized_user_llm else DEFAULT_LLM_USER
         self.user_llm_args = (
             user_llm_args if user_llm_args else deepcopy(DEFAULT_LLM_ARGS_USER)
         )
@@ -595,7 +603,7 @@ class AgentGymEnv(gym.Env):
 
         self._lock = threading.Lock()
         self._agent: Optional[GymAgent] = None
-        self._user: Optional[UserSimulator] = None
+        self._user: Optional[BaseUser] = None
         self._orchestrator: Optional[Orchestrator] = None
         self._orchestrator_thread: Optional[threading.Thread] = None
         self._simulation_done = threading.Event()
@@ -712,6 +720,7 @@ class AgentGymEnv(gym.Env):
             "simulation_run": self._get_simulation_run(),
             "tools": self._get_tools(),
             "policy": self._get_policy(),
+            "user_implementation": self.user_implementation,
         }
 
     def _get_simulation_run(self) -> str:
@@ -995,7 +1004,7 @@ class AgentGymEnv(gym.Env):
             domain_policy=environment.get_policy(),
         )
 
-    def _get_user(self) -> UserSimulator:
+    def _get_user(self) -> BaseUser:
         """
         Create and return a UserSimulator instance for the task.
 
@@ -1024,14 +1033,23 @@ class AgentGymEnv(gym.Env):
         except ValueError:
             user_tools = None
         if self.solo_mode:
-            user_simulator = DummyUser()
-        else:
-            user_simulator = UserSimulator(
+            return DummyUser()
+
+        UserConstructor = registry.get_user_constructor(self.user_implementation)
+        # Keep manual mode stable by only exposing implementations with BaseUser-compatible constructor.
+        try:
+            user_simulator = UserConstructor(
                 tools=user_tools,
-                instructions=task.user_scenario,
+                instructions=str(task.user_scenario),
                 llm=self.user_llm,
                 llm_args=self.user_llm_args,
             )
+        except TypeError as e:
+            raise ValueError(
+                f"User implementation '{self.user_implementation}' is not supported in play mode. "
+                "Please use a constructor compatible with (tools, instructions, llm, llm_args), "
+                "such as 'user_simulator' or 'caps'."
+            ) from e
         return user_simulator
 
     def _get_orchestrator(self) -> Orchestrator:
@@ -1121,7 +1139,11 @@ class UserGymEnv(gym.Env):
         self.domain = domain
         self.task_id = task_id
         self.max_steps = max_steps
-        self.agent_llm = agent_llm if agent_llm else DEFAULT_LLM_AGENT
+        # Normalize agent_llm to avoid accidental trailing/leading whitespace causing invalid model names.
+        normalized_agent_llm = (
+            agent_llm.strip() if isinstance(agent_llm, str) else agent_llm
+        )
+        self.agent_llm = normalized_agent_llm if normalized_agent_llm else DEFAULT_LLM_AGENT
         self.agent_llm_args = (
             agent_llm_args if agent_llm_args else deepcopy(DEFAULT_LLM_ARGS_AGENT)
         )

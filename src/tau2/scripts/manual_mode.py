@@ -10,9 +10,12 @@ from rich.prompt import Confirm, Prompt
 from rich.table import Table
 from rich.text import Text
 
+from tau2.data_model.simulation import Results, RewardInfo, SimulationRun
 from tau2.gym.gym_agent import AgentGymEnv, UserGymEnv
+from tau2.run import get_info as build_run_info
 from tau2.run import get_options, load_task_splits, load_tasks
 from tau2.utils.tools import is_functional_tool_call, parse_functional_tool_call
+from tau2.utils.utils import DATA_DIR, get_now
 
 # Initialize Rich console
 console = Console()
@@ -45,6 +48,121 @@ def enable_logging():
     for name in logging.root.manager.loggerDict:
         logging.getLogger(name).setLevel(logging.INFO)
         logging.getLogger(name).disabled = False
+
+
+def _safe_component(text: Optional[str]) -> str:
+    """Convert text to a filesystem-safe short component."""
+    if not text:
+        return "none"
+    cleaned = str(text).strip().replace("/", "-").replace(" ", "_")
+    return cleaned if cleaned else "none"
+
+
+def _make_play_save_path(
+    domain: str,
+    agent_impl: str,
+    user_impl: str,
+    llm_agent: Optional[str],
+    llm_user: Optional[str],
+) -> str:
+    """Create a save path in data/simulations similar to normal run outputs."""
+    save_dir = DATA_DIR / "simulations"
+    save_dir.mkdir(parents=True, exist_ok=True)
+    base_name = (
+        f"{get_now()}_{_safe_component(domain)}_"
+        f"{_safe_component(agent_impl)}_{_safe_component(llm_agent)}_"
+        f"{_safe_component(user_impl)}_{_safe_component(llm_user)}_play"
+    )
+    candidate = save_dir / f"{base_name}.json"
+    idx = 1
+    while candidate.exists():
+        candidate = save_dir / f"{base_name}_{idx}.json"
+        idx += 1
+    return str(candidate)
+
+
+def save_play_results(
+    env,
+    task,
+    latest_info: dict,
+    domain: str,
+    play_as_user: bool,
+    solo_mode: bool,
+) -> Optional[str]:
+    """
+    Save manual play result using the same Results schema as tau2 run,
+    so it can be opened directly by `tau2 view`.
+    """
+    if latest_info is None:
+        return None
+    simulation_run_json = latest_info.get("simulation_run")
+    if not simulation_run_json or simulation_run_json == "{}":
+        return None
+
+    try:
+        simulation_run = SimulationRun.model_validate_json(simulation_run_json)
+    except Exception:
+        return None
+
+    reward_info_json = latest_info.get("reward_info")
+    if reward_info_json and reward_info_json != "{}":
+        try:
+            simulation_run.reward_info = RewardInfo.model_validate_json(reward_info_json)
+        except Exception:
+            pass
+
+    # Keep implementation naming explicit for manual-mode provenance.
+    if play_as_user:
+        agent_impl = "llm_agent_manual_play"
+        user_impl = "gym_user_manual_play"
+        llm_agent = getattr(env, "agent_llm", None)
+        llm_args_agent = getattr(env, "agent_llm_args", None)
+        llm_user = None
+        llm_args_user = None
+    else:
+        agent_impl = "gym_agent_manual_play"
+        if solo_mode:
+            user_impl = "dummy_user_manual_play"
+            llm_user = None
+            llm_args_user = None
+        else:
+            selected_user_impl = getattr(env, "user_implementation", "user_simulator")
+            user_impl = f"{selected_user_impl}_manual_play"
+            llm_user = getattr(env, "user_llm", None)
+            llm_args_user = getattr(env, "user_llm_args", None)
+            # If using CAPS (v1 or v2), also store effective CAPS params in run metadata.
+            if selected_user_impl in ("caps", "caps_v2"):
+                caps_params_effective = getattr(getattr(env, "_user", None), "caps_params", None)
+                if caps_params_effective is not None:
+                    llm_args_user = dict(llm_args_user or {})
+                    llm_args_user["caps_params_effective"] = caps_params_effective
+        llm_agent = None
+        llm_args_agent = None
+
+    info = build_run_info(
+        domain=domain,
+        agent=agent_impl,
+        user=user_impl,
+        llm_agent=llm_agent,
+        llm_args_agent=llm_args_agent,
+        llm_user=llm_user,
+        llm_args_user=llm_args_user,
+        num_trials=1,
+        max_steps=getattr(env, "max_steps", 100),
+        max_errors=10,
+        seed=None,
+        non_cooperative=[0],
+    )
+    results = Results(info=info, tasks=[task], simulations=[simulation_run])
+    save_path = _make_play_save_path(
+        domain=domain,
+        agent_impl=agent_impl,
+        user_impl=user_impl,
+        llm_agent=llm_agent,
+        llm_user=llm_user,
+    )
+    results.save(path=save_path)
+    return save_path
 
 
 def display_domains():
@@ -420,6 +538,41 @@ def display_mode_selection():
     return Confirm.ask("\n[bold blue]Enable Solo Mode?[/bold blue]", default=False)
 
 
+def display_user_implementation_selection() -> str:
+    """
+    Select user simulator implementation for play-as-agent normal mode.
+    Keep options limited to stable implementations compatible with play mode.
+    """
+    options = get_options().users
+    candidates = [u for u in ["user_simulator", "caps", "caps_v2"] if u in options]
+    if not candidates:
+        return "user_simulator"
+    if len(candidates) == 1:
+        return candidates[0]
+
+    table = Table(title="👤 User Simulator Options", box=box.ROUNDED)
+    table.add_column("Number", style="cyan", justify="center")
+    table.add_column("Implementation", style="green", justify="left")
+    for i, name in enumerate(candidates, 1):
+        table.add_row(str(i), name)
+    console.print(table)
+
+    while True:
+        try:
+            choice = Prompt.ask(
+                f"\n[bold blue]Select user simulator[/bold blue] (1-{len(candidates)})",
+                default="1",
+            )
+            idx = int(choice) - 1
+            if 0 <= idx < len(candidates):
+                return candidates[idx]
+            console.print(
+                f"[red]Please enter a number between 1 and {len(candidates)}[/red]"
+            )
+        except ValueError:
+            console.print("[red]Please enter a valid number[/red]")
+
+
 def get_user_llm_config():
     """Get user LLM configuration (when playing as agent)."""
     llm_panel = Panel(
@@ -440,7 +593,8 @@ Leave empty to use the default LLM.
         default="",
     )
 
-    return user_llm if user_llm.strip() else None
+    user_llm = user_llm.strip()
+    return user_llm if user_llm else None
 
 
 def get_agent_llm_config():
@@ -463,7 +617,8 @@ Leave empty to use the default LLM.
         default="",
     )
 
-    return agent_llm if agent_llm.strip() else None
+    agent_llm = agent_llm.strip()
+    return agent_llm if agent_llm else None
 
 
 def display_ticket(task):
@@ -577,6 +732,7 @@ This allows you to interact with the simulation as if you were the AI agent.
         # Step 6: Get LLM configuration
         user_llm = None
         agent_llm = None
+        user_implementation = "user_simulator"
         if play_as_user:
             # Playing as user - configure the automated agent
             agent_llm = get_agent_llm_config()
@@ -587,6 +743,10 @@ This allows you to interact with the simulation as if you were the AI agent.
         else:
             # Playing as agent - configure the user simulator (only for normal mode)
             if not solo_mode:
+                user_implementation = display_user_implementation_selection()
+                console.print(
+                    f"\n[green]✅ User Simulator:[/green] [bold]{user_implementation}[/bold]"
+                )
                 user_llm = get_user_llm_config()
                 if user_llm:
                     console.print(f"\n[green]✅ User LLM:[/green] [bold]{user_llm}[/bold]")
@@ -603,7 +763,11 @@ This allows you to interact with the simulation as if you were the AI agent.
                 )
             else:
                 env = AgentGymEnv(
-                    domain=domain, task_id=task.id, solo_mode=solo_mode, user_llm=user_llm
+                    domain=domain,
+                    task_id=task.id,
+                    solo_mode=solo_mode,
+                    user_implementation=user_implementation,
+                    user_llm=user_llm,
                 )
 
         # Step 8: Reset environment and get initial observation
@@ -645,6 +809,8 @@ This allows you to interact with the simulation as if you were the AI agent.
 
         # Main interaction loop
         step_count = 0
+        latest_info = info
+        saved_path = None
         while True:
             step_count += 1
 
@@ -662,6 +828,7 @@ This allows you to interact with the simulation as if you were the AI agent.
             try:
                 with console.status("[bold green]Processing action...", spinner="dots"):
                     observation, reward, terminated, truncated, info = env.step(action)
+                latest_info = info
 
                 # Update tools and policy from info (in case they changed)
                 if play_as_user:
@@ -674,6 +841,15 @@ This allows you to interact with the simulation as if you were the AI agent.
                 policy = info.get("policy", policy)
 
                 if terminated:
+                    if saved_path is None:
+                        saved_path = save_play_results(
+                            env=env,
+                            task=task,
+                            latest_info=latest_info,
+                            domain=domain,
+                            play_as_user=play_as_user,
+                            solo_mode=solo_mode,
+                        )
                     console.print(
                         Panel(
                             f"[bold green]🏆 Simulation Completed![/bold green]\n"
@@ -683,8 +859,21 @@ This allows you to interact with the simulation as if you were the AI agent.
                             box=box.ROUNDED,
                         )
                     )
+                    if saved_path:
+                        console.print(
+                            f"[green]💾 Saved play result to:[/green] [bold]{saved_path}[/bold]"
+                        )
                     break
                 elif truncated:
+                    if saved_path is None:
+                        saved_path = save_play_results(
+                            env=env,
+                            task=task,
+                            latest_info=latest_info,
+                            domain=domain,
+                            play_as_user=play_as_user,
+                            solo_mode=solo_mode,
+                        )
                     console.print(
                         Panel(
                             "[bold yellow]Simulation was truncated (time limit reached)[/bold yellow]",
@@ -693,6 +882,10 @@ This allows you to interact with the simulation as if you were the AI agent.
                             box=box.ROUNDED,
                         )
                     )
+                    if saved_path:
+                        console.print(
+                            f"[green]💾 Saved play result to:[/green] [bold]{saved_path}[/bold]"
+                        )
                     break
 
             except Exception as e:

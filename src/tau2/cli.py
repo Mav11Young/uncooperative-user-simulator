@@ -250,6 +250,35 @@ def main():
     )
     evaluate_parser.set_defaults(func=lambda args: run_evaluate_trajectories(args))
 
+    # Generate local HTML reports for simulation files
+    sim_html_parser = subparsers.add_parser(
+        "sim-html", help="Generate local HTML reports for simulation files"
+    )
+    sim_html_parser.add_argument(
+        "--sim-dir",
+        type=str,
+        default=None,
+        help="Directory containing simulation json files. Defaults to data/simulations.",
+    )
+    sim_html_parser.add_argument(
+        "--output-dir",
+        type=str,
+        default=None,
+        help="Directory to write html reports. Defaults to data/simulations/html_reports.",
+    )
+    sim_html_parser.add_argument(
+        "--file",
+        type=str,
+        default=None,
+        help="Generate report for one simulation file name.",
+    )
+    sim_html_parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Generate reports for all simulation files.",
+    )
+    sim_html_parser.set_defaults(func=lambda args: run_generate_sim_html(args))
+
     # Submit command with subcommands
     submit_parser = subparsers.add_parser(
         "submit", help="Submission management for the leaderboard"
@@ -374,6 +403,28 @@ def run_evaluate_trajectories(args):
     logger.configure(handlers=[{"sink": sys.stderr, "level": "ERROR"}])
 
     evaluate_trajectories(args.paths, args.output_dir)
+
+
+def run_generate_sim_html(args):
+    from tau2.scripts.generate_simulation_html import main as sim_html_main
+    import sys
+
+    argv = ["sim-html"]
+    if args.sim_dir:
+        argv.extend(["--sim-dir", args.sim_dir])
+    if args.output_dir:
+        argv.extend(["--output-dir", args.output_dir])
+    if args.file:
+        argv.extend(["--file", args.file])
+    if args.all:
+        argv.append("--all")
+
+    old_argv = sys.argv
+    try:
+        sys.argv = argv
+        sim_html_main()
+    finally:
+        sys.argv = old_argv
 
 
 def run_prepare_submission(args):

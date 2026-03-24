@@ -80,7 +80,8 @@ def display_simulation_list(
     num_success = defaultdict(int)
     num_abstained = defaultdict(int)
     for sim in results.simulations:
-        if is_successful(sim.reward_info.reward):
+        reward_val = sim.reward_info.reward if sim.reward_info else None
+        if is_successful(reward_val):
             num_success[sim.task_id] += 1
         elif is_abstained(sim.termination_reason):
             num_abstained[sim.task_id] += 1
@@ -110,8 +111,10 @@ def display_simulation_list(
         task_text.append(f"{i}.", style="cyan")
         task_text.append(" Task: ")
         task_text.append(sim.task_id)  # This will display square brackets correctly
+        duration_str = f"{sim.duration:.2f}s" if sim.duration is not None else "N/A"
+        agent_cost_str = f"${sim.agent_cost:.4f}" if sim.agent_cost is not None else "N/A"
         task_text.append(
-            f" | Trial: {sim.trial} | Reward: {reward_str} | Duration: {sim.duration:.2f}s | Turns: {len(sim.messages)} rounds |Cost: ${sim.agent_cost:.4f} | DB Match: {db_match} | "
+            f" | Trial: {sim.trial} | Reward: {reward_str} | Duration: {duration_str} | Turns: {len(sim.messages)} rounds | Cost: {agent_cost_str} | DB Match: {db_match} | "
         )
 
         ConsoleDisplay.console.print(task_text)

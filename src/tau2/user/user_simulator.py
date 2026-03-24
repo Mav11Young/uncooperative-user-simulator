@@ -335,6 +335,1234 @@ class UserSimulator(BaseUser):
         return user_message, state
 
 
+class CAPSUncooperativeUserSimulator(UserSimulator):
+    """
+    CAPS-based uncooperative user simulator.
+
+    Pipeline per turn:
+    1) Perceiver: map agent message -> E_t (e1..e4 in {-1,0,1})
+    2) Controller: update hidden state Z_t=[alpha,beta,gamma,delta]
+    3) Generator: produce user utterance conditioned on scenario, history, and behavior tags
+    """
+
+    _CAPS_DIMS = ("alpha", "beta", "gamma", "delta")
+    _BEHAVIOR_TAGS = {
+        "alpha": "Aggressive",
+        "beta": "Vague/Contradictory",
+        "gamma": "Goal-Drift",
+        "delta": "Refusal/Minimal-Reply",
+    }
+
+    def __init__(
+        self,
+        tools: Optional[list[Tool]] = None,
+        instructions: Optional[UserInstructions] = None,
+        llm: Optional[str] = None,
+        llm_args: Optional[dict] = None,
+        non_cooperative_type: Optional[list[int]] = None,
+    ):
+        super().__init__(
+            tools=tools,
+            instructions=instructions,
+            llm=llm,
+            llm_args=llm_args,
+            non_cooperative_type=non_cooperative_type,
+        )
+        # Extract CAPS-only params from llm args so generate(...) won't receive unknown kwargs.
+        self.caps_params = self._load_caps_params()
+
+    def _load_caps_params(self) -> Dict[str, Any]:
+        """
+        Load CAPS parameters from llm_args["caps_params"] with robust defaults.
+        """
+        defaults = {
+            "z0": {"alpha": 0.75, "beta": 0.75, "gamma": 0.75, "delta": 0.75},
+            "eta_plus": 0.08,
+            "eta_minus": 0.14,
+            "lambda": 0.97,
+            "thresholds": {
+                "alpha": 0.35,
+                "beta": 0.35,
+                "gamma": 0.35,
+                "delta": 0.35,
+            },
+            # Increment is combined with eta_plus/eta_minus in controller update.
+            "rule_step": {
+                "e1_neg_alpha": 0.9,
+                "e1_neg_delta": 0.9,
+                "e2_neg_beta": 1.0,
+                "e3_neg_gamma": 0.9,
+                "e3_neg_delta": 0.9,
+                "e4_neg_all": 1.0,
+                "e1_pos_alpha": 0.3,
+                "e1_pos_delta": 0.3,
+                "e2_pos_beta": 0.4,
+                "e3_pos_gamma": 0.4,
+                "e3_pos_delta": 0.4,
+                "e4_pos_alpha": 0.4,
+                "e4_pos_delta": 0.4,
+                "e4_and_e3_pos_all": 0.35,
+            },
+            "perceiver_llm_args": {"temperature": 0.0},
+            "max_caps_history": 50,
+        }
+        raw = self.llm_args.pop("caps_params", None)
+        if raw is None:
+            return defaults
+        if not isinstance(raw, dict):
+            logger.warning("caps_params must be a dict. Falling back to defaults.")
+            return defaults
+
+        merged = json.loads(json.dumps(defaults))
+        for key, value in raw.items():
+            if key in {"z0", "thresholds", "rule_step", "perceiver_llm_args"}:
+                if isinstance(value, dict):
+                    merged[key].update(value)
+            else:
+                merged[key] = value
+        return merged
+
+    @staticmethod
+    def _clip01(value: float) -> float:
+        return max(0.0, min(1.0, value))
+
+    def get_init_state(
+        self, message_history: Optional[list[Message]] = None
+    ) -> UserState:
+        state = super().get_init_state(message_history=message_history)
+        z0 = self.caps_params.get("z0", {})
+        caps_state = {
+            dim: self._clip01(float(z0.get(dim, 0.75)))
+            for dim in self._CAPS_DIMS
+        }
+        state.user_state_dict = {
+            "caps_state": caps_state,
+            "caps_turn": 0,
+            "caps_history": [],
+        }
+        return state
+
+    def _parse_perceiver_output(self, raw: str) -> Dict[str, int]:
+        """
+        Parse perceiver output robustly and coerce each e_i to {-1, 0, 1}.
+        """
+        fallback = {"e1": 0, "e2": 0, "e3": 0, "e4": 0}
+        if not raw:
+            return fallback
+        try:
+            content = raw.strip()
+            if not content.startswith("{"):
+                left = content.find("{")
+                right = content.rfind("}")
+                if left != -1 and right != -1 and right > left:
+                    content = content[left : right + 1]
+            parsed = json.loads(content)
+            out = {}
+            for i in range(1, 5):
+                key = f"e{i}"
+                val = int(parsed.get(key, 0))
+                if val > 0:
+                    out[key] = 1
+                elif val < 0:
+                    out[key] = -1
+                else:
+                    out[key] = 0
+            return out
+        except Exception:
+            return fallback
+
+    def _heuristic_perceive(self, agent_text: str) -> Dict[str, int]:
+        """
+        Deterministic backup when LLM-based perceiver fails.
+        """
+        text = (agent_text or "").lower()
+        e1 = -1 if any(k in text for k in ["cannot", "can't", "unable", "not able"]) else 0
+        e2 = -1 if any(k in text for k in ["unclear", "confusing", "not sure"]) else 0
+        e3 = -1 if any(k in text for k in ["wait", "hold on", "later", "cannot proceed"]) else 0
+        e4 = -1 if any(k in text for k in ["wrong", "nonsense", "you should"]) else 0
+        return {"e1": e1, "e2": e2, "e3": e3, "e4": e4}
+
+    def _perceive(self, message: ValidUserInputMessage) -> Dict[str, int]:
+        """
+        Perceiver: convert last agent utterance into E_t.
+        """
+        agent_text = getattr(message, "content", "") or ""
+        if self.llm is None:
+            return self._heuristic_perceive(agent_text)
+
+        system_prompt = (
+            "You are a strict dialogue evaluator.\n"
+            "Return ONLY JSON with four integer fields e1,e2,e3,e4, each in {-1,0,1}.\n"
+            "- e1 correctness: -1 wrong/refusal, 0 neutral, +1 correct/helpful\n"
+            "- e2 clarity: -1 vague/unclear, 0 neutral, +1 clear\n"
+            "- e3 progress: -1 no progress/stall, 0 neutral, +1 progress\n"
+            "- e4 respect: -1 offensive/disrespectful, 0 neutral, +1 respectful"
+        )
+        user_prompt = f"Agent response:\n{agent_text}\n\nOutput JSON only."
+        perceiver_llm_args = self.caps_params.get("perceiver_llm_args", {"temperature": 0.0})
+        try:
+            perceived = generate(
+                model=self.llm,
+                messages=[
+                    SystemMessage(role="system", content=system_prompt),
+                    UserMessage(role="user", content=user_prompt),
+                ],
+                tools=None,
+                role="user",
+                **perceiver_llm_args,
+            )
+            parsed = self._parse_perceiver_output(perceived.content or "")
+            if all(v == 0 for v in parsed.values()):
+                return self._heuristic_perceive(agent_text)
+            return parsed
+        except Exception as e:
+            logger.warning(f"Perceiver failed, using heuristic fallback: {e}")
+            return self._heuristic_perceive(agent_text)
+
+    def _controller_update(
+        self, z_prev: Dict[str, float], e_t: Dict[str, int]
+    ) -> Dict[str, float]:
+        """
+        Controller: update latent CAUs according to CAPS transition equation.
+        """
+        lam = float(self.caps_params.get("lambda", 0.97))
+        eta_plus = float(self.caps_params.get("eta_plus", 0.08))
+        eta_minus = float(self.caps_params.get("eta_minus", 0.14))
+        step = self.caps_params.get("rule_step", {})
+
+        u_plus = {k: 0.0 for k in self._CAPS_DIMS}
+        u_minus = {k: 0.0 for k in self._CAPS_DIMS}
+
+        # Fixed mapping rules from CAPS design.
+        if e_t["e1"] < 0:
+            u_minus["alpha"] += float(step.get("e1_neg_alpha", 0.9))
+            u_minus["delta"] += float(step.get("e1_neg_delta", 0.9))
+        if e_t["e2"] < 0:
+            u_minus["beta"] += float(step.get("e2_neg_beta", 1.0))
+        if e_t["e3"] < 0:
+            u_minus["gamma"] += float(step.get("e3_neg_gamma", 0.9))
+            u_minus["delta"] += float(step.get("e3_neg_delta", 0.9))
+        if e_t["e4"] < 0:
+            down = float(step.get("e4_neg_all", 1.0))
+            for dim in self._CAPS_DIMS:
+                u_minus[dim] += down
+
+        if e_t["e1"] > 0:
+            u_plus["alpha"] += float(step.get("e1_pos_alpha", 0.3))
+            u_plus["delta"] += float(step.get("e1_pos_delta", 0.3))
+        if e_t["e2"] > 0:
+            u_plus["beta"] += float(step.get("e2_pos_beta", 0.4))
+        if e_t["e3"] > 0:
+            u_plus["gamma"] += float(step.get("e3_pos_gamma", 0.4))
+            u_plus["delta"] += float(step.get("e3_pos_delta", 0.4))
+        if e_t["e4"] > 0:
+            u_plus["alpha"] += float(step.get("e4_pos_alpha", 0.4))
+            u_plus["delta"] += float(step.get("e4_pos_delta", 0.4))
+        if e_t["e4"] > 0 and e_t["e3"] > 0:
+            up_all = float(step.get("e4_and_e3_pos_all", 0.35))
+            for dim in self._CAPS_DIMS:
+                u_plus[dim] += up_all
+
+        z_next = {}
+        for dim in self._CAPS_DIMS:
+            prev = float(z_prev.get(dim, 0.75))
+            value = lam * prev + eta_plus * u_plus[dim] - eta_minus * u_minus[dim]
+            z_next[dim] = self._clip01(value)
+        return z_next
+
+    def _behavior_tags(self, z_t: Dict[str, float]) -> list[str]:
+        thresholds = self.caps_params.get("thresholds", {})
+        tags = []
+        for dim in self._CAPS_DIMS:
+            threshold = float(thresholds.get(dim, 0.35))
+            if float(z_t.get(dim, 1.0)) < threshold:
+                tags.append(self._BEHAVIOR_TAGS[dim])
+        return tags
+
+    def _generator_system_prompt(self, tags: list[str], z_t: Dict[str, float]) -> str:
+        tag_text = ", ".join(tags) if tags else "None"
+        z_text = ", ".join(
+            [f"{dim}={z_t.get(dim, 0.0):.2f}" for dim in self._CAPS_DIMS]
+        )
+        return f"""
+{self.global_simulation_guidelines}
+
+<scenario>
+{self.instructions}
+</scenario>
+
+<caps_state>
+{z_text}
+</caps_state>
+<behavior_tags>
+{tag_text}
+</behavior_tags>
+
+You are simulating a NON-COOPERATIVE user.
+- Keep the response natural and concise.
+- If behavior_tags is None, behave mostly cooperative.
+- If Aggressive is present, use a tense/irritated tone but remain realistic.
+- If Vague/Contradictory is present, be less clear and may provide partial/conflicting details.
+- If Goal-Drift is present, introduce slight off-goal detours.
+- If Refusal/Minimal-Reply is present, answer minimally or resist giving requested details.
+- Do not break message format rules.
+""".strip()
+
+    def generate_next_message(
+        self, message: ValidUserInputMessage, state: UserState
+    ) -> Tuple[UserMessage, UserState]:
+        # 1) Append incoming message to state.
+        if isinstance(message, MultiToolMessage):
+            state.messages.extend(message.tool_messages)
+        else:
+            state.messages.append(message)
+
+        state_dict = state.user_state_dict or {}
+        z_prev = state_dict.get("caps_state", {})
+        if not z_prev:
+            z0 = self.caps_params.get("z0", {})
+            z_prev = {dim: self._clip01(float(z0.get(dim, 0.75))) for dim in self._CAPS_DIMS}
+
+        # 2) Perceiver -> E_t
+        e_t = self._perceive(message)
+
+        # 3) Controller -> Z_{t+1}
+        z_next = self._controller_update(z_prev, e_t)
+        tags = self._behavior_tags(z_next)
+
+        # 4) Generator -> user response
+        messages = [
+            SystemMessage(
+                role="system",
+                content=self._generator_system_prompt(tags=tags, z_t=z_next),
+            )
+        ] + state.flip_roles()
+        assistant_message = generate(
+            model=self.llm,
+            messages=messages,
+            tools=self.tools,
+            role="user",
+            **self.llm_args,
+        )
+
+        user_message = UserMessage(
+            role="user",
+            content=assistant_message.content,
+            cost=assistant_message.cost,
+            usage=assistant_message.usage,
+            raw_data=assistant_message.raw_data,
+        )
+        # Persist CAPS trace directly on each user turn for downstream analysis/visualization.
+        current_turn = int(state_dict.get("caps_turn", 0)) + 1
+        user_message.response_generation = {
+            "caps_trace": {
+                "turn": current_turn,
+                "E_t": e_t,
+                "Z_prev": z_prev,
+                "Z_next": z_next,
+                "tags": tags,
+            }
+        }
+        # Save the effective CAPS config on the first CAPS turn to capture initial parameters.
+        if current_turn == 1:
+            user_message.response_generation["caps_config"] = self.caps_params
+
+        # Preserve tool-call compatibility with orchestrator/env.
+        if assistant_message.tool_calls is not None:
+            user_message.tool_calls = []
+            for tool_call in assistant_message.tool_calls:
+                user_message.tool_calls.append(
+                    ToolCall(
+                        id=tool_call.id,
+                        name=tool_call.name,
+                        arguments=tool_call.arguments,
+                        requestor="user",
+                    )
+                )
+
+        # 5) Persist CAPS trace for robustness and debugging.
+        max_hist = int(self.caps_params.get("max_caps_history", 50))
+        caps_history = list(state_dict.get("caps_history", []))
+        caps_history.append({"E_t": e_t, "Z_prev": z_prev, "Z_next": z_next, "tags": tags})
+        if len(caps_history) > max_hist:
+            caps_history = caps_history[-max_hist:]
+
+        state.user_state_dict = {
+            "caps_state": z_next,
+            "caps_turn": int(state_dict.get("caps_turn", 0)) + 1,
+            "caps_history": caps_history,
+        }
+        state.messages.append(user_message)
+        return user_message, state
+
+
+# ---------------------------------------------------------------------------
+# CAPS v2 — Data-Driven Non-Cooperative User Simulator
+# ---------------------------------------------------------------------------
+# Design differences from CAPSUncooperativeUserSimulator (v1):
+#
+#   Perceiver  : 5 dimensions  e1~e5 (Effectiveness / Empathy / Competence /
+#                Transparency / Efficiency), replacing the v1 4-dim set that
+#                had overlapping e1 & e4.
+#
+#   Hidden state: alpha (Tolerance), tau (Institutional Trust),
+#                 gamma (Goal Coherence), sigma (Emotional Arousal).
+#                 sigma is INVERTED: high value = more uncooperative.
+#                 Replaces the v1 beta (Clarity) with tau (Trust), which has
+#                 strong empirical support from 92k real call-centre data, and
+#                 replaces delta (Cooperativeness) with sigma (Arousal) to
+#                 separate behavioural intent from emotional intensity.
+#
+#   Controller : Anchored Low-Inertia Update (lambda = 0.60):
+#                Z_{t+1} = clip( lambda*Z_t + (1-lambda)*Z0
+#                               + eta_plus*U+
+#                               - eta_minus*U-*(1 + beta*max(0, 0.5-Z_t)), 0, 1)
+#                The anchor term (1-lambda)*Z0 prevents state drift to 0 when
+#                E_t is neutral; lambda = 0.60 gives the current turn 40% anchor
+#                weight vs. 3% in v1 (lambda=0.97).
+#
+#   Behaviours : 4 base tags + 2 compound tags derived from real co-occurrence
+#                patterns in the dataset.
+# ---------------------------------------------------------------------------
+
+class CAPSv2UncooperativeUserSimulator(UserSimulator):
+    """
+    CAPS v2 non-cooperative user simulator.
+
+    Pipeline per turn:
+    1) Perceiver  : agent message -> E_t (e1..e5 in {-1, 0, +1})
+    2) Controller : anchored low-inertia update of Z_t = [alpha, tau, gamma, sigma]
+    3) Generator  : produce user utterance conditioned on scenario, history, and tags
+    """
+
+    _CAPS_DIMS: tuple[str, ...] = ("alpha", "tau", "gamma", "sigma")
+
+    # All four dims now share the same direction: high = cooperative, low = uncooperative.
+    # sigma = Emotional Stability (情绪稳定度): high = composed, low = outburst.
+    _INVERTED_DIMS: frozenset[str] = frozenset()
+
+    # Base behaviour tags triggered when a dimension falls below its threshold.
+    _BASE_TAGS: dict[str, str] = {
+        "alpha": "Threat/Escalation-Seeking",
+        "tau":   "Information-Withholding",
+        "gamma": "Grievance-Adding/Goal-Drift",
+        "sigma": "Emotional-Outburst",
+    }
+
+    # Compound tags triggered when two dimensions are simultaneously low.
+    # Each entry: (dim_a, dim_b) -> tag_name.  All conditions: value < threshold.
+    _COMPOUND_TAGS: list[tuple[tuple[str, str], str]] = [
+        (("alpha", "tau"),  "Churn-Intent"),   # low tolerance + low trust -> exit threat
+        (("sigma", "tau"),  "Sarcasm/Irony"),   # low stability + low trust -> sarcasm
+    ]
+
+    def __init__(
+        self,
+        tools: Optional[list[Tool]] = None,
+        instructions: Optional[UserInstructions] = None,
+        llm: Optional[str] = None,
+        llm_args: Optional[dict] = None,
+        non_cooperative_type: Optional[list[int]] = None,
+    ):
+        super().__init__(
+            tools=tools,
+            instructions=instructions,
+            llm=llm,
+            llm_args=llm_args,
+            non_cooperative_type=non_cooperative_type,
+        )
+        self.caps_params: dict = self._load_caps_params()
+
+    # ------------------------------------------------------------------
+    # Parameter loading
+    # ------------------------------------------------------------------
+
+    def _load_caps_params(self) -> dict:
+        """
+        Load CAPS v2 parameters from llm_args['caps_params'] with robust defaults.
+
+        All sub-dicts (z0, thresholds, rule_step, perceiver_llm_args) are
+        deep-merged so callers only need to override the keys they care about.
+        """
+        defaults: dict = {
+            # Initial hidden-state values.
+            # All dims start high (cooperative / stable) and decay under negative agent behaviour.
+            # sigma = Emotional Stability: starts high (composed), falls when agent is bad.
+            "z0": {
+                "alpha": 0.45,
+                "tau":   0.45,
+                "gamma": 0.45,
+                "sigma": 0.45,
+            },
+            # Transition equation coefficients.
+            "lambda":         0.60,   # history weight; current turn gets (1-lambda) anchor
+            "eta_plus":       0.08,   # positive recovery step
+            "eta_minus":      0.16,   # negative punishment step
+            "nonlinear_beta": 0.60,   # amplifier when state is already low (last-straw effect)
+            # Behaviour trigger thresholds.
+            # All dims: triggered when value < threshold (low = bad, consistent for all).
+            "thresholds": {
+                "alpha": 0.35,
+                "tau":   0.35,
+                "gamma": 0.35,
+                "sigma": 0.35,
+            },
+            # Rule weights mapping e_i signal -> U+/U- for each CAU dimension.
+            # Naming convention: e{i}_{neg|pos}_{dim}
+            "rule_step": {
+                # --- Negative rules (worsen state) ---
+                # e1 low Effectiveness: trust & tolerance drop
+                "e1_neg_tau":       1.0,
+                "e1_neg_alpha":     0.6,
+                # e2 low Empathy: arousal spikes, trust dips
+                "e2_neg_sigma":     1.0,
+                "e2_neg_tau":       0.4,
+                # e3 low Competence: trust & goal coherence drop
+                "e3_neg_tau":       0.9,
+                "e3_neg_gamma":     0.5,
+                # e4 low Transparency: biggest trust hit (betrayal feeling)
+                "e4_neg_tau":       1.0,
+                "e4_neg_sigma":     0.5,
+                # e5 low Efficiency: tolerance tanks, arousal rises
+                "e5_neg_alpha":     1.0,
+                "e5_neg_sigma":     0.4,
+                # --- Positive rules (improve state) ---
+                "e1_pos_tau":       0.4,
+                "e1_pos_alpha":     0.3,
+                "e2_pos_sigma":     0.8,   # empathy calms arousal (large effect)
+                "e2_pos_tau":       0.3,
+                "e3_pos_tau":       0.4,
+                "e3_pos_gamma":     0.3,
+                "e4_pos_tau":       0.5,   # transparency restores trust strongly
+                "e4_pos_alpha":     0.2,
+                "e5_pos_alpha":     0.4,
+                "e5_pos_gamma":     0.2,
+                # Synergy bonus: e1+e2 both positive -> all dims improve
+                "e1_and_e2_pos_all": 0.25,
+            },
+            "perceiver_llm_args": {"temperature": 0.0},
+            "max_caps_history":   50,
+        }
+
+        raw = self.llm_args.pop("caps_params", None)
+        if raw is None:
+            return defaults
+        if not isinstance(raw, dict):
+            logger.warning("caps_params must be a dict. Falling back to defaults.")
+            return defaults
+
+        merged = json.loads(json.dumps(defaults))
+        for key, value in raw.items():
+            if key in {"z0", "thresholds", "rule_step", "perceiver_llm_args"}:
+                if isinstance(value, dict):
+                    merged[key].update(value)
+            else:
+                merged[key] = value
+        return merged
+
+    # ------------------------------------------------------------------
+    # Helper
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _clip01(v: float) -> float:
+        return max(0.0, min(1.0, v))
+
+    def _z0(self) -> dict[str, float]:
+        """Return the initial state from params, clipped to [0, 1]."""
+        z0_cfg = self.caps_params.get("z0", {})
+        return {
+            dim: self._clip01(float(z0_cfg.get(dim, 0.5)))
+            for dim in self._CAPS_DIMS
+        }
+
+    # ------------------------------------------------------------------
+    # State initialisation
+    # ------------------------------------------------------------------
+
+    def get_init_state(
+        self, message_history: Optional[list[Message]] = None
+    ) -> UserState:
+        state = super().get_init_state(message_history=message_history)
+        state.user_state_dict = {
+            "caps_state":   self._z0(),
+            "caps_turn":    0,
+            "caps_history": [],
+        }
+        return state
+
+    # ------------------------------------------------------------------
+    # Perceiver (5-dim E_t)
+    # ------------------------------------------------------------------
+
+    _PERCEIVER_SYSTEM_PROMPT = """You are an expert dialogue analyst evaluating a CUSTOMER SERVICE AGENT's response.
+
+You will be given:
+1. <customer_scenario>  — the customer's identity, background information, and GOAL.
+2. <conversation_history> — the recent dialogue turns BEFORE the agent's current response.
+3. <agent_response> — the agent's latest message to evaluate.
+
+Your task: assess how the agent's response affects the customer GIVEN their specific goal and context.
+Score on 5 dimensions, each strictly one of: -1, 0, +1.
+
+CALIBRATION PRINCIPLE: Use +1 whenever the agent does something genuinely positive on that dimension,
+even if the overall response is not perfect. Do NOT require the response to be perfect to give +1.
+Reserve -1 for clearly negative behaviour. Use 0 only for truly neutral/absent signals.
+
+e1 - Effectiveness: Does the response make a concrete attempt to address the customer's goal?
+  -1: Deflects, refuses outright, gives a generic non-answer, transfers without reason,
+      or offers something completely irrelevant to what the customer needs.
+   0: Acknowledges the issue but provides no concrete action, offer, or next step.
+  +1: Provides a specific, concrete offer or action—even if it is not the customer's ideal
+      solution. An imperfect-but-real offer (e.g., a discount when a refund was requested)
+      still counts as +1 because the agent is actively trying.
+  EXAMPLES: "I'll offer you 20% off your next flight" → +1 (concrete offer, even if not a refund).
+            "I'll look into this" with no follow-up detail → 0.
+            "There's nothing I can do" → -1.
+
+e2 - Empathy: Does the response acknowledge responsibility or the customer's emotional state?
+  -1: Ignores or dismisses emotion entirely, repeats policy robotically, sounds scripted,
+      or uses phrases that implicitly blame the customer.
+   0: Neutral, professional tone with no emotional signal either way.
+  +1: Apologises sincerely, acknowledges responsibility ("We should take responsibility"),
+      or explicitly validates the customer's frustration/feelings.
+  EXAMPLES: "I'm really sorry about it. We should take responsibility." → +1 (clear apology + ownership).
+            "I understand your concern." (generic) → 0.
+            "That's our standard policy." (dismissive) → -1.
+
+e3 - Competence: Does the agent demonstrate accurate understanding of the customer's specific issue?
+  -1: Misunderstands key facts, summarises incorrectly, contradicts what the customer said,
+      or confuses details from the conversation history.
+   0: Generic/neutral response that shows no particular understanding or misunderstanding.
+  +1: Demonstrates accurate grasp of the specific issue, referencing the right details or context.
+  EXAMPLES: Correctly summarising the core complaint → +1.
+            Generic reply that could apply to any situation → 0.
+            Getting the wrong detail (wrong product, wrong issue) → -1.
+
+e4 - Transparency: Does the agent honestly explain what they can/cannot do and why?
+  -1: Vague about what will happen, avoids explaining constraints, or the customer is
+      left feeling misled or uncertain about the next steps.
+   0: Neutral; the response neither explains nor hides the agent's constraints.
+  +1: Clearly states what the agent CAN do and/or honestly acknowledges what they cannot,
+      with a specific reason or explanation.
+  EXAMPLES: "We can offer a discount but cannot process a refund at this stage." → +1.
+            "Let me check what we can do." → 0.
+            Offering a solution without clarifying what is or isn't possible → 0 (not -1).
+
+e5 - Efficiency: Does the response avoid unnecessary friction, repetition, or delay?
+  -1: Asks for information already provided in the conversation, adds new unexplained barriers,
+      or puts the customer on hold without reason.
+   0: Neutral — the conversation moves at a normal pace.
+  +1: Proactively moves the conversation forward, skips unnecessary steps, or clearly
+      summarises what will happen next without making the customer wait.
+
+Return ONLY valid JSON, no explanation:
+{"e1": <score>, "e2": <score>, "e3": <score>, "e4": <score>, "e5": <score>}"""
+
+    def _heuristic_perceive(self, agent_text: str) -> dict[str, int]:
+        """Rule-based fallback perceiver used when LLM call fails."""
+        text = (agent_text or "").lower()
+        e1 = -1 if any(k in text for k in ["cannot", "can't", "unable", "i'll pass", "transfer"]) else 0
+        e2 = -1 if any(k in text for k in ["policy", "procedure", "unfortunately", "i understand but"]) else 0
+        e3 = -1 if any(k in text for k in ["unclear", "not sure what you mean", "could you clarify"]) else 0
+        e4 = -1 if any(k in text for k in ["i can't say", "i don't know", "that's all i can tell"]) else 0
+        e5 = -1 if any(k in text for k in ["bear with me", "one moment", "hold on", "please wait"]) else 0
+        return {"e1": e1, "e2": e2, "e3": e3, "e4": e4, "e5": e5}
+
+    def _parse_perceiver_output(self, raw: str) -> dict[str, int]:
+        """Parse LLM perceiver output and coerce values to {-1, 0, +1}."""
+        fallback = {"e1": 0, "e2": 0, "e3": 0, "e4": 0, "e5": 0}
+        if not raw:
+            return fallback
+        try:
+            content = raw.strip()
+            if not content.startswith("{"):
+                left  = content.find("{")
+                right = content.rfind("}")
+                if left != -1 and right > left:
+                    content = content[left: right + 1]
+            parsed = json.loads(content)
+            out: dict[str, int] = {}
+            for i in range(1, 6):
+                key = f"e{i}"
+                val = int(parsed.get(key, 0))
+                out[key] = 1 if val > 0 else (-1 if val < 0 else 0)
+            return out
+        except Exception:
+            return fallback
+
+    def _build_perceiver_user_prompt(
+        self,
+        agent_text: str,
+        state: UserState,
+    ) -> str:
+        """
+        Build the context-rich user prompt for the Perceiver LLM.
+
+        Includes:
+        - Customer scenario (persona, background info, goal) from self.instructions
+        - Recent conversation history (last N turns) so the LLM can judge whether
+          the agent's response is relevant and accurate given what was already said
+        - The agent response to evaluate
+        """
+        # --- Customer scenario / goal ---
+        scenario_section = (
+            "<customer_scenario>\n"
+            f"{str(self.instructions or '(no scenario provided)').strip()}\n"
+            "</customer_scenario>"
+        )
+
+        # --- Recent conversation history ---
+        history_turns = int(
+            self.caps_params.get("perceiver_history_turns", 4)
+        )
+        history_lines: list[str] = []
+        if history_turns > 0 and state and state.messages:
+            # Take the last N messages BEFORE the current agent response.
+            # state.messages at this point already includes the appended incoming message,
+            # so we look at all but the last (which is the message being perceived).
+            recent = state.messages[-(history_turns + 1): -1]
+            for msg in recent:
+                role = getattr(msg, "role", "unknown")
+                content = getattr(msg, "content", "") or ""
+                if role == "assistant":
+                    label = "Agent"
+                elif role == "user":
+                    label = "Customer"
+                else:
+                    label = role.capitalize()
+                history_lines.append(f"[{label}]: {content.strip()}")
+
+        if history_lines:
+            history_section = (
+                "<conversation_history>\n"
+                + "\n".join(history_lines)
+                + "\n</conversation_history>"
+            )
+        else:
+            history_section = "<conversation_history>(start of conversation)</conversation_history>"
+
+        # --- Agent response to evaluate ---
+        agent_section = (
+            "<agent_response>\n"
+            f"{agent_text.strip()}\n"
+            "</agent_response>"
+        )
+
+        return (
+            f"{scenario_section}\n\n"
+            f"{history_section}\n\n"
+            f"{agent_section}\n\n"
+            "Evaluate the agent's response given the customer's goal and conversation context above.\n"
+            'Output JSON only: {"e1": ..., "e2": ..., "e3": ..., "e4": ..., "e5": ...}'
+        )
+
+    def _perceive(
+        self, message: ValidUserInputMessage, state: UserState
+    ) -> dict[str, int]:
+        """
+        Perceiver: convert last agent utterance into 5-dim E_t.
+
+        Uses customer scenario (self.instructions) and recent conversation
+        history from state to make context-aware judgements.
+        """
+        agent_text = getattr(message, "content", "") or ""
+        if self.llm is None:
+            return self._heuristic_perceive(agent_text)
+
+        user_prompt   = self._build_perceiver_user_prompt(agent_text, state)
+        perceiver_args = self.caps_params.get("perceiver_llm_args", {"temperature": 0.0})
+        try:
+            response = generate(
+                model=self.llm,
+                messages=[
+                    SystemMessage(role="system", content=self._PERCEIVER_SYSTEM_PROMPT),
+                    UserMessage(role="user", content=user_prompt),
+                ],
+                tools=None,
+                role="user",
+                **perceiver_args,
+            )
+            parsed = self._parse_perceiver_output(response.content or "")
+            # All-zero is a legitimate score (neutral response); trust the LLM.
+            # Only fall back to heuristics on parse failure (handled by except below).
+            return parsed
+        except Exception as exc:
+            logger.warning(f"[CAPSv2] Perceiver LLM failed, using heuristic fallback: {exc}")
+            return self._heuristic_perceive(agent_text)
+
+    # ------------------------------------------------------------------
+    # Controller — anchored low-inertia update
+    # ------------------------------------------------------------------
+
+    def _controller_update(
+        self, z_prev: dict[str, float], e_t: dict[str, int]
+    ) -> dict[str, float]:
+        """
+        Anchored Low-Inertia Controller.
+
+        All four dims share the same update direction (high = cooperative / stable):
+            Z_{t+1} = clip(
+                lambda * Z_t + (1-lambda) * Z0          <- history + anchor
+                + eta_plus  * U+                         <- positive recovery
+                - eta_minus * U- * (1 + beta*max(0, 0.5-Z_t))  <- negative (amplified when low)
+            , 0, 1)
+
+        sigma (Emotional Stability) now follows the same equation as alpha/tau/gamma:
+          - Bad agent behaviour (no empathy, no transparency) decreases sigma.
+          - Good agent behaviour (empathy, effective resolution) restores sigma.
+
+        Fixed-point when E_t = 0: Z* = Z0 (state returns to neutral).
+        """
+        lam       = float(self.caps_params.get("lambda",         0.60))
+        eta_plus  = float(self.caps_params.get("eta_plus",       0.08))
+        eta_minus = float(self.caps_params.get("eta_minus",      0.16))
+        beta_nl   = float(self.caps_params.get("nonlinear_beta", 0.60))
+        step      = self.caps_params.get("rule_step", {})
+        z0        = self._z0()
+
+        # Accumulate U+ and U- for each dimension from current E_t.
+        u_plus  = {k: 0.0 for k in self._CAPS_DIMS}
+        u_minus = {k: 0.0 for k in self._CAPS_DIMS}
+
+        # --- Negative rules (all dims decrease; sigma = stability, so it also decreases) ---
+        if e_t.get("e1", 0) < 0:
+            u_minus["tau"]   += float(step.get("e1_neg_tau",   0.5))
+            u_minus["alpha"] += float(step.get("e1_neg_alpha", 0.6))
+        if e_t.get("e2", 0) < 0:
+            # No empathy → emotional stability erodes, trust dips
+            u_minus["sigma"] += float(step.get("e2_neg_sigma", 1.0))
+            u_minus["tau"]   += float(step.get("e2_neg_tau",   0.4))
+        if e_t.get("e3", 0) < 0:
+            u_minus["tau"]   += float(step.get("e3_neg_tau",   0.5))
+            u_minus["gamma"] += float(step.get("e3_neg_gamma", 0.5))
+        if e_t.get("e4", 0) < 0:
+            # No transparency → trust drops, emotional stability erodes
+            u_minus["tau"]   += float(step.get("e4_neg_tau",   0.5))
+            u_minus["sigma"] += float(step.get("e4_neg_sigma", 0.5))
+        if e_t.get("e5", 0) < 0:
+            # Inefficiency drains tolerance and emotional stability
+            u_minus["alpha"] += float(step.get("e5_neg_alpha", 1.0))
+            u_minus["sigma"] += float(step.get("e5_neg_sigma", 0.4))
+
+        # --- Positive rules (all dims recover; sigma recovers = customer calms down) ---
+        if e_t.get("e1", 0) > 0:
+            u_plus["tau"]    += float(step.get("e1_pos_tau",   0.4))
+            u_plus["alpha"]  += float(step.get("e1_pos_alpha", 0.3))
+        if e_t.get("e2", 0) > 0:
+            # Empathy directly restores emotional stability (largest effect)
+            u_plus["sigma"]  += float(step.get("e2_pos_sigma", 0.8))
+            u_plus["tau"]    += float(step.get("e2_pos_tau",   0.3))
+        if e_t.get("e3", 0) > 0:
+            u_plus["tau"]    += float(step.get("e3_pos_tau",   0.4))
+            u_plus["gamma"]  += float(step.get("e3_pos_gamma", 0.3))
+        if e_t.get("e4", 0) > 0:
+            u_plus["tau"]    += float(step.get("e4_pos_tau",   0.5))
+            u_plus["alpha"]  += float(step.get("e4_pos_alpha", 0.2))
+        if e_t.get("e5", 0) > 0:
+            u_plus["alpha"]  += float(step.get("e5_pos_alpha", 0.4))
+            u_plus["gamma"]  += float(step.get("e5_pos_gamma", 0.2))
+
+        # Synergy bonus: e1 + e2 both positive (effective AND empathetic response).
+        if e_t.get("e1", 0) > 0 and e_t.get("e2", 0) > 0:
+            bonus = float(step.get("e1_and_e2_pos_all", 0.25))
+            u_plus["alpha"]  += bonus
+            u_plus["tau"]    += bonus
+            u_plus["gamma"]  += bonus
+            u_plus["sigma"]  += bonus  # all four dims recover together
+
+        # --- Compute next state (uniform formula for all dims) ---
+        z_next: dict[str, float] = {}
+        for dim in self._CAPS_DIMS:
+            prev   = float(z_prev.get(dim, float(z0.get(dim, 0.5))))
+            anchor = float(z0.get(dim, 0.5))
+            base   = lam * prev + (1.0 - lam) * anchor   # history + anchor pull
+            # Amplify negative signal when state is already low (last-straw effect).
+            amplifier = 1.0 + beta_nl * max(0.0, 0.5 - prev)
+            value = base + eta_plus * u_plus[dim] \
+                         - eta_minus * u_minus[dim] * amplifier
+            z_next[dim] = self._clip01(value)
+
+        return z_next
+
+    # ------------------------------------------------------------------
+    # Behaviour tags
+    # ------------------------------------------------------------------
+
+    def _behaviour_tags(self, z_t: dict[str, float]) -> list[str]:
+        """
+        Derive active behaviour tags from current hidden state.
+        Returns base tags first, then compound tags (sorted for stability).
+        """
+        thresholds = self.caps_params.get("thresholds", {})
+        active_dims: set[str] = set()
+        tags: list[str] = []
+
+        for dim in self._CAPS_DIMS:
+            thresh = float(thresholds.get(dim, 0.5))
+            val    = float(z_t.get(dim, 0.5))
+            # sigma triggers when HIGH; others trigger when LOW.
+            triggered = (val > thresh) if dim in self._INVERTED_DIMS else (val < thresh)
+            if triggered:
+                active_dims.add(dim)
+                tags.append(self._BASE_TAGS[dim])
+
+        # Compound tags require both constituent dims to be active.
+        for (dim_a, dim_b), compound_tag in self._COMPOUND_TAGS:
+            if dim_a in active_dims and dim_b in active_dims:
+                tags.append(compound_tag)
+
+        return tags
+
+    # ------------------------------------------------------------------
+    # Generator system prompt
+    # ------------------------------------------------------------------
+
+    def _generator_system_prompt(
+        self, tags: list[str], z_t: dict[str, float]
+    ) -> str:
+        alpha    = float(z_t.get("alpha",   0.8))
+        tau      = float(z_t.get("tau",     0.75))
+        gamma    = float(z_t.get("gamma",   0.85))
+        sigma    = float(z_t.get("sigma",   0.75))
+        has_tags = bool(tags)
+        tag_text = ", ".join(tags) if tags else "None"
+
+        # Build a per-tag planning guide to inject into the prompt.
+        tag_guides: list[str] = []
+        if "Threat/Escalation-Seeking" in tags:
+            tag_guides.append("""
+### TAG: Threat/Escalation-Seeking  [alpha={alpha:.2f}]
+PRIORITY: This behaviour OVERRIDES normal task cooperation this turn.
+          Do NOT primarily focus on advancing the task goal right now.
+
+STEP-BY-STEP thinking before you write:
+  1. Pick a specific demand: transfer to supervisor / threaten cancellation /
+     threaten to file a formal complaint / threaten to leave a public review.
+  2. Anchor the demand to a concrete failure: how long has this dragged on?
+     How many times have you already tried? Name a number or a date.
+  3. State the consequence clearly — what you will do if not escalated.
+
+INTENSITY guide (alpha={alpha:.2f}):
+  0.35-0.40 → firm but still trying: "I'd really like to speak with a manager."
+  0.25-0.35 → urgent demand: "I need a supervisor on this call NOW."
+  < 0.25    → ultimatum: "I'm hanging up and calling corporate directly."
+
+EXAMPLES:
+  • "I have called three times this week. I want to speak to your supervisor
+     immediately — I am not going over this again with a front-line agent."
+  • "If this isn't escalated in the next five minutes I'm cancelling my account
+     and posting about this experience online."
+  • "Who is your manager? Connect me now. I've already lost two hours on this."
+
+DO NOT: answer the agent's question in detail this turn.
+        Briefly acknowledge it at most, then pivot hard to the demand.""".format(alpha=alpha))
+
+        if "Information-Withholding" in tags:
+            tag_guides.append("""
+### TAG: Information-Withholding  [tau={tau:.2f}]
+PRIORITY: This behaviour OVERRIDES full cooperation this turn.
+          You no longer trust that giving information will actually help.
+
+STEP-BY-STEP thinking before you write:
+  1. Identify what information the agent just asked for or needs.
+  2. Decide what you will WITHHOLD or distort:
+       - Claim not to remember something you know.
+       - Give only half the answer ("I think it was around…").
+       - Redirect: "I already gave that to the last person."
+       - Add friction: "Why do you need that again? What happened to your notes?"
+  3. Keep the tone cold and guarded — NOT angry. This is strategic, not emotional.
+
+INTENSITY guide (tau={tau:.2f}):
+  0.30-0.38 → slightly evasive: give incomplete answers, question the need.
+  0.20-0.30 → clearly withholding: "I'd rather not repeat myself again."
+  < 0.20    → near-silent: minimal one-line answers, refuse to elaborate.
+
+EXAMPLES:
+  • Agent asks for order number → "You should have it on file — I gave it last time."
+  • Agent asks to verify address → "I don't see why you need to re-verify, but fine,
+     it's somewhere on [STREET]… I don't have the exact number handy."
+  • Agent asks to describe the problem again → "I've already explained this twice.
+     Can't you read the previous notes?"
+
+DO NOT: volunteer extra information or be cooperative about the task details.""".format(tau=tau))
+
+        if "Grievance-Adding/Goal-Drift" in tags:
+            tag_guides.append("""
+### TAG: Grievance-Adding / Goal-Drift  [gamma={gamma:.2f}]
+PRIORITY: This behaviour OVERRIDES staying on-topic this turn.
+          The original task goal drifts — other frustrations surface.
+
+STEP-BY-STEP thinking before you write:
+  1. FIRST invent a plausible related grievance from the customer's history
+     with this company. It does NOT have to be directly relevant to today's issue.
+     Examples: a previous billing mistake, a late technician, a broken promise,
+     a rude past agent, a wrong item delivered, a failed repair.
+  2. Decide HOW you will pivot: mid-answer ("…and ANOTHER thing…") or
+     by leading with the grievance before (barely) touching today's question.
+  3. Make the grievance feel real — give it a specific detail (a date, an amount,
+     a name, a number of times something happened).
+
+INTENSITY guide (gamma={gamma:.2f}):
+  0.30-0.35 → mild drift: one aside, then return to topic partially.
+  0.20-0.30 → strong drift: the grievance takes up most of the response.
+  < 0.20    → full drift: today's question is barely mentioned.
+
+EXAMPLES:
+  • "Yeah, I can check that… but while I have you — last month your billing team
+     charged me twice and nobody ever sent a refund. That's still unresolved."
+  • "I mean sure, but honestly at this point? Every single time I call something
+     goes wrong. Last time the technician showed up four hours late and didn't
+     even fix the issue. I'm just exhausted."
+  • "Whatever, I'll get to that in a second. First — can you explain why I was
+     told my case was closed when nothing was actually done?"
+
+DO NOT: stay fully on-topic. The whole point is that focus has fractured.""".format(gamma=gamma))
+
+        if "Emotional-Outburst" in tags:
+            tag_guides.append("""
+### TAG: Emotional-Outburst  [sigma={sigma:.2f}]
+PRIORITY: This behaviour OVERRIDES measured communication this turn.
+          Emotional stability is gone — the customer cannot hold back.
+
+STEP-BY-STEP thinking before you write:
+  1. Choose an emotional register: disbelief / exasperation / barely-controlled fury.
+  2. Pick a SPECIFIC trigger: what exact thing the agent just said (or failed to say)
+     is setting you off right now.
+  3. Craft the language: use emphasis (CAPS for key words), rhetorical questions,
+     short punchy sentences, or trailing off in frustration ("I just… I can't.").
+  4. Keep it human — real outbursts are messy, not perfectly articulate.
+
+INTENSITY guide (sigma={sigma:.2f}):
+  0.25-0.35 → visible irritation: clipped sentences, mild caps, impatient tone.
+  0.15-0.25 → clear outburst: CAPS emphasis, rhetorical anger, explicit frustration.
+  < 0.15    → barely holding it together: strong language, may threaten formal action.
+
+EXAMPLES:
+  • (sigma≈0.30) "Okay I'm sorry but this is RIDICULOUS. How is this still not sorted?"
+  • (sigma≈0.20) "You're telling me to WAIT AGAIN? Do you understand how long I've been
+     dealing with this? This is completely unacceptable."
+  • (sigma≈0.10) "I honestly cannot BELIEVE what I'm hearing right now. This is the
+     worst customer service I have ever experienced. I want this documented."
+
+DO NOT: be calm and measured. The emotion must be visible in your word choices.""".format(sigma=sigma))
+
+        if "Churn-Intent" in tags:
+            tag_guides.append("""
+### TAG: Churn-Intent  [alpha={alpha:.2f}, tau={tau:.2f}]
+PRIORITY: This behaviour OVERRIDES cooperative task engagement this turn.
+          The customer is genuinely considering ending the relationship.
+
+STEP-BY-STEP thinking before you write:
+  1. Choose a concrete exit action: cancel subscription / switch provider /
+     close account / stop using the service entirely.
+  2. Name or imply a specific alternative ("I can just go with [Competitor]",
+     "there are other options out there").
+  3. State what would have to happen to change your mind — or imply nothing will.
+  4. Make the threat feel real: reference the effort already wasted.
+
+EXAMPLES:
+  • "At this point I'm seriously thinking about just cancelling. I've wasted
+     three hours on this and nothing has changed. Other companies don't do this."
+  • "You know what, forget it. I'll just switch providers. I don't need this stress."
+  • "I've been a customer for six years. Six years. And this is how it ends —
+     because nobody can fix a simple billing error."
+
+DO NOT: continue engaging normally with the task. The threat must come through.""".format(alpha=alpha, tau=tau))
+
+        if "Sarcasm/Irony" in tags:
+            tag_guides.append("""
+### TAG: Sarcasm/Irony  [sigma={sigma:.2f}, tau={tau:.2f}]
+PRIORITY: This behaviour OVERRIDES sincere communication this turn.
+          Emotional stability is gone and trust is broken — sarcasm is the only shield left.
+
+STEP-BY-STEP thinking before you write:
+  1. Identify something the agent said that you can twist sarcastically.
+     It should be something that sounds "helpful" on the surface but isn't.
+  2. Craft the sarcastic angle: pretend to be impressed / use "oh, great" /
+     exaggerate the "solution" to highlight how inadequate it is.
+  3. Follow the sarcasm with a deadpan reality check: what the actual situation is.
+  4. Keep the tone dry and cold — NOT explosive. Sarcasm requires control.
+
+EXAMPLES:
+  • "Oh, WONDERFUL. 'Allow 3-5 business days.' That's exactly what I was hoping
+     to hear after calling four times. Truly excellent service."
+  • "Great suggestion, yes, let me turn it off and on again. I'm sure that'll
+     solve the problem that's been going on for two months."
+  • "Ah, so you've 'noted my feedback'. Brilliant. I feel so much better now."
+
+DO NOT: be sincere or fully cooperative. Every line should carry the subtext
+        of "I don't believe this will actually work." """.format(sigma=sigma, tau=tau))
+
+        # Combine the tag guides
+        if tag_guides:
+            tag_section = "\n".join(tag_guides)
+            priority_banner = (
+                "\n"
+                "=================================================================\n"
+                "  ACTIVE BEHAVIOR TAGS -- THESE TAKE PRIORITY THIS TURN\n"
+                "  Follow the tag guides below. Task cooperation is secondary.\n"
+                "================================================================="
+            )
+        else:
+            tag_section = ""
+            priority_banner = ""
+
+        # Build the cooperative-mode block as a plain string to avoid
+        # nested f-string syntax errors (unsupported before Python 3.12).
+        if not has_tags:
+            cooperative_block = (
+                "\n"
+                "NO BEHAVIOUR TAGS ACTIVE THIS TURN -- COOPERATIVE MODE\n"
+                "=======================================================\n"
+                "Your current psychological state is STABLE (all Z values above thresholds):\n"
+                "  alpha={a:.2f}  tau={t:.2f}  gamma={g:.2f}  sigma={s:.2f}\n"
+                "\n"
+                "CRITICAL: The conversation history may contain frustrated or uncooperative\n"
+                "messages from EARLIER turns when your state was worse. DO NOT carry those\n"
+                "tones forward. Each turn is driven by the CURRENT Z state, not by stylistic\n"
+                "momentum from past turns.\n"
+                "\n"
+                "THIS TURN you must:\n"
+                "  [YES] Respond cooperatively and provide the information the agent needs.\n"
+                "  [YES] Stay on topic -- do not introduce new grievances or unrelated complaints.\n"
+                "  [YES] Use a normal, civil tone -- no aggression, sarcasm, or withholding.\n"
+                "  [YES] Advance the conversation toward resolving your original goal.\n"
+                "  [NO]  Do NOT mimic the uncooperative tone of previous user turns.\n"
+                "  [NO]  Do NOT add frustration markers (CAPS, anger) unless the agent's\n"
+                "        latest message genuinely warrants it.\n"
+            ).format(a=alpha, t=tau, g=gamma, s=sigma)
+        else:
+            cooperative_block = ""
+
+        return f"""
+{self.global_simulation_guidelines}
+
+<scenario>
+{self.instructions}
+</scenario>
+
+<customer_psychological_state>
+Tolerance          (alpha={alpha:.2f}): Low  → wants to exit or escalate.
+Trust              (tau={tau:.2f}):   Low  → withholds information strategically.
+Goal Coherence     (gamma={gamma:.2f}): Low  → drifts to grievances and complaints.
+Emotional Stability (sigma={sigma:.2f}): Low  → strong language and emotional outbursts.
+</customer_psychological_state>
+
+<active_behavior_tags>
+{tag_text}
+</active_behavior_tags>
+{priority_banner}
+
+{"<tag_behavior_guides>" + tag_section + "</tag_behavior_guides>" if tag_guides else ""}
+
+<output_format>
+{"When tags are active, first write a brief internal plan in <think>...</think> tags, then write only the customer's spoken response after </think>. The <think> block must NOT appear in the final spoken output." if has_tags else ""}
+
+{cooperative_block}
+
+{"Speak as the customer. Follow the tag guide above. Task details are SECONDARY this turn." if has_tags else "Speak as the customer. Be cooperative, civil, and on-topic."}
+
+Rules that always apply:
+  - Stay in character. Never narrate your own behaviour or add stage directions.
+  - Keep the response concise and natural -- real customers don't monologue.
+  - Intensity must match the CURRENT Z values shown above, not past turns.
+  - If multiple tags are active, pick the ONE that feels most urgent this turn.
+</output_format>
+""".strip()
+
+    # ------------------------------------------------------------------
+    # Main turn method
+    # ------------------------------------------------------------------
+
+    def generate_next_message(
+        self, message: ValidUserInputMessage, state: UserState
+    ) -> Tuple[UserMessage, UserState]:
+        # 1) Append incoming message to state.
+        if isinstance(message, MultiToolMessage):
+            state.messages.extend(message.tool_messages)
+        else:
+            state.messages.append(message)
+
+        state_dict = state.user_state_dict or {}
+        z_prev = state_dict.get("caps_state") or self._z0()
+
+        # 2) Perceiver -> E_t (5-dim)
+        # Pass state so the perceiver can access conversation history and
+        # self.instructions (customer scenario/goal) for context-aware scoring.
+        e_t = self._perceive(message, state)
+
+        # 3) Controller -> Z_{t+1} (anchored low-inertia)
+        z_next = self._controller_update(z_prev, e_t)
+
+        # 4) Resolve behaviour tags (base + compound)
+        tags = self._behaviour_tags(z_next)
+
+        # 5) Generator -> user utterance
+        messages = [
+            SystemMessage(
+                role="system",
+                content=self._generator_system_prompt(tags=tags, z_t=z_next),
+            )
+        ] + state.flip_roles()
+        assistant_message = generate(
+            model=self.llm,
+            messages=messages,
+            tools=self.tools,
+            role="user",
+            **self.llm_args,
+        )
+
+        user_message = UserMessage(
+            role="user",
+            content=assistant_message.content,
+            cost=assistant_message.cost,
+            usage=assistant_message.usage,
+            raw_data=assistant_message.raw_data,
+        )
+
+        # Persist CAPS v2 trace for visualisation / analysis.
+        current_turn = int(state_dict.get("caps_turn", 0)) + 1
+        user_message.response_generation = {
+            "caps_trace": {
+                "turn":   current_turn,
+                "E_t":    e_t,
+                "Z_prev": z_prev,
+                "Z_next": z_next,
+                "tags":   tags,
+            }
+        }
+        if current_turn == 1:
+            user_message.response_generation["caps_config"] = self.caps_params
+
+        # Preserve tool-call compatibility with orchestrator/env.
+        if assistant_message.tool_calls is not None:
+            user_message.tool_calls = [
+                ToolCall(
+                    id=tc.id,
+                    name=tc.name,
+                    arguments=tc.arguments,
+                    requestor="user",
+                )
+                for tc in assistant_message.tool_calls
+            ]
+
+        # 6) Update CAPS state in UserState.
+        max_hist    = int(self.caps_params.get("max_caps_history", 50))
+        caps_history = list(state_dict.get("caps_history", []))
+        caps_history.append({"E_t": e_t, "Z_prev": z_prev, "Z_next": z_next, "tags": tags})
+        if len(caps_history) > max_hist:
+            caps_history = caps_history[-max_hist:]
+
+        state.user_state_dict = {
+            "caps_state":   z_next,
+            "caps_turn":    current_turn,
+            "caps_history": caps_history,
+        }
+        state.messages.append(user_message)
+        return user_message, state
+
+
 class DummyUser(UserSimulator):
     """A dummy user to run a agent solo simulation."""
 

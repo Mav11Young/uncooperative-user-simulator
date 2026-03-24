@@ -59,7 +59,13 @@ from tau2.domains.multiwoz.environment import (
 from tau2.domains.multiwoz.environment import get_tasks as multiwoz_domain_get_tasks
 from tau2.environment.environment import Environment
 from tau2.user.base import BaseUser
-from tau2.user.user_simulator import DummyUser, UserSimulator, UserSimulatorStateTracker
+from tau2.user.user_simulator import (
+    CAPSUncooperativeUserSimulator,
+    CAPSv2UncooperativeUserSimulator,
+    DummyUser,
+    UserSimulator,
+    UserSimulatorStateTracker,
+)
 from src.tau2.user.prompt_stack_user_simulator.user_simulator import PromptStackUserSimulator
 from src.tau2.user.prompt_stack_user_simulator_v2.user_simulator import PromptStackUserSimulatorV2
 from src.tau2.user.prompt_stack_user_simulator_v3.user_simulator import PromptStackUserSimulatorV3
@@ -229,6 +235,10 @@ try:
     registry = Registry()
     logger.debug("Registering default components...")
     registry.register_user(UserSimulator, "user_simulator")
+    registry.register_user(CAPSUncooperativeUserSimulator, "caps_uncooperative_user_simulator")
+    registry.register_user(CAPSUncooperativeUserSimulator, "caps")
+    registry.register_user(CAPSv2UncooperativeUserSimulator, "caps_v2_uncooperative_user_simulator")
+    registry.register_user(CAPSv2UncooperativeUserSimulator, "caps_v2")
     registry.register_user(UserSimulatorStateTracker, "user_simulator_state_tracker")
     registry.register_user(DummyUser, "dummy_user")
     registry.register_user(PromptStackUserSimulator, "prompt_stack_user_simulator")
