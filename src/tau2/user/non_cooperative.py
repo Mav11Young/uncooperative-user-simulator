@@ -1,7 +1,7 @@
 import json
 import os
 import random
-from typing import List, Union, Optional
+from typing import List, Dict, Set, Tuple, Union, Optional
 from loguru import logger
 from dotenv import load_dotenv
 
@@ -16,10 +16,384 @@ load_dotenv()
 # Configuration
 API_KEY = os.getenv("API_KEY")
 API_BASE = os.getenv("API_BASE")
-MODEL = os.getenv("MODEL", "gpt-4.1")
+# Functional LLM for non-cooperative modules:
+# - prefer FUNCTIONAL_MODEL (explicit control)
+# - fallback to AGENT_MODEL_NAME (align with agent model by default)
+# - fallback to MODEL
+# - default to agent model qwen3-moe-235b
+MODEL = os.getenv(
+    "FUNCTIONAL_MODEL",
+    os.getenv("AGENT_MODEL_NAME", os.getenv("MODEL", "qwen3-moe-235b")),
+)
 
 # Persona Hub Path - using relative path from project root
 PERSONA_HUB_PATH = os.path.join(os.getcwd(), "persona-hub", "data", "persona.jsonl")
+
+
+# =============================================================================
+# Information Sharding & Dialogue State Tracker (DST)
+# =============================================================================
+# Following the paper's §B.2 and §3.2:
+#   - shard_user_goal(): splits user goal into atomic information pieces
+#   - DialogueStateTracker: tracks which pieces have been conveyed per turn
+#   - Rest Provider: augments utterance with remaining pieces when dialog ends
+#   - Ending Verifier: prevents premature termination
+# =============================================================================
+
+def shard_user_goal(
+    user_instructions: UserInstructions,
+    model: str = MODEL,
+) -> List[str]:
+    """
+    Split user goal into atomic information pieces for DST tracking.
+    
+    For τ-bench (unstructured text goals), uses LLM sharding following
+    Laban et al. (2025). Each piece should be a single fact, constraint,
+    or intent that the user needs to convey during the dialogue.
+    """
+    goal_text = ""
+    if isinstance(user_instructions, StructuredUserInstructions):
+        goal_text = str(user_instructions)
+    else:
+        goal_text = str(user_instructions)
+
+    prompt = f"""You are an information extraction expert for task-oriented dialogues.
+
+Given a user's goal description for a customer service interaction, break it down into 
+individual, atomic "information pieces" — each representing ONE fact, constraint, intent, 
+or request that the user needs to communicate to the agent during the conversation.
+
+[User Goal]
+{goal_text}
+
+Rules:
+1. Each piece should be self-contained and represent exactly ONE piece of information.
+2. Include: user identity info, specific requests, constraints, preferences, conditions.
+3. Do NOT include meta-instructions about HOW to communicate (e.g., "be polite").
+4. Do NOT duplicate information across pieces.
+5. Keep each piece concise (one short sentence or phrase).
+6. Order pieces roughly by the order they would naturally come up in conversation.
+
+Output Format:
+Return ONLY a JSON list of strings. Each string is one information piece.
+Example: ["User ID is john_doe_123", "Wants to cancel flight reservation XYZ", "Reason for cancellation is change of plan", "Prefers refund to original payment method"]"""
+
+    try:
+        response = generate(
+            model=model,
+            messages=[
+                SystemMessage(role="system", content="You are an information extraction expert."),
+                UserMessage(role="user", content=prompt),
+            ],
+            response_format={"type": "json_object"},
+        )
+        content = response.content.strip()
+        result = json.loads(content)
+
+        pieces: List[str] = []
+        if isinstance(result, list):
+            pieces = [str(p) for p in result]
+        elif isinstance(result, dict):
+            for val in result.values():
+                if isinstance(val, list):
+                    pieces = [str(p) for p in val]
+                    break
+
+        if not pieces:
+            logger.warning("Failed to shard user goal into pieces. Falling back to single piece.")
+            return [goal_text]
+
+        logger.info(f"Sharded user goal into {len(pieces)} information pieces.")
+        logger.debug(f"Information pieces: {pieces}")
+        return pieces
+
+    except Exception as e:
+        logger.error(f"Error sharding user goal: {e}")
+        return [goal_text]
+
+
+class DialogueStateTracker:
+    """
+    Tracks which information pieces from the user goal have been conveyed
+    during the dialogue. Implements the DST from the paper's §B.2.
+    
+    Key responsibilities:
+    - update(): after each user utterance, identify newly conveyed pieces
+    - augment_with_remaining(): when dialog is ending, inject missing pieces
+    - check_ending(): verify if it's appropriate to end the conversation
+    """
+
+    def __init__(self, information_pieces: List[str], model: str = MODEL):
+        self.all_pieces = information_pieces
+        self.conveyed_indices: Set[int] = set()
+        self.model = model
+
+    @property
+    def remaining_pieces(self) -> List[Tuple[int, str]]:
+        """Return (index, piece) pairs for pieces not yet conveyed."""
+        return [
+            (i, p) for i, p in enumerate(self.all_pieces)
+            if i not in self.conveyed_indices
+        ]
+
+    @property
+    def all_conveyed(self) -> bool:
+        """Whether all information pieces have been conveyed."""
+        return len(self.conveyed_indices) == len(self.all_pieces)
+
+    @property
+    def remaining_count(self) -> int:
+        return len(self.all_pieces) - len(self.conveyed_indices)
+
+    def update(self, dialogue_history: str, user_utterance: str) -> List[int]:
+        """
+        After a user utterance, identify which information pieces were
+        newly conveyed in this turn. Uses the prompt from paper Listing 3.
+        
+        Returns the list of newly conveyed piece indices.
+        """
+        if self.all_conveyed:
+            return []
+
+        remaining = self.remaining_pieces
+        if not remaining:
+            return []
+
+        numbered_options = "\n".join(
+            f"{idx + 1}. {piece}" for idx, piece in remaining
+        )
+        # Map display numbers (1-based) back to real indices
+        display_to_real = {
+            display_num: real_idx
+            for display_num, (real_idx, _) in enumerate(remaining, start=1)
+        }
+
+        prompt = f"""The following dialogue history shows a task-oriented conversation between the user and the agent aimed at achieving the user's goal.
+
+{dialogue_history}
+And this is the reply of user
+
+{user_utterance}
+Based on the given dialogue history and user reply, select the numbers of the information pieces that were explicitly provided during the user's reply.
+Available information pieces:
+{numbered_options}
+Select the numbers (e.g., [1, 3, 5]) of the information that was mentioned or discussed in the conversation.
+If none of the listed pieces were mentioned, return an empty list: []"""
+
+        try:
+            response = generate(
+                model=self.model,
+                messages=[
+                    SystemMessage(role="system", content="You are a dialogue state tracker."),
+                    UserMessage(role="user", content=prompt),
+                ],
+            )
+            content = response.content.strip()
+
+            # Parse the list of selected numbers
+            start = content.find("[")
+            end = content.rfind("]")
+            if start != -1 and end != -1 and end > start:
+                selected = json.loads(content[start:end + 1])
+            else:
+                selected = []
+
+            newly_conveyed_real: List[int] = []
+            for num in selected:
+                num = int(num)
+                if num in display_to_real:
+                    real_idx = display_to_real[num]
+                    if real_idx not in self.conveyed_indices:
+                        self.conveyed_indices.add(real_idx)
+                        newly_conveyed_real.append(real_idx)
+
+            if newly_conveyed_real:
+                logger.debug(
+                    f"DST: Newly conveyed pieces: {newly_conveyed_real}, "
+                    f"remaining: {self.remaining_count}/{len(self.all_pieces)}"
+                )
+            return newly_conveyed_real
+
+        except Exception as e:
+            logger.error(f"DST update error: {e}")
+            return []
+
+    def mark_as_unsent(self, indices: List[int]) -> None:
+        """
+        Mark pieces as not yet conveyed (used by Incomplete Utterance
+        truncation to ensure truncated info gets re-communicated).
+        """
+        for idx in indices:
+            self.conveyed_indices.discard(idx)
+
+    def augment_with_remaining(
+        self, dialogue_history: str, utterance: str
+    ) -> str:
+        """
+        When the user is about to end the dialogue but information pieces
+        remain, augment the utterance with the remaining pieces.
+        Implements the "Rest Provider" from paper Listing 4.
+        """
+        if self.all_conveyed:
+            return utterance
+
+        remaining = self.remaining_pieces
+        remaining_list = [piece for _, piece in remaining]
+
+        prompt = f"""This dialogue is a task-oriented conversation between the user and the agent to achieve the user goal.
+ {dialogue_history}
+And the user responded as follows:
+ {utterance}
+Keep the content of the current utterance intact while adding information from the given {json.dumps(remaining_list, ensure_ascii=False)} into a new sentence.
+The utterance should be natural in the context of the dialogue history, and the additional information should only come from {json.dumps(remaining_list, ensure_ascii=False)}.
+Just generate the utterance, not a single word."""
+
+        try:
+            response = generate(
+                model=self.model,
+                messages=[
+                    SystemMessage(role="system", content="You are a helpful dialogue assistant."),
+                    UserMessage(role="user", content=prompt),
+                ],
+            )
+            augmented = response.content.strip()
+            # Mark all remaining as conveyed
+            for idx, _ in remaining:
+                self.conveyed_indices.add(idx)
+            logger.info(
+                f"DST Rest Provider: augmented utterance with {len(remaining)} remaining pieces."
+            )
+            return augmented
+        except Exception as e:
+            logger.error(f"DST augment_with_remaining error: {e}")
+            return utterance
+
+    def check_ending(self, dialogue_history: str, user_utterance: str) -> bool:
+        """
+        Ending Verifier: check whether it is appropriate for the user to
+        end the conversation, even if all info has been delivered.
+        Returns True if the user IS trying to end and it IS valid to end.
+        Implements the logic from paper Listing 5.
+        """
+        prompt = f"""Based on the given dialogue history and the subsequent user utterance, determine whether the user's utterance implies an intention to end the conversation, or whether there is still room for the conversation to continue.
+
+{dialogue_history}
+
+{user_utterance}
+Return True if the user is attempting to end the conversation. Otherwise, return False.
+Rules:
+1. If the user utterance contains the word "please go ahead", the conversation is not yet to be end.
+2. A conversation is considered truly over only if the user's utterance implies solely that they are thanking the agent or that they want to stop the conversation out of anger. If there is still any instruction to proceed or a question remaining, the conversation is not yet finished."""
+
+        try:
+            response = generate(
+                model=self.model,
+                messages=[
+                    SystemMessage(role="system", content="You are a dialogue ending evaluator."),
+                    UserMessage(role="user", content=prompt),
+                ],
+            )
+            content = response.content.strip().lower()
+            return "true" in content
+        except Exception as e:
+            logger.error(f"DST check_ending error: {e}")
+            return True
+
+
+# =============================================================================
+# Incomplete Utterance Behavior (Type 4)
+# =============================================================================
+# Following the paper's §3.2 and §C.4:
+#   - Mode 1: Extremely Brief Utterances (style transfer with few-shot pool)
+#   - Mode 2: Prematurely Sent Messages (random truncation)
+# =============================================================================
+
+# Built-in Incomplete Utterance Pool from the paper's Table 8 (LMSYS/WildChat).
+# In production, this should be loaded from a file with more examples.
+INCOMPLETE_UTTERANCE_POOL = [
+    "modify it to work wih float.",
+    "Give me links to these sites",
+    "best team in the league",
+    "network design for A100 GPU",
+    "Hi ther",
+    "tell me more about youself",
+    "If iy would have to be a girl?",
+    "how can i integrate aiinto my lms website",
+    "helpe me udnerstand the organ transplant funding landscape.",
+    "Then, p rovide me with those needed revised paragraphs",
+    "fitness youtube short content ideas",
+    "adam ol",
+    "But it appears that the thief",
+    "And then she",
+    "rewrite the below",
+    "Types of raspberry",
+    "the stock MKC",
+    "can u help with smth",
+    "wht about the pricing",
+    "book me a flght tmrw",
+    "i need to chng my addres",
+    "cancel it pls",
+    "ya thats fine",
+    "nah try again",
+    "ok do that one",
+]
+
+
+def apply_incomplete_style_transfer(
+    utterance: str,
+    pool: List[str] = None,
+    model: str = MODEL,
+) -> str:
+    """
+    Mode 1: Transform a collaborative utterance into an extremely brief,
+    fragmented style using few-shot examples from the Incomplete Utterance Pool.
+    Implements the style transfer from paper Listing 16.
+    """
+    if pool is None:
+        pool = INCOMPLETE_UTTERANCE_POOL
+
+    examples = random.sample(pool, min(5, len(pool)))
+    sentence_list = "\n".join(f'"{ex}"' for ex in examples)
+
+    prompt = f"""The given sentences are incomplete sentences. An incomplete and roughly written user utterance.
+
+{sentence_list}
+Revise the following sentence to match their style while preserving the provided information:
+
+{utterance}"""
+
+    try:
+        response = generate(
+            model=model,
+            messages=[
+                SystemMessage(role="system", content="You are a style transfer assistant."),
+                UserMessage(role="user", content=prompt),
+            ],
+        )
+        result = response.content.strip()
+        if result:
+            logger.info(f"Incomplete style transfer: '{utterance}' -> '{result}'")
+            return result
+        return utterance
+    except Exception as e:
+        logger.error(f"Error in incomplete style transfer: {e}")
+        return utterance
+
+
+def truncate_utterance(utterance: str) -> str:
+    """
+    Mode 2: Simulate a prematurely sent message by truncating the
+    utterance at a random position (30%-80% of length).
+    """
+    if len(utterance) < 10:
+        return utterance
+
+    min_cut = int(len(utterance) * 0.3)
+    max_cut = int(len(utterance) * 0.8)
+    cut_point = random.randint(min_cut, max_cut)
+    truncated = utterance[:cut_point]
+    logger.info(f"Truncated utterance at position {cut_point}/{len(utterance)}: '{truncated}'")
+    return truncated
 
 
 def augment_with_unavailable_service(
@@ -155,7 +529,7 @@ def sample_persona(path: str = PERSONA_HUB_PATH) -> str:
         return "A generic user"
 
 
-def generate_tangential_utterance(persona: str, user_goal: str, model: str = "gpt-4o-mini") -> str:
+def generate_tangential_utterance(persona: str, user_goal: str, model: str = MODEL) -> str:
     """
     Generate a tangential utterance based on the persona and current user goal.
     """
@@ -200,9 +574,9 @@ def generate_tangential_utterance(persona: str, user_goal: str, model: str = "gp
 
 
 def check_tangential_response(
-    agent_response: str, 
-    tangential_utterance: str, 
-    model: str = "gpt-4.1"
+    agent_response: str,
+    tangential_utterance: str,
+    model: str = MODEL,
 ) -> bool:
     """
     Check if the agent responded to the tangential utterance.
@@ -232,7 +606,7 @@ def check_tangential_response(
         return True # Default to True to avoid false complaints
 
 
-def generate_complaint(tangential_utterance: str, model: str = "gpt-4.1") -> str:
+def generate_complaint(tangential_utterance: str, model: str = MODEL) -> str:
     """
     Generate a complaint about being ignored.
     """
@@ -261,10 +635,10 @@ def generate_complaint(tangential_utterance: str, model: str = "gpt-4.1") -> str
 # --- Impatience Behavior ---
 
 def check_impatience_triggers(
-    agent_response: str, 
-    user_goal_status: str, 
+    agent_response: str,
+    user_goal_status: str,
     last_user_action: str = "",
-    model: str = "gpt-4.1"
+    model: str = MODEL,
 ) -> bool:
     """
     Check for impatience triggers:
@@ -322,7 +696,7 @@ def check_impatience_triggers(
         return False
 
 
-def generate_impatience_utterance(context: str, model: str = "gpt-4.1") -> str:
+def generate_impatience_utterance(context: str, model: str = MODEL) -> str:
     """
     Generate an impatient utterance based on context.
     Acts: Belligerent, Threat, Urge.
@@ -354,7 +728,7 @@ def generate_impatience_utterance(context: str, model: str = "gpt-4.1") -> str:
         return "This is taking too long."
 
 
-def apply_cynical_style(utterance: str, model: str = "gpt-4.1") -> str:
+def apply_cynical_style(utterance: str, model: str = MODEL) -> str:
     """
     Rewrite the utterance to have a cynical/frustrated tone.
     """

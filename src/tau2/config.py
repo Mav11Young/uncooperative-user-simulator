@@ -47,19 +47,12 @@ API_PORT = 8000
 # VLLM - Local model configuration
 # Map model names to their local paths
 LOCAL_MODEL_PATHS = {
-    "qwen-2.5-72b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-72B-Instruct",
-    "qwen-2.5-32b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-32B-Instruct",
-    "qwen-2.5-14b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-14B-Instruct",
-    "qwen-2.5-7b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-7B-Instruct",
-    "qwen-2.5-3b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-3B-Instruct",
-    "qwen-2.5-1.5b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-1.5B-Instruct",
-    "qwen-2.5-0.5b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-0.5B-Instruct",
-    "qwen3-4b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-4B",
-    "qwen3-8b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-8B",
-    "qwen3-14b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-14B",
-    "qwen3-32b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-32B",
-    "qwen3-moe-30b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-30B-A3B-Instruct-2507",
-    "qwen3-moe-235b": "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-235B-A22B-Instruct-2507"
+    "qwen3-4b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-4B",
+    "qwen3-8b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-8B",
+    "qwen3-14b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-14B",
+    "qwen3-32b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-32B",
+    "qwen3-moe-30b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "qwen3-moe-235b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-235B-A22B-Instruct-2507"
 }
 
 # Map model names to the model identifier expected by vLLM server
@@ -72,13 +65,13 @@ VLLM_MODEL_NAMES = {
     "qwen-2.5-7b": None,
     "qwen-2.5-3b": None,
     "qwen-2.5-1.5b": None,
-    "qwen-2.5-0.5b": None,   
-    "qwen3-4b": None,
-    "qwen3-8b": None,
-    "qwen3-14b": None,
-    "qwen3-32b": None,
-    "qwen3-moe-30b": None,
-    "qwen3-moe-235b": None
+    "qwen-2.5-0.5b": None,  
+    "qwen3-4b": "qwen3-4b",
+    "qwen3-8b": "qwen3-8b",
+    "qwen3-14b": "qwen3-14b",
+    "qwen3-32b": "qwen3-32b",
+    "qwen3-moe-30b": "qwen3-moe-30b",
+    "qwen3-moe-235b": "qwen3-moe-235b"
 }
 
 # Pricing configuration for local models (RMB per 1K tokens)
@@ -103,6 +96,6 @@ LOCAL_MODEL_PRICING_RMB = {
 RMB_TO_USD_EXCHANGE_RATE = 0.14
 
 # VLLM server configuration
-VLLM_API_BASE_AGENT = "http://localhost:8000/v1"  # Default vLLM OpenAI-compatible API endpoint
+VLLM_API_BASE_AGENT = "http://localhost:8006/v1"  # Default vLLM OpenAI-compatible API endpoint
 VLLM_API_BASE_USER = "http://localhost:8007/v1"  # Default vLLM OpenAI-compatible API endpoint
 VLLM_TIMEOUT = 60  # Timeout in seconds for vLLM requests

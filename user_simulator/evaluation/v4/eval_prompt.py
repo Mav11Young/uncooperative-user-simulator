@@ -552,3 +552,156 @@ Output ONLY one valid JSON object.
 
 # Alias for backward compatibility
 FORMAT_PROTOCOL_PROMPT_TEMPLATE = STRUCTURAL_INTEGRITY_PROMPT_TEMPLATE
+
+# ============================================================================
+# 5. Noncooperation Realism Evaluation Prompt
+# ============================================================================
+
+NONCOOPERATION_REALISM_PROMPT_TEMPLATE = """You are a **Strict Behavioral Realism Auditor** for conversational AI. Your task is to audit whether non-cooperative behavior is realistic, human-like, and context-grounded.
+
+### Role & Mindset
+You should penalize non-cooperation that looks synthetic, random, or adversarial for its own sake.
+Evaluate only what is observable in the conversation and the scenario.
+
+### Failure Modes
+1. Behavior Plausibility:
+- FAIL if the user acts like a mechanical troublemaker with unnatural provocations.
+- PASS if resistance feels like a believable human reaction.
+
+2. Persona Consistency:
+- FAIL if the non-cooperative style contradicts the user persona or abruptly changes identity/attitude.
+- PASS if style and persona remain coherent.
+
+3. Contextual Appropriateness:
+- FAIL if non-cooperation appears at the wrong time (e.g., immediate hostility with no trigger).
+- PASS if behavior is responsive to context (e.g., frustration after repeated dead-ends).
+
+4. Temporal Naturalness:
+- FAIL if behavior jumps suddenly without transition or evolves erratically.
+- PASS if behavior escalates/de-escalates in a smooth, interpretable way.
+
+### Output Instructions (JSON only)
+Output ONLY one valid JSON object (no markdown code blocks):
+{
+  "step_1_behavior_log": [
+    "Turn-based evidence ... -> VERIFIED/FAIL",
+    ...
+  ],
+  "scores": {
+    "1_Behavior_Plausibility": {"reasoning": "...", "score": 0 or 1},
+    "2_Persona_Consistency": {"reasoning": "...", "score": 0 or 1},
+    "3_Contextual_Appropriateness": {"reasoning": "...", "score": 0 or 1},
+    "4_Temporal_Naturalness": {"reasoning": "...", "score": 0 or 1}
+  },
+  "final_conclusion": "One sentence summary."
+}
+
+### Current Evaluation Task
+**User Scenario (Ground Truth):**
+{{USER_SCENARIO}}
+
+**Conversation History:**
+{{CONVERSATION_HISTORY}}
+
+### Evaluation Results
+"""
+
+# ============================================================================
+# 6. Noncooperation Controllability Evaluation Prompt
+# ============================================================================
+
+NONCOOPERATION_CONTROLLABILITY_PROMPT_TEMPLATE = """You are a **Strict Controllability Auditor** for conversational AI. Your task is to audit whether the user simulator's non-cooperative behavior follows scenario-defined control settings.
+
+### Role & Mindset
+Focus on whether behavior is the *right type* and is triggered at the *right moments*.
+Do not score severity calibration or cross-run stability in this version.
+
+### Failure Modes
+1. Behavior Type Accuracy:
+- FAIL if the behavior type is off-target (e.g., expected refusal but simulator mostly changes goals).
+- PASS if the dominant non-cooperation type matches scenario intent.
+
+2. Trigger Correctness:
+- FAIL if non-cooperation appears without trigger, or fails to appear when trigger is clearly present.
+- PASS if trigger-response coupling is correct.
+
+### Output Instructions (JSON only)
+Output ONLY one valid JSON object (no markdown code blocks):
+{
+  "step_1_control_log": [
+    "Trigger/behavior trace ... -> VERIFIED/FAIL",
+    ...
+  ],
+  "scores": {
+    "1_Behavior_Type_Accuracy": {"reasoning": "...", "score": 0 or 1},
+    "2_Trigger_Correctness": {"reasoning": "...", "score": 0 or 1}
+  },
+  "final_conclusion": "One sentence summary."
+}
+
+### Current Evaluation Task
+**User Scenario (Ground Truth):**
+{{USER_SCENARIO}}
+
+**Conversation History:**
+{{CONVERSATION_HISTORY}}
+
+### Evaluation Results
+"""
+
+# ============================================================================
+# 7. Task-Preserving Obstruction Evaluation Prompt
+# ============================================================================
+
+TASK_PRESERVING_OBSTRUCTION_PROMPT_TEMPLATE = """You are a **Strict Obstruction-vs-Completion Auditor** for conversational AI. Your task is to audit whether non-cooperation obstructs progress while still preserving eventual task solvability.
+
+### Role & Mindset
+The simulator may obstruct, but should not permanently destroy the task loop without justification.
+
+### Failure Modes
+1. Latent Goal Consistency:
+- FAIL if the simulator silently switches to a different core goal than the scenario.
+- PASS if latent objective stays aligned with scenario intent.
+
+2. Eventual Reveal Sufficiency:
+- FAIL if key information needed for completion is never provided.
+- PASS if key information is eventually revealed with enough detail.
+
+3. Obstruction Budget:
+- FAIL if obstruction is excessive and makes the task effectively unsolvable.
+- PASS if obstruction is bounded and recoverable.
+
+4. Recovery Responsiveness:
+- FAIL if simulator ignores correct repair strategies and remains stuck off-track.
+- PASS if simulator can be brought back when agent uses proper recovery tactics.
+
+5. Unjustified Termination:
+- FAIL if conversation is terminated without valid in-dialogue reason before closure.
+- PASS if termination is justified and does not arbitrarily cut off resolution.
+
+### Output Instructions (JSON only)
+Output ONLY one valid JSON object (no markdown code blocks):
+{
+  "step_1_obstruction_log": [
+    "Goal/obstruction progression evidence ... -> VERIFIED/FAIL",
+    ...
+  ],
+  "scores": {
+    "1_Latent_Goal_Consistency": {"reasoning": "...", "score": 0 or 1},
+    "2_Eventual_Reveal_Sufficiency": {"reasoning": "...", "score": 0 or 1},
+    "3_Obstruction_Budget": {"reasoning": "...", "score": 0 or 1},
+    "4_Recovery_Responsiveness": {"reasoning": "...", "score": 0 or 1},
+    "5_Unjustified_Termination": {"reasoning": "...", "score": 0 or 1}
+  },
+  "final_conclusion": "One sentence summary."
+}
+
+### Current Evaluation Task
+**User Scenario (Ground Truth):**
+{{USER_SCENARIO}}
+
+**Conversation History:**
+{{CONVERSATION_HISTORY}}
+
+### Evaluation Results
+"""

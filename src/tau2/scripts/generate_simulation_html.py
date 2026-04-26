@@ -197,6 +197,42 @@ def _format_caps_trace_html(trace: Dict[str, Any]) -> str:
             f"<span class='trace-value'>{_escape(raw_e)}</span></div>"
         )
 
+    # Optional v3 DST snapshot rendering.
+    raw_dst_slots = trace.get("dst_slots") or {}
+    dst_slots = raw_dst_slots if isinstance(raw_dst_slots, dict) else {}
+    dst_rows = []
+    for slot_name, slot_state in sorted(dst_slots.items(), key=lambda kv: kv[0]):
+        s = slot_state if isinstance(slot_state, dict) else {}
+        active_badge = "active" if bool(s.get("is_active", False)) else ""
+        dst_rows.append(
+            "<tr>"
+            f"<td>{_escape(slot_name)}</td>"
+            f"<td>{_escape(s.get('status', ''))}</td>"
+            f"<td>{_escape(s.get('perturbation_type', ''))}</td>"
+            f"<td>{_escape(s.get('perturbation_phase', ''))}</td>"
+            f"<td>{_escape(s.get('armed_turn', ''))}</td>"
+            f"<td>{_escape(s.get('surfaced_turn', ''))}</td>"
+            f"<td>{_escape(s.get('surface_value', ''))}</td>"
+            f"<td>{_escape(s.get('true_value', ''))}</td>"
+            f"<td>{_escape(active_badge)}</td>"
+            "</tr>"
+        )
+    dst_table_html = ""
+    if dst_rows:
+        dst_table_html = (
+            "<div class='trace-header'><span class='trace-label'>dst_slots</span>"
+            "<span class='trace-value'>(per-slot state at this user turn)</span></div>"
+            "<div class='dst-scroll'>"
+            "<table class='trace-table dst-table'>"
+            "<thead><tr>"
+            "<th>slot</th><th>status</th><th>type</th><th>phase</th>"
+            "<th>armed</th><th>surfaced</th><th>surface_value</th><th>true_value</th><th>active</th>"
+            "</tr></thead>"
+            f"<tbody>{''.join(dst_rows)}</tbody>"
+            "</table>"
+            "</div>"
+        )
+
     return (
         "<div class='caps-trace'>"
         f"<div class='trace-header'><span class='trace-label'>turn</span><span class='trace-value'>{_escape(trace.get('turn'))}</span></div>"
@@ -206,11 +242,38 @@ def _format_caps_trace_html(trace: Dict[str, Any]) -> str:
         f"<tbody>{''.join(rows)}</tbody>"
         "</table>"
         f"<div class='trace-header'><span class='trace-label'>tags</span><span class='trace-tags'>{tag_html}</span></div>"
+        f"{dst_table_html}"
         "</div>"
     )
 
 
-def _render_simulation_block(sim, sim_idx: int) -> str:
+def _format_task_background_html(task: Any) -> str:
+    if task is None:
+        return ""
+    scenario = getattr(task, "user_scenario", None)
+    if scenario is None:
+        return ""
+    persona = getattr(scenario, "persona", None)
+    instructions = getattr(scenario, "instructions", None)
+    persona_html = (
+        f"<div class='scenario-item'><b>Persona:</b><div class='scenario-text'>{_escape(persona)}</div></div>"
+        if persona
+        else "<div class='scenario-item'><b>Persona:</b><div class='scenario-text muted'>None</div></div>"
+    )
+    instr_html = (
+        f"<div class='scenario-item'><b>Instructions:</b><pre>{_escape(instructions)}</pre></div>"
+        if instructions is not None
+        else "<div class='scenario-item'><b>Instructions:</b><div class='scenario-text muted'>None</div></div>"
+    )
+    return (
+        "<details class='scenario-box' open>"
+        "<summary>Task Background (User Scenario)</summary>"
+        f"{persona_html}{instr_html}"
+        "</details>"
+    )
+
+
+def _render_simulation_block(sim, sim_idx: int, task: Any = None) -> str:
     caps_turns = _extract_caps_turns(sim.messages)
 
     # Auto-detect hidden-state dimension names from the first available trace.
@@ -253,6 +316,7 @@ def _render_simulation_block(sim, sim_idx: int) -> str:
         )
 
     chart_id = f"caps_chart_{sim_idx}"
+    scenario_html = _format_task_background_html(task)
     return f"""
 <section class="sim-block">
   <h2>Simulation #{sim_idx + 1} | task={_escape(sim.task_id)} | trial={_escape(sim.trial)}</h2>
@@ -261,10 +325,12 @@ def _render_simulation_block(sim, sim_idx: int) -> str:
     <span>reward: {_escape(sim.reward_info.reward if sim.reward_info else "N/A")}</span>
     <span>duration: {_escape(sim.duration)}</span>
   </div>
+  {scenario_html}
   <div class="chart-wrap">
     <canvas id="{chart_id}" width="980" height="260"></canvas>
   </div>
-  <table>
+  <div class="sim-table-wrap">
+  <table class="sim-table" data-resizable="true">
     <thead>
       <tr><th>turn_idx</th><th>role</th><th>content</th><th>caps trace</th></tr>
     </thead>
@@ -272,6 +338,7 @@ def _render_simulation_block(sim, sim_idx: int) -> str:
       {''.join(rows)}
     </tbody>
   </table>
+  </div>
 </section>
 <script>
 (function() {{
@@ -343,8 +410,10 @@ def _render_detail_html(results: Results, source_file: str) -> str:
     info = results.info
     user_llm_args = info.user_info.llm_args or {}
     caps_params = user_llm_args.get("caps_params_effective") or user_llm_args.get("caps_params")
+    task_map = {str(t.id): t for t in (results.tasks or [])}
     sim_blocks = [
-        _render_simulation_block(sim, idx) for idx, sim in enumerate(results.simulations)
+        _render_simulation_block(sim, idx, task=task_map.get(str(sim.task_id)))
+        for idx, sim in enumerate(results.simulations)
     ]
     return f"""<!doctype html>
 <html>
@@ -364,7 +433,7 @@ def _render_detail_html(results: Results, source_file: str) -> str:
       --tool: #b45309;
     }}
     body {{ font-family: "Segoe UI", Tahoma, sans-serif; margin: 0; background: var(--bg); color: var(--text); }}
-    .wrap {{ max-width: 1280px; margin: 20px auto; padding: 0 16px 28px; }}
+    .wrap {{ width: min(96vw, 1800px); max-width: 1800px; margin: 20px auto; padding: 0 16px 28px; }}
     h1 {{ margin: 0 0 8px; }}
     .top-meta {{ background: var(--panel); border: 1px solid var(--line); padding: 14px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.03); }}
     .meta-grid {{ display: grid; grid-template-columns: repeat(2, minmax(260px, 1fr)); gap: 8px 16px; margin-bottom: 12px; }}
@@ -382,26 +451,51 @@ def _render_detail_html(results: Results, source_file: str) -> str:
     .sim-block h2 {{ margin: 0 0 8px; font-size: 18px; }}
     .meta {{ display: flex; flex-wrap: wrap; gap: 10px; color: var(--sub); margin-bottom: 8px; }}
     .meta span {{ padding: 4px 8px; background: #f3f4f6; border-radius: 999px; }}
+    .sim-table-wrap {{ overflow-x: auto; width: 100%; border: 1px solid #eef2f7; border-radius: 8px; margin-top: 10px; }}
     table {{ width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; background: #fff; }}
     th, td {{ border: 1px solid #edf0f3; padding: 8px; vertical-align: top; font-size: 13px; }}
     th {{ background: #f9fafb; text-align: left; }}
-    td:nth-child(1) {{ width: 70px; }}
-    td:nth-child(2) {{ width: 90px; }}
-    td:nth-child(3) {{ width: 52%; white-space: pre-wrap; word-break: break-word; }}
-    td:nth-child(4) {{ width: 34%; white-space: pre-wrap; word-break: break-word; }}
+    .sim-table {{ min-width: 1400px; margin-top: 0; table-layout: fixed; }}
+    .sim-table th, .sim-table td {{ min-width: 80px; }}
+    .sim-table th:nth-child(1), .sim-table td:nth-child(1) {{ width: 90px; }}
+    .sim-table th:nth-child(2), .sim-table td:nth-child(2) {{ width: 120px; }}
+    .sim-table th:nth-child(3), .sim-table td:nth-child(3) {{ width: 45%; white-space: pre-wrap; word-break: break-word; }}
+    .sim-table th:nth-child(4), .sim-table td:nth-child(4) {{ width: 43%; white-space: pre-wrap; word-break: break-word; }}
+    .sim-table th {{ position: relative; user-select: none; }}
+    .sim-table .col-resizer {{
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 8px;
+      height: 100%;
+      cursor: col-resize;
+      touch-action: none;
+    }}
+    .sim-table .col-resizer:hover {{ background: rgba(15, 118, 110, 0.18); }}
+    .sim-table .is-resizing {{ background: #f0fdfa; }}
     .chart-wrap {{ margin-top: 8px; margin-bottom: 10px; }}
+    .scenario-box {{ margin: 8px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfdff; padding: 8px 10px; }}
+    .scenario-box summary {{ cursor: pointer; font-weight: 600; color: var(--accent); margin-bottom: 6px; }}
+    .scenario-item {{ margin: 6px 0; }}
+    .scenario-text {{ white-space: pre-wrap; word-break: break-word; line-height: 1.45; }}
+    .scenario-item pre {{ margin: 4px 0 0; padding: 10px; white-space: pre-wrap; word-break: break-word; background: #0b1020; color: #d1e5ff; border-radius: 8px; }}
+    .muted {{ color: var(--sub); }}
     .role-pill {{ padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; }}
     .role-user {{ background: var(--user); }}
     .role-assistant {{ background: var(--assistant); }}
     .role-tool {{ background: var(--tool); }}
     .msg-content {{ line-height: 1.45; }}
-    .caps-trace {{ font-size: 12px; }}
+    .caps-trace {{ font-size: 12px; max-width: 100%; }}
     .trace-header {{ display:flex; justify-content: space-between; gap:8px; margin-bottom:3px; }}
     .trace-label {{ color: var(--sub); font-weight: 600; }}
     .trace-value {{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }}
     .trace-table {{ width:100%; border-collapse: collapse; margin:4px 0 2px; }}
     .trace-table th, .trace-table td {{ border:1px solid #e5e7eb; padding:2px 4px; text-align:left; }}
     .trace-table th {{ background:#f9fafb; }}
+    .dst-scroll {{ overflow-x: auto; width: 100%; border: 1px solid #eef2f7; border-radius: 6px; }}
+    .dst-table {{ min-width: 980px; table-layout: auto; margin: 0; }}
+    .dst-table th, .dst-table td {{ white-space: nowrap; padding: 4px 6px; }}
+    .dst-table td:nth-child(7), .dst-table td:nth-child(8) {{ white-space: pre-wrap; word-break: break-word; min-width: 180px; }}
     .tag {{ display: inline-block; margin-right: 6px; margin-top: 3px; padding: 2px 8px; border-radius: 999px; background: #ecfeff; color: #0f766e; border: 1px solid #a5f3fc; font-size: 12px; }}
     .tag.muted {{ background: #f3f4f6; color: #6b7280; border-color: #e5e7eb; }}
   </style>
@@ -422,6 +516,52 @@ def _render_detail_html(results: Results, source_file: str) -> str:
   {''.join(sim_blocks)}
   </div>
 </body>
+<script>
+(function () {{
+  function initResizableTable(table) {{
+    const headers = table.querySelectorAll("thead th");
+    if (!headers.length) return;
+
+    headers.forEach((th) => {{
+      th.style.width = th.offsetWidth + "px";
+    }});
+    table.style.tableLayout = "fixed";
+
+    headers.forEach((th) => {{
+      const resizer = document.createElement("span");
+      resizer.className = "col-resizer";
+      resizer.setAttribute("aria-hidden", "true");
+      th.appendChild(resizer);
+
+      let startX = 0;
+      let startWidth = 0;
+
+      function onMouseMove(e) {{
+        const delta = e.clientX - startX;
+        const nextWidth = Math.max(80, startWidth + delta);
+        th.style.width = nextWidth + "px";
+      }}
+
+      function onMouseUp() {{
+        th.classList.remove("is-resizing");
+        document.removeEventListener("mousemove", onMouseMove);
+        document.removeEventListener("mouseup", onMouseUp);
+      }}
+
+      resizer.addEventListener("mousedown", (e) => {{
+        e.preventDefault();
+        startX = e.clientX;
+        startWidth = th.offsetWidth;
+        th.classList.add("is-resizing");
+        document.addEventListener("mousemove", onMouseMove);
+        document.addEventListener("mouseup", onMouseUp);
+      }});
+    }});
+  }}
+
+  document.querySelectorAll('table[data-resizable="true"]').forEach(initResizableTable);
+}})();
+</script>
 </html>
 """
 

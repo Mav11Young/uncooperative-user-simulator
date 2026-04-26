@@ -113,8 +113,9 @@ class ParticipantMessageBase(BaseModel):
         Validate the message.
         """
         if not (self.has_text_content() or self.is_tool_call()):
+            cls = type(self).__name__
             raise ValueError(
-                f"AssistantMessage must have either content or tool calls. Got {self}"
+                f"{cls} must have either non-empty content or tool calls. Got {self!r}"
             )
 
     def has_text_content(self) -> bool:

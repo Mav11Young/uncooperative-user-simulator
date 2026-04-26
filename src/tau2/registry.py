@@ -62,6 +62,7 @@ from tau2.user.base import BaseUser
 from tau2.user.user_simulator import (
     CAPSUncooperativeUserSimulator,
     CAPSv2UncooperativeUserSimulator,
+    CAPSv3UncooperativeUserSimulator,
     DummyUser,
     UserSimulator,
     UserSimulatorStateTracker,
@@ -239,6 +240,8 @@ try:
     registry.register_user(CAPSUncooperativeUserSimulator, "caps")
     registry.register_user(CAPSv2UncooperativeUserSimulator, "caps_v2_uncooperative_user_simulator")
     registry.register_user(CAPSv2UncooperativeUserSimulator, "caps_v2")
+    registry.register_user(CAPSv3UncooperativeUserSimulator, "caps_v3_uncooperative_user_simulator")
+    registry.register_user(CAPSv3UncooperativeUserSimulator, "caps_v3")
     registry.register_user(UserSimulatorStateTracker, "user_simulator_state_tracker")
     registry.register_user(DummyUser, "dummy_user")
     registry.register_user(PromptStackUserSimulator, "prompt_stack_user_simulator")

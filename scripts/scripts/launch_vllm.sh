@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# 获取项目根目录（脚本位于 scripts/scripts/，向上两级到项目根）
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
 # 检查是否传入了足够的参数
 if [ "$#" -ne 3 ]; then
     echo "Usage: $0 <gpus> <model_name> <port>"
@@ -12,58 +16,6 @@ fi
 gpus=$1
 model_name=$2
 port=$3
-
-#########################
-# 函数：根据模型名称获取模型路径（基于 config.py 中的 LOCAL_MODEL_PATHS）
-#########################
-get_model_path() {
-    local model_name="$1"
-    case "$model_name" in
-        "qwen-2.5-72b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-72B-Instruct"
-            ;;
-        "qwen-2.5-32b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-32B-Instruct"
-            ;;
-        "qwen-2.5-14b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-14B-Instruct"
-            ;;
-        "qwen-2.5-7b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-7B-Instruct"
-            ;;
-        "qwen-2.5-3b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-3B-Instruct"
-            ;;
-        "qwen-2.5-1.5b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-1.5B-Instruct"
-            ;;
-        "qwen-2.5-0.5b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-0.5B-Instruct"
-            ;;
-        "qwen3-4b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-4B"
-            ;;
-        "qwen3-8b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-8B"
-            ;;
-        "qwen3-14b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-14B"
-            ;;
-        "qwen3-32b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-32B"
-            ;;
-        "qwen3-moe-30b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-30B-A3B-Instruct-2507"
-            ;;
-        "qwen3-moe-235b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-235B-A22B-Instruct-2507"
-            ;;
-        *)
-            echo "Error: Unknown model name: ${model_name}" >&2
-            exit 1
-            ;;
-    esac
-}
 
 #########################
 # 函数：从模型名称提取大小（用于判断是否需要特殊配置）
@@ -91,9 +43,18 @@ is_large_model() {
 # 计算 GPU 数量
 num_gpus=$(echo "$gpus" | awk -F',' '{print NF}')
 
-# 获取模型路径
-MODEL_PATH=$(get_model_path "$model_name")
-LOG_FILE="/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/scripts/logs/vllm_${model_name}.log"
+# 获取模型路径（从 src/tau2/config.py 的 LOCAL_MODEL_PATHS 解析）
+GET_MODEL_PATH_SCRIPT="${SCRIPT_DIR}/get_model_path.sh"
+if [ ! -x "${GET_MODEL_PATH_SCRIPT}" ]; then
+    echo "Error: get_model_path script not found or not executable: ${GET_MODEL_PATH_SCRIPT}" >&2
+    exit 1
+fi
+MODEL_PATH=$("${GET_MODEL_PATH_SCRIPT}" "$model_name" "${PROJECT_ROOT}")
+if [ -z "${MODEL_PATH}" ]; then
+    echo "Error: empty model path for model: ${model_name}" >&2
+    exit 1
+fi
+LOG_FILE="/public/home/sjtu_yangzixu/tzy_workspace/Tau2-bench/scripts/logs/vllm_${model_name}.log"
 
 echo "=== Launching vLLM ==="
 echo "Model Name: ${model_name}"
@@ -107,12 +68,11 @@ if is_large_model "$model_name"; then
     # 235B 模型使用特殊配置
     CUDA_VISIBLE_DEVICES=${gpus} python -m vllm.entrypoints.openai.api_server \
         --model "${MODEL_PATH}" \
+        --served-model-name "${model_name}" \
         --enable-auto-tool-choice \
         --tool-call-parser "pythonic" \
         --tensor-parallel-size ${num_gpus} \
         --max-model-len 32768 \
-        --max-num-batched-tokens 131072 \
-        --max-num-seqs 32 \
         --gpu-memory-utilization 0.85 \
         --enable-chunked-prefill \
         --host 0.0.0.0 \
@@ -122,6 +82,7 @@ else
     # 其他模型使用默认配置
     CUDA_VISIBLE_DEVICES=${gpus} python -m vllm.entrypoints.openai.api_server \
         --model "${MODEL_PATH}" \
+        --served-model-name "${model_name}" \
         --enable-auto-tool-choice \
         --tool-call-parser "pythonic" \
         --tensor-parallel-size ${num_gpus} \
