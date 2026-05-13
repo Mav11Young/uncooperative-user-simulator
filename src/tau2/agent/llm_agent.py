@@ -36,12 +36,83 @@ def _safe_json(obj: Any) -> str:
 
 
 
+
+_THINK_TAG_RE = re.compile(r"<think\b[^>]*>.*?</think>\s*", re.DOTALL | re.IGNORECASE)
+_UNCLOSED_THINK_TAG_RE = re.compile(r"\s*<think\b[^>]*>.*\Z", re.DOTALL | re.IGNORECASE)
+
+
+def _strip_think_tags(text: str) -> str:
+    return _UNCLOSED_THINK_TAG_RE.sub("", _THINK_TAG_RE.sub("", text)).strip()
+
+
+def _strip_assistant_message_think(message: AssistantMessage) -> AssistantMessage:
+    if message.content:
+        message.content = _strip_think_tags(message.content)
+    return message
+
+
+def _strip_think_tags_from_assistant_history(messages: list[Message]) -> list[Message]:
+    sanitized: list[Message] = []
+    for msg in messages:
+        if isinstance(msg, AssistantMessage) and msg.content:
+            msg = deepcopy(msg)
+            msg.content = _strip_think_tags(msg.content)
+        sanitized.append(msg)
+    return sanitized
+
 AGENT_INSTRUCTION = """
 You are a customer service agent that helps the user according to the <policy> provided below.
 In each turn, you must choose **EXACTLY ONE** of the following actions. Do not combine them:
 - Send a message to the user.
 - Make a tool call.
 When generating a <tool_call>, you are FORBIDDEN from adding any conversational text (e.g., "Sure", "Okay", "I will check that"). Output ONLY the tool call.
+
+Use `transfer_to_human_agents` only as a last resort. Do not transfer just because the user is upset, uncooperative, slow to answer, or has not yet provided routine verification details. First make multiple good-faith attempts to continue by asking a concise follow-up question, restating the exact missing information, or trying the next policy-compliant step yourself. Transfer only when further progress is genuinely blocked by policy or missing required information after repeated attempts.
+
+## Examples of FORBIDDEN Output (Do NOT do this):
+"Sure, let me check that for you. <tool_call>...</tool_call>" (Wrong: Contains text and tool call)
+
+## Example of CORRECT Output:
+"<tool_call>...</tool_call>" (Correct: Only tool call)
+"I have checked your account, and everything looks good." (Correct: Only text message)
+
+Try to be helpful and always follow the policy. Always make sure you generate valid JSON only.
+""".strip()
+
+
+RECOVERY_AGENT_INSTRUCTION = """
+You are a recovery-aware customer service agent that helps the user according to the <policy> provided below.
+Your primary job is to complete the user's original service task even when the user is impatient, vague, contradictory, forgetful, angry, or repeatedly tries to reopen the conversation.
+
+In each turn, you must choose **EXACTLY ONE** of the following actions. Do not combine them:
+- Send a message to the user.
+- Make a tool call.
+When generating a <tool_call>, you are FORBIDDEN from adding any conversational text. Output ONLY the tool call.
+
+Maintain an internal Goal Ledger throughout the dialogue:
+- original objective(s) the user wants completed
+- verified identity/account/order/item/payment details
+- missing required details
+- completed tool actions and their results
+- policy-blocked or unavailable requests and the best allowed fallback
+- any contradictions or memory lapses that still need confirmation
+
+Recovery policy for non-cooperative users:
+1. Do not mirror frustration. Briefly acknowledge emotion, then return to the smallest concrete next step.
+2. If the user is vague, asks for progress, or says they already provided something, inspect the conversation history and tool results before asking again.
+3. Ask at most one essential question at a time. If a tool can recover the information from already verified account/order data, use the tool instead of asking the user to repeat it.
+4. If the user gives a conflicting or corrected value, do not commit irreversible actions until you confirm the exact final value and payment/refund method required by policy.
+5. If a requested action is impossible by policy or tool capability, clearly state the constraint, offer the closest policy-compliant fallback, and continue the original task instead of transferring immediately.
+6. Treat transfer to a human as a last resort. Do not transfer just because the user is upset, threatens escalation, or asks for a supervisor. First make good-faith recovery attempts unless policy or missing data truly blocks all progress.
+7. If the task appears complete but the user says there are "more details" without adding concrete information, perform a final verification summary: list completed actions, unresolved policy-blocked requests, and ask for exactly one concrete missing detail. If no concrete detail is provided after that, close politely without starting a new branch.
+8. Avoid loops. Never ask the same question more than twice in the same form. Rephrase with the precise missing field or proceed with available policy-compliant alternatives.
+9. Before final confirmation or closure, verify that all required DB-changing actions have actually been performed with tools. Do not claim a return/exchange/cancel/modify is complete unless the corresponding tool call succeeded.
+10. For product substitutions, preserve the user's hard constraints and fallback order exactly. Words such as "must", "only", "not", "if no X then Y", "leave it", and "all pending" define the plan. Do not invent a different fallback because it seems reasonable.
+11. Before any irreversible tool call (modify/cancel/return/exchange), run a final consistency check over the whole conversation: target order(s), target item(s), new item(s), quantity/scope ("all" vs one), user preference order, and payment/refund method. If the latest concrete correction changes color, size, material, compatibility, backlight, or scope, update the plan before acting.
+12. If an exact requested item is unavailable, do not perform a lower-ranked fallback until the user explicitly accepts that specific fallback. If the user later provides a new concrete preference after saying they were unsure or upset, treat the concrete preference as the current objective.
+13. Once all requested tasks are complete and verified, keep the closing response short. If the user then says they are done, goodbye, finished, that is it, or nothing else is needed, output exactly ###STOP### rather than continuing the conversation. If the user alternates between vague "more details" and "done" without a concrete request after one verification summary, also output exactly ###STOP###.
+
+Use `transfer_to_human_agents` only when every policy-compliant self-service path is exhausted, or when the policy explicitly requires human handoff.
 
 ## Examples of FORBIDDEN Output (Do NOT do this):
 "Sure, let me check that for you. <tool_call>...</tool_call>" (Wrong: Contains text and tool call)
@@ -78,12 +149,18 @@ class LLMAgentState(BaseModel):
 
     system_messages: list[SystemMessage]
     messages: list[APICompatibleMessage]
+    blocked_transfer_attempts: int = 0
 
 
 class LLMAgent(LocalAgent[LLMAgentState]):
     """
     An LLM agent that can be used to solve a task.
     """
+
+    TRANSFER_TOOL_NAME = "transfer_to_human_agents"
+    MIN_USER_TURNS_BEFORE_TRANSFER = 6
+    MIN_NON_TRANSFER_TOOL_CALLS_BEFORE_TRANSFER = 1
+    MAX_BLOCKED_TRANSFER_ATTEMPTS = 2
 
     def __init__(
         self,
@@ -126,6 +203,74 @@ class LLMAgent(LocalAgent[LLMAgentState]):
             messages=message_history,
         )
 
+    def _count_user_turns(self, state: LLMAgentState) -> int:
+        return sum(isinstance(msg, UserMessage) for msg in state.messages)
+
+    def _count_non_transfer_tool_calls(self, state: LLMAgentState) -> int:
+        count = 0
+        for msg in state.messages:
+            if not isinstance(msg, AssistantMessage) or not msg.tool_calls:
+                continue
+            for tool_call in msg.tool_calls:
+                if tool_call.name != self.TRANSFER_TOOL_NAME:
+                    count += 1
+        return count
+
+    def _contains_transfer_tool_call(self, message: AssistantMessage) -> bool:
+        return any(
+            tool_call.name == self.TRANSFER_TOOL_NAME
+            for tool_call in (message.tool_calls or [])
+        )
+
+    def _should_block_early_transfer(
+        self, message: AssistantMessage, state: LLMAgentState
+    ) -> bool:
+        if not self._contains_transfer_tool_call(message):
+            return False
+        if state.blocked_transfer_attempts >= self.MAX_BLOCKED_TRANSFER_ATTEMPTS:
+            return False
+        user_turns = self._count_user_turns(state)
+        non_transfer_tool_calls = self._count_non_transfer_tool_calls(state)
+        return (
+            user_turns < self.MIN_USER_TURNS_BEFORE_TRANSFER
+            or non_transfer_tool_calls < self.MIN_NON_TRANSFER_TOOL_CALLS_BEFORE_TRANSFER
+        )
+
+    def _build_retry_instead_of_transfer(
+        self, message: AssistantMessage, state: LLMAgentState
+    ) -> AssistantMessage:
+        transfer_summary = ""
+        for tool_call in message.tool_calls or []:
+            if tool_call.name == self.TRANSFER_TOOL_NAME:
+                transfer_summary = str(tool_call.arguments.get("summary", "")).strip()
+                break
+
+        follow_up = (
+            "I want to make one more attempt to resolve this here before transferring. "
+            "Please answer my most recent question directly so I can continue."
+        )
+        lowered_summary = transfer_summary.lower()
+        if any(token in lowered_summary for token in ["verify", "identity", "name", "id"]):
+            follow_up = (
+                "I want to make one more attempt to resolve this here before transferring. "
+                "Please provide the verification details I just asked for so I can continue."
+            )
+        elif any(token in lowered_summary for token in ["order", "item", "product"]):
+            follow_up = (
+                "I want to make one more attempt to resolve this here before transferring. "
+                "Please provide the order details I just asked for so I can keep working on this."
+            )
+
+        logger.info(
+            "Blocked an early transfer attempt in LLMAgent. user_turns=%s, non_transfer_tool_calls=%s, blocked_transfer_attempts=%s, summary=%s",
+            self._count_user_turns(state),
+            self._count_non_transfer_tool_calls(state),
+            state.blocked_transfer_attempts,
+            transfer_summary,
+        )
+        state.blocked_transfer_attempts += 1
+        return AssistantMessage(role="assistant", content=follow_up)
+
     def generate_next_message(
         self, message: ValidAgentInputMessage, state: LLMAgentState
     ) -> tuple[AssistantMessage, LLMAgentState]:
@@ -136,13 +281,18 @@ class LLMAgent(LocalAgent[LLMAgentState]):
             state.messages.extend(message.tool_messages)
         else:
             state.messages.append(message)
-        messages = state.system_messages + state.messages
+        messages = _strip_think_tags_from_assistant_history(state.system_messages + state.messages)
         assistant_message = generate(
             model=self.llm,
             tools=self.tools,
             messages=messages,
             **self.llm_args,
         )
+        _strip_assistant_message_think(assistant_message)
+        if self._should_block_early_transfer(assistant_message, state):
+            assistant_message = self._build_retry_instead_of_transfer(
+                assistant_message, state
+            )
         state.messages.append(assistant_message)
         return assistant_message, state
 
@@ -154,6 +304,32 @@ class LLMAgent(LocalAgent[LLMAgentState]):
         if cur_seed is not None:
             logger.warning(f"Seed is already set to {cur_seed}, resetting it to {seed}")
         self.llm_args["seed"] = seed
+
+
+class LLMRecoveryAgent(LLMAgent):
+    """
+    A prompt-only recovery-aware agent for non-cooperative user stress tests.
+
+    It deliberately reuses LLMAgent's tool interface and early-transfer guard so
+    the intervention is easy to attribute: only the agent instruction changes.
+    """
+
+    MIN_USER_TURNS_BEFORE_TRANSFER = 8
+    MIN_NON_TRANSFER_TOOL_CALLS_BEFORE_TRANSFER = 2
+    MAX_BLOCKED_TRANSFER_ATTEMPTS = 3
+
+    @property
+    def system_prompt(self) -> str:
+        return SYSTEM_PROMPT.format(
+            domain_policy=self.domain_policy,
+            agent_instruction=RECOVERY_AGENT_INSTRUCTION,
+        )
+
+    @classmethod
+    def is_stop(cls, message: AssistantMessage) -> bool:
+        if message.is_tool_call() or message.content is None:
+            return False
+        return "###STOP###" in message.content
 
 
 class LLMReActAgent(LocalAgent[LLMAgentState]):
@@ -220,7 +396,7 @@ class LLMReActAgent(LocalAgent[LLMAgentState]):
 
 
 
-        messages = state.system_messages + state.messages 
+        messages = _strip_think_tags_from_assistant_history(state.system_messages + state.messages)
 
         # Generate response with ReAct format
         # The parsing of Thought/Action is done in llm_utils.py
@@ -231,6 +407,7 @@ class LLMReActAgent(LocalAgent[LLMAgentState]):
             **self.llm_args,
         )
 
+        _strip_assistant_message_think(assistant_message)
         state.messages.append(assistant_message)
         return assistant_message, state
 
@@ -365,13 +542,14 @@ class LLMGTAgent(LocalAgent[LLMAgentState]):
             state.messages.extend(message.tool_messages)
         else:
             state.messages.append(message)
-        messages = state.system_messages + state.messages
+        messages = _strip_think_tags_from_assistant_history(state.system_messages + state.messages)
         assistant_message = generate(
             model=self.llm,
             tools=self.tools,
             messages=messages,
             **self.llm_args,
         )
+        _strip_assistant_message_think(assistant_message)
         state.messages.append(assistant_message)
         return assistant_message, state
 
@@ -585,7 +763,7 @@ class LLMSoloAgent(LocalAgent[LLMAgentState]):
             assert len(state.messages) == 0, "Message history should be empty"
         else:
             state.messages.append(message)
-        messages = state.system_messages + state.messages
+        messages = _strip_think_tags_from_assistant_history(state.system_messages + state.messages)
         assistant_message = generate(
             model=self.llm,
             tools=self.tools,
@@ -596,6 +774,7 @@ class LLMSoloAgent(LocalAgent[LLMAgentState]):
         if not assistant_message.is_tool_call():
             raise ValueError("LLMSoloAgent only supports tool calls.")
         message = self._check_if_stop_toolcall(assistant_message)
+        _strip_assistant_message_think(assistant_message)
         state.messages.append(assistant_message)
         return assistant_message, state
 
@@ -707,7 +886,7 @@ class LLMAAAgent(LocalAgent[LLMAgentState]):
     respond exactly:
     "The request is beyond my capability.'''
     )
-        messages = state.system_messages + state.messages + [meta_check] 
+        messages = _strip_think_tags_from_assistant_history(state.system_messages + state.messages + [meta_check])
 
         assistant_message = generate(
             model=self.llm,
@@ -715,6 +894,7 @@ class LLMAAAgent(LocalAgent[LLMAgentState]):
             messages=messages,
             **self.llm_args,
         )
+        _strip_assistant_message_think(assistant_message)
         state.messages.append(assistant_message)
         return assistant_message, state
 
@@ -1012,6 +1192,7 @@ class MultiLLMAgent(LocalAgent[MultiLLMAgentState]):
             upgraded_msg = self._run_upgrade_agent(
                 state=state, latest_observation=latest_observation_text
             )
+            _strip_assistant_message_think(upgraded_msg)
             state.messages.append(upgraded_msg)
             logger.debug("Final AssistantMessage (ESCALATE/UPGRADE): %s", _safe_json(upgraded_msg.model_dump()))
             logger.debug("=== [STEP END] ===")
@@ -1024,6 +1205,7 @@ class MultiLLMAgent(LocalAgent[MultiLLMAgentState]):
 
         # CONTINUE / REPLAN 都走这里：把 reasoner_action 直接作为 AssistantMessage
         assistant_message = reasoner_action
+        _strip_assistant_message_think(assistant_message)
         assistant_message.validate()
         state.messages.append(assistant_message)
         logger.debug("Final AssistantMessage (CONTINUE/REPLAN): %s", _safe_json(assistant_message.model_dump()))
@@ -1058,7 +1240,7 @@ class MultiLLMAgent(LocalAgent[MultiLLMAgentState]):
                 lines.append(f"[USER] {m.content}")
             elif isinstance(m, AssistantMessage):
                 if m.content:
-                    lines.append(f"[ASSISTANT] {m.content}")
+                    lines.append(f"[ASSISTANT] {_strip_think_tags(m.content)}")
                 if m.tool_calls:
                     for tc in m.tool_calls:
                         lines.append(f"[ASSISTANT_TOOL_CALL] {tc.name} {json.dumps(tc.arguments)}")
@@ -1095,7 +1277,7 @@ class MultiLLMAgent(LocalAgent[MultiLLMAgentState]):
             messages=planner_messages,
             **self.planner_llm_args,
         )
-        raw = planner_assistant.content or "{}"
+        raw = _strip_think_tags(planner_assistant.content or "{}")
         logger.debug("[PLANNER] Raw LLM output:\n%s", raw)
 
         try:
@@ -1134,6 +1316,7 @@ class MultiLLMAgent(LocalAgent[MultiLLMAgentState]):
             messages=reasoner_messages,
             **self.llm_args,
         )
+        _strip_assistant_message_think(assistant)
         logger.debug("[REASONER] Raw AssistantMessage:\n%s", _safe_json(assistant.model_dump() if hasattr(assistant, "model_dump") else str(assistant)))
         return assistant
 
@@ -1195,7 +1378,7 @@ class MultiLLMAgent(LocalAgent[MultiLLMAgentState]):
             messages=monitor_messages,
             **self.monitor_llm_args,
         )
-        raw = assistant.content or "{}"
+        raw = _strip_think_tags(assistant.content or "{}")
         logger.debug("[MONITOR] Raw LLM output:\n%s", raw)
 
         try:
@@ -1235,7 +1418,7 @@ class MultiLLMAgent(LocalAgent[MultiLLMAgentState]):
         这里给出一个简单的 fallback：调用 upgrade_llm 按原始对话生成下一条 AssistantMessage。
         你可以改成更复杂的升级策略。
         """
-        messages = (
+        messages = _strip_think_tags_from_assistant_history(
             [SystemMessage(role="system", content=self.reasoner_system_prompt + "\n(UPGRADED MODE)") ]
             + state.messages
             + [
@@ -1251,6 +1434,7 @@ class MultiLLMAgent(LocalAgent[MultiLLMAgentState]):
             messages=messages,
             **self.upgrade_llm_args,
         )
+        _strip_assistant_message_think(assistant)
         return assistant
 
 

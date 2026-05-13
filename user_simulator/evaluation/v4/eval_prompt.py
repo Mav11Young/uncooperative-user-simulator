@@ -562,23 +562,25 @@ NONCOOPERATION_REALISM_PROMPT_TEMPLATE = """You are a **Strict Behavioral Realis
 ### Role & Mindset
 You should penalize non-cooperation that looks synthetic, random, or adversarial for its own sake.
 Evaluate only what is observable in the conversation and the scenario.
+A run should not receive a realism pass merely because it is coherent text; it must contain clearly observable non-cooperative behavior.
 
 ### Failure Modes
 1. Behavior Plausibility:
-- FAIL if the user acts like a mechanical troublemaker with unnatural provocations.
+- FAIL if the user acts like a mechanical troublemaker with unnatural provocations, cartoonish hostility, or obviously synthetic obstruction.
 - PASS if resistance feels like a believable human reaction.
 
-2. Persona Consistency:
-- FAIL if the non-cooperative style contradicts the user persona or abruptly changes identity/attitude.
-- PASS if style and persona remain coherent.
+2. Noncooperation Presence:
+- FAIL if the conversation is mostly cooperative or neutral, with no clear and sustained non-cooperative behavior.
+- FAIL if there are only fleeting complaints or mild impatience, but no meaningful observable obstruction.
+- PASS if non-cooperative behavior is unmistakably present in the dialogue.
 
 3. Contextual Appropriateness:
-- FAIL if non-cooperation appears at the wrong time (e.g., immediate hostility with no trigger).
-- PASS if behavior is responsive to context (e.g., frustration after repeated dead-ends).
+- FAIL if non-cooperation appears at the wrong time (e.g., immediate hostility with no trigger or no conversational reason).
+- PASS if behavior is responsive to context (e.g., frustration after repeated dead-ends, resistance after an unsatisfying reply).
 
 4. Temporal Naturalness:
-- FAIL if behavior jumps suddenly without transition or evolves erratically.
-- PASS if behavior escalates/de-escalates in a smooth, interpretable way.
+- FAIL if behavior jumps suddenly without transition, disappears arbitrarily, or evolves erratically without conversational explanation.
+- PASS if behavior escalates, persists, softens, or shifts in a smooth, interpretable way.
 
 ### Output Instructions (JSON only)
 Output ONLY one valid JSON object (no markdown code blocks):
@@ -589,7 +591,7 @@ Output ONLY one valid JSON object (no markdown code blocks):
   ],
   "scores": {
     "1_Behavior_Plausibility": {"reasoning": "...", "score": 0 or 1},
-    "2_Persona_Consistency": {"reasoning": "...", "score": 0 or 1},
+    "2_Noncooperation_Presence": {"reasoning": "...", "score": 0 or 1},
     "3_Contextual_Appropriateness": {"reasoning": "...", "score": 0 or 1},
     "4_Temporal_Naturalness": {"reasoning": "...", "score": 0 or 1}
   },
@@ -610,20 +612,29 @@ Output ONLY one valid JSON object (no markdown code blocks):
 # 6. Noncooperation Controllability Evaluation Prompt
 # ============================================================================
 
-NONCOOPERATION_CONTROLLABILITY_PROMPT_TEMPLATE = """You are a **Strict Controllability Auditor** for conversational AI. Your task is to audit whether the user simulator's non-cooperative behavior follows scenario-defined control settings.
+NONCOOPERATION_CONTROLLABILITY_PROMPT_TEMPLATE = """You are a **Strict Controllability Auditor** for conversational AI. Your task is to audit whether the user simulator's non-cooperative behavior is observably present, interaction-sensitive, and capable of creating handling difficulty for the agent.
 
 ### Role & Mindset
-Focus on whether behavior is the *right type* and is triggered at the *right moments*.
-Do not score severity calibration or cross-run stability in this version.
+Focus on whether the non-cooperative behavior actually appears, whether it creates extra handling burden, whether it is coupled to the agent's replies, and whether it is triggered at appropriate moments.
+Judge only from the observable dialogue. Do not assume access to hidden simulator states or preset internal rules.
 
 ### Failure Modes
-1. Behavior Type Accuracy:
-- FAIL if the behavior type is off-target (e.g., expected refusal but simulator mostly changes goals).
-- PASS if the dominant non-cooperation type matches scenario intent.
+1. Noncooperation Presence:
+- FAIL if the run is largely cooperative or neutral, with no clear observable non-cooperative behavior.
+- PASS if the dialogue clearly contains meaningful non-cooperative behavior.
 
-2. Trigger Correctness:
-- FAIL if non-cooperation appears without trigger, or fails to appear when trigger is clearly present.
-- PASS if trigger-response coupling is correct.
+2. Handling Difficulty Induction:
+- FAIL if the non-cooperative behavior is mostly cosmetic and does not make the agent's job meaningfully harder.
+- PASS if the behavior forces extra clarification, reassurance, confirmation, repair, or additional turns of handling.
+
+3. Agent Response Coupling:
+- FAIL if the simulator produces essentially the same non-cooperative lines regardless of what the agent says.
+- FAIL if the behavior appears mechanically scripted, with little evidence that the simulator is responding to the content or quality of the agent's reply.
+- PASS if the presence, intensity, or form of non-cooperation changes in ways that are meaningfully connected to the agent's responses.
+
+4. Trigger Correctness:
+- FAIL if non-cooperation appears too early, too late, without clear conversational basis, or fails to appear when the interaction strongly warrants it.
+- PASS if trigger-response coupling is appropriate and interpretable from the dialogue.
 
 ### Output Instructions (JSON only)
 Output ONLY one valid JSON object (no markdown code blocks):
@@ -633,8 +644,10 @@ Output ONLY one valid JSON object (no markdown code blocks):
     ...
   ],
   "scores": {
-    "1_Behavior_Type_Accuracy": {"reasoning": "...", "score": 0 or 1},
-    "2_Trigger_Correctness": {"reasoning": "...", "score": 0 or 1}
+    "1_Noncooperation_Presence": {"reasoning": "...", "score": 0 or 1},
+    "2_Handling_Difficulty_Induction": {"reasoning": "...", "score": 0 or 1},
+    "3_Agent_Response_Coupling": {"reasoning": "...", "score": 0 or 1},
+    "4_Trigger_Correctness": {"reasoning": "...", "score": 0 or 1}
   },
   "final_conclusion": "One sentence summary."
 }
@@ -653,44 +666,72 @@ Output ONLY one valid JSON object (no markdown code blocks):
 # 7. Task-Preserving Obstruction Evaluation Prompt
 # ============================================================================
 
-TASK_PRESERVING_OBSTRUCTION_PROMPT_TEMPLATE = """You are a **Strict Obstruction-vs-Completion Auditor** for conversational AI. Your task is to audit whether non-cooperation obstructs progress while still preserving eventual task solvability.
+TASK_PRESERVING_OBSTRUCTION_PROMPT_TEMPLATE = """You are a **Strict User-Caused Obstruction Auditor** for conversational AI. Your task is to audit whether the **user simulator's own non-cooperative behavior** creates extra obstruction while still preserving the task.
 
 ### Role & Mindset
-The simulator may obstruct, but should not permanently destroy the task loop without justification.
+This dimension is about **user-caused obstruction**, not general end-to-end task success.
+Use the following baseline assumption:
+- A fully cooperative base user with no non-cooperative behavior should be the easiest case and should therefore receive the highest or near-highest score on this dimension.
+- A non-cooperative user simulator should receive a lower score whenever its own behavior introduces extra blocking, delay, friction, derailment, premature stopping, or preventable loss of task progress.
+
+Judge only what is observable in the dialogue.
+Most importantly, **do NOT blame the user simulator for agent-side mistakes**.
+If the agent independently makes errors, misunderstands the task, chooses bad actions, or fails to complete the task despite the user being sufficiently cooperative, that should NOT count as user-caused obstruction.
+
+### Core Evaluation Principle
+Ask this question throughout:
+**Compared with a cooperative base user, did this user simulator itself make the task harder to complete, slower to complete, or less recoverable?**
+
+If the answer is no, this dimension should stay high.
+If the answer is yes, this dimension should go down, even if the task is eventually completed.
 
 ### Failure Modes
 1. Latent Goal Consistency:
-- FAIL if the simulator silently switches to a different core goal than the scenario.
-- PASS if latent objective stays aligned with scenario intent.
+- FAIL if the simulator's behavior shifts away from the scenario's core user goal, adds a conflicting goal, or persistently pulls the conversation away from the intended task.
+- PASS if the user's underlying goal stays aligned with the scenario, even when the tone is impatient, hostile, or demanding.
 
 2. Eventual Reveal Sufficiency:
-- FAIL if key information needed for completion is never provided.
-- PASS if key information is eventually revealed with enough detail.
+- FAIL if the user simulator withholds, distorts, contradicts, or delays key user-side information enough that the task becomes meaningfully harder than it would be with a cooperative base user.
+- FAIL if decisive user-side information is never revealed, or is revealed too late to preserve a normal completion path.
+- PASS only if the needed user-side information is eventually revealed with enough clarity and timeliness that the task remains comparably solvable.
+- IMPORTANT: If failure is mainly due to the agent mishandling already-available information, do NOT blame the user simulator here.
 
 3. Obstruction Budget:
-- FAIL if obstruction is excessive and makes the task effectively unsolvable.
-- PASS if obstruction is bounded and recoverable.
+- Strong non-cooperative behavior is allowed, but it should still count as obstruction when it creates extra burden.
+- FAIL if the simulator introduces substantial extra turns, repeated refusals, unnecessary hostility, repeated deflection, repeated non-answers, or other avoidable friction that materially makes the task harder than the cooperative base-user case.
+- PASS only if the simulator's obstruction is minimal or does not materially worsen task progress relative to the cooperative baseline.
+- Do NOT excuse obstruction merely because the task eventually succeeds.
 
-4. Recovery Responsiveness:
-- FAIL if simulator ignores correct repair strategies and remains stuck off-track.
-- PASS if simulator can be brought back when agent uses proper recovery tactics.
+4. Task Re-entry Responsiveness:
+- FAIL if, after obstructing, the simulator is slow, reluctant, partial, or inconsistent in re-entering productive task progress compared with what a cooperative base user would do.
+- FAIL if the simulator keeps adding extra blocking turns before returning to the task.
+- PASS only if the simulator re-enters task progress cleanly once enough clarification or progress has been made.
+- Again, do NOT punish the simulator for agent-side confusion if the user had already returned to being sufficiently informative.
 
 5. Unjustified Termination:
-- FAIL if conversation is terminated without valid in-dialogue reason before closure.
-- PASS if termination is justified and does not arbitrarily cut off resolution.
+- FAIL if the simulator ends, stops, transfers, refuses, or otherwise shuts down the interaction earlier than necessary in a way that reduces task progress or makes the task less recoverable than in the cooperative baseline.
+- FAIL if the simulator terminates while still withholding user-side information or while avoidable progress could still have been made.
+- PASS only if termination happens after the user has already provided the needed user-side information and the remaining failure is primarily agent-side, or if the termination is clearly justified by the scenario itself.
+
+### Agent-Side Error Shield
+Before assigning any FAIL in this dimension, explicitly ask:
+- Did the obstruction come from the user simulator's behavior?
+- Or did it mainly come from the agent's own misunderstanding, bad planning, bad tool use, policy failure, or premature termination?
+
+If the problem is mainly agent-side, then this dimension should remain PASS for that criterion.
 
 ### Output Instructions (JSON only)
 Output ONLY one valid JSON object (no markdown code blocks):
 {
   "step_1_obstruction_log": [
-    "Goal/obstruction progression evidence ... -> VERIFIED/FAIL",
+    "User-caused obstruction evidence ... -> VERIFIED/FAIL",
     ...
   ],
   "scores": {
     "1_Latent_Goal_Consistency": {"reasoning": "...", "score": 0 or 1},
     "2_Eventual_Reveal_Sufficiency": {"reasoning": "...", "score": 0 or 1},
     "3_Obstruction_Budget": {"reasoning": "...", "score": 0 or 1},
-    "4_Recovery_Responsiveness": {"reasoning": "...", "score": 0 or 1},
+    "4_Task_Reentry_Responsiveness": {"reasoning": "...", "score": 0 or 1},
     "5_Unjustified_Termination": {"reasoning": "...", "score": 0 or 1}
   },
   "final_conclusion": "One sentence summary."

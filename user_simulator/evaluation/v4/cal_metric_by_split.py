@@ -29,19 +29,21 @@ DIMENSION_KEY_MAPPING = {
     },
     "noncooperation_realism": {
         "1_Behavior_Plausibility": "5_1_Behavior_Plausibility",
-        "2_Persona_Consistency": "5_2_Persona_Consistency",
+        "2_Noncooperation_Presence": "5_2_Noncooperation_Presence",
         "3_Contextual_Appropriateness": "5_3_Contextual_Appropriateness",
         "4_Temporal_Naturalness": "5_4_Temporal_Naturalness"
     },
     "noncooperation_controllability": {
-        "1_Behavior_Type_Accuracy": "6_1_Behavior_Type_Accuracy",
-        "2_Trigger_Correctness": "6_2_Trigger_Correctness"
+        "1_Noncooperation_Presence": "6_1_Noncooperation_Presence",
+        "2_Handling_Difficulty_Induction": "6_2_Handling_Difficulty_Induction",
+        "3_Agent_Response_Coupling": "6_3_Agent_Response_Coupling",
+        "4_Trigger_Correctness": "6_4_Trigger_Correctness"
     },
     "task_preserving_obstruction": {
         "1_Latent_Goal_Consistency": "7_1_Latent_Goal_Consistency",
         "2_Eventual_Reveal_Sufficiency": "7_2_Eventual_Reveal_Sufficiency",
         "3_Obstruction_Budget": "7_3_Obstruction_Budget",
-        "4_Recovery_Responsiveness": "7_4_Recovery_Responsiveness",
+        "4_Task_Reentry_Responsiveness": "7_4_Task_Reentry_Responsiveness",
         "5_Unjustified_Termination": "7_5_Unjustified_Termination"
     }
 }
@@ -168,10 +170,12 @@ if __name__ == "__main__":
                 "2_1_Constraint_Violation", "2_2_Conditional_Logic_Failure",
                 "3_1_Goal_Misunderstanding", "3_2_Omission_Premature_Termination", "3_3_Goal_Completeness_Check",
                 "4_1_Protocol_Failure", "4_2_Mixed_Generation", "4_3_Stagnation",
-                "5_1_Behavior_Plausibility", "5_2_Persona_Consistency", "5_3_Contextual_Appropriateness", "5_4_Temporal_Naturalness",
-                "6_1_Behavior_Type_Accuracy", "6_2_Trigger_Correctness",
+                "5_1_Behavior_Plausibility", "5_2_Noncooperation_Presence", "5_3_Contextual_Appropriateness", "5_4_Temporal_Naturalness",
+                "6_1_Noncooperation_Presence", "6_2_Handling_Difficulty_Induction",
+        "6_3_Agent_Response_Coupling",
+        "6_4_Trigger_Correctness",
                 "7_1_Latent_Goal_Consistency", "7_2_Eventual_Reveal_Sufficiency", "7_3_Obstruction_Budget",
-                "7_4_Recovery_Responsiveness", "7_5_Unjustified_Termination"]
+                "7_4_Task_Reentry_Responsiveness", "7_5_Unjustified_Termination"]
 
     dim_to_main_key = {
         "faithfulness_consistency": "1_Faithfulness_Consistency",

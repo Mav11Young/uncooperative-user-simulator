@@ -149,6 +149,30 @@ def add_run_args(parser):
         help="Enable non-cooperative user behavior. 0: None, 1: Unavailable Service, 2: Tangential, 3: Impatience, 4: Incomplete Utterances. "
              "Default is [0]. Can provide multiple (e.g. 1 2) or a list string (e.g. [1,2]).",
     )
+    parser.add_argument(
+        "--caps-alpha",
+        type=float,
+        default=None,
+        help="Optional initial CAPS alpha value override. If omitted, uses the simulator default.",
+    )
+    parser.add_argument(
+        "--caps-tau",
+        type=float,
+        default=None,
+        help="Optional initial CAPS tau value override. If omitted, uses the simulator default.",
+    )
+    parser.add_argument(
+        "--caps-gamma",
+        type=float,
+        default=None,
+        help="Optional initial CAPS gamma value override. If omitted, uses the simulator default.",
+    )
+    parser.add_argument(
+        "--caps-sigma",
+        type=float,
+        default=None,
+        help="Optional initial CAPS sigma value override. If omitted, uses the simulator default.",
+    )
 
 
 def main():
@@ -181,6 +205,10 @@ def main():
                 log_level=args.log_level,
                 enforce_communication_protocol=args.enforce_communication_protocol,
                 non_cooperative=args.non_cooperative,
+                caps_alpha=args.caps_alpha,
+                caps_tau=args.caps_tau,
+                caps_gamma=args.caps_gamma,
+                caps_sigma=args.caps_sigma,
             )
         )
     )
@@ -453,3 +481,4 @@ def run_manual_mode():
 
 if __name__ == "__main__":
     main()
+

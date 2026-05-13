@@ -19,6 +19,20 @@ from tau2.data_model.tasks import Action, Task
 from tau2.metrics.agent_metrics import AgentMetrics, is_successful
 
 
+def _redact_sensitive(value):
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            if "api_key" in str(key).lower():
+                out[key] = "<redacted>" if item else item
+            else:
+                out[key] = _redact_sensitive(item)
+        return out
+    if isinstance(value, list):
+        return [_redact_sensitive(item) for item in value]
+    return value
+
+
 class ConsoleDisplay:
     console = Console()
 
@@ -53,7 +67,7 @@ class ConsoleDisplay:
             f"[white]Implementation:[/] {config.agent}\n"
             f"[white]Model:[/] {config.llm_agent}\n"
             "[white]LLM Arguments:[/]\n"
-            f"{json.dumps(config.llm_args_agent, indent=2)}",
+            f"{json.dumps(_redact_sensitive(config.llm_args_agent), indent=2)}",
             title="[bold cyan]Agent Configuration",
             border_style="cyan",
         )
@@ -62,7 +76,7 @@ class ConsoleDisplay:
             f"[white]Implementation:[/] {config.user}\n"
             f"[white]Model:[/] {config.llm_user}\n"
             "[white]LLM Arguments:[/]\n"
-            f"{json.dumps(config.llm_args_user, indent=2)}",
+            f"{json.dumps(_redact_sensitive(config.llm_args_user), indent=2)}",
             title="[bold cyan]User Configuration",
             border_style="cyan",
         )

@@ -171,8 +171,36 @@ class RunConfig(BaseModel):
     non_cooperative: Annotated[
         list[int],
         Field(
-            description="The non-cooperative modes. 0: None, 1: Unavailable Service, 2: Tangential, 3: Impatience, 4: Incomplete Utterances",
+            description="The non-cooperative modes. 0: None, 1: Unavailable Service, 2: Tangential, 3: Impatience, 4: Incomplete Utterances, 5: paper_mix (sample 1 with p=0.5 and one of 2/3/4 per episode)",
             default_factory=lambda: [0],
+        ),
+    ]
+    caps_alpha: Annotated[
+        Optional[float],
+        Field(
+            description="Optional override for the initial CAPS alpha value",
+            default=None,
+        ),
+    ]
+    caps_tau: Annotated[
+        Optional[float],
+        Field(
+            description="Optional override for the initial CAPS tau value",
+            default=None,
+        ),
+    ]
+    caps_gamma: Annotated[
+        Optional[float],
+        Field(
+            description="Optional override for the initial CAPS gamma value",
+            default=None,
+        ),
+    ]
+    caps_sigma: Annotated[
+        Optional[float],
+        Field(
+            description="Optional override for the initial CAPS sigma value",
+            default=None,
         ),
     ]
 
@@ -224,7 +252,7 @@ class RunConfig(BaseModel):
             else:
                 raise ValueError(f"Invalid non_cooperative value: {item}")
 
-        allowed = {0, 1, 2, 3, 4}
+        allowed = {0, 1, 2, 3, 4, 5}
         normalized = [x for x in normalized if x in allowed]
         seen = set()
         normalized = [x for x in normalized if not (x in seen or seen.add(x))]
@@ -232,6 +260,8 @@ class RunConfig(BaseModel):
             normalized = [0]
         if 0 in normalized and len(normalized) > 1:
             normalized = [x for x in normalized if x != 0]
+        if 5 in normalized and len(normalized) > 1:
+            raise ValueError("paper_mix mode (5) must be used alone")
         return normalized
 
     def validate(self) -> None:
@@ -364,7 +394,7 @@ class UserInfo(BaseModel):
         description="The global simulation guidelines for the user.", default=None
     )
     non_cooperative: list[int] = Field(
-        description="The non-cooperative modes. 0: None, 1: Unavailable Service, 2: Tangential, 3: Impatience, 4: Incomplete Utterances",
+        description="The non-cooperative modes. 0: None, 1: Unavailable Service, 2: Tangential, 3: Impatience, 4: Incomplete Utterances, 5: paper_mix (sample 1 with p=0.5 and one of 2/3/4 per episode)",
         default_factory=lambda: [0],
     )
 
@@ -424,6 +454,10 @@ class SimulationRun(BaseModel):
     trial: Optional[int] = Field(description="Trial number", default=None)
     seed: Optional[int] = Field(
         description="Seed used for the simulation.", default=None
+    )
+    non_cooperative_resolved: Optional[list[int]] = Field(
+        description="Resolved per-episode non-cooperative modes after any sampling logic.",
+        default=None,
     )
 
 
@@ -522,3 +556,4 @@ class Results(BaseModel):
             row.update(get_task_metrics(task))
             rows.append(row)
         return pd.DataFrame(rows)
+

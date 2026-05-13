@@ -5,7 +5,7 @@ from loguru import logger
 from pydantic import BaseModel
 
 from tau2.agent.base import BaseAgent
-from tau2.agent.llm_agent import LLMAgent, LLMGTAgent, LLMReActAgent, LLMSoloAgent, LLMAAAgent
+from tau2.agent.llm_agent import LLMAgent, LLMGTAgent, LLMReActAgent, LLMSoloAgent, LLMAAAgent, LLMRecoveryAgent
 from tau2.data_model.tasks import Task
 from tau2.domains.airline.environment import (
     get_environment as airline_domain_get_environment,
@@ -255,6 +255,7 @@ try:
     registry.register_agent(LLMSoloAgent, "llm_agent_solo")
     registry.register_agent(LLMReActAgent, "llm_agent_react")
     registry.register_agent(LLMAAAgent, "llm_agent_aa")
+    registry.register_agent(LLMRecoveryAgent, "llm_agent_recovery")
 
     registry.register_domain(mock_domain_get_environment, "mock")
     registry.register_tasks(mock_domain_get_tasks, "mock")

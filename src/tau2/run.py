@@ -11,13 +11,16 @@ from tau2.agent.llm_agent import LLMAgent, LLMGTAgent, LLMReActAgent, LLMSoloAge
 from tau2.data_model.simulation import (
     AgentInfo,
     Info,
+    RewardInfo,
     Results,
     RunConfig,
     SimulationRun,
+    TerminationReason,
     UserInfo,
 )
 from tau2.data_model.tasks import Task
 from tau2.environment.environment import Environment, EnvironmentInfo
+from tau2.environment.tool import Tool
 from tau2.evaluator.evaluator import EvaluationType, evaluate_simulation
 from tau2.gym.gym_agent import GymAgent
 from tau2.metrics.agent_metrics import compute_metrics
@@ -43,6 +46,37 @@ from src.tau2.user.prompt_stack_user_simulator_tool_v2.user_simulator import Pro
 from tau2.utils.display import ConsoleDisplay, Text
 from tau2.utils.pydantic_utils import get_pydantic_hash
 from tau2.utils.utils import DATA_DIR, get_commit_hash, get_now, show_dict_diff
+
+
+PAPER_MIX_MODE = 5
+
+
+def _apply_caps_z0_overrides(
+    llm_args_user: Optional[dict],
+    *,
+    caps_alpha: Optional[float] = None,
+    caps_tau: Optional[float] = None,
+    caps_gamma: Optional[float] = None,
+    caps_sigma: Optional[float] = None,
+) -> Optional[dict]:
+    """Inject optional CAPS z0 overrides into user llm_args without mutating caller input."""
+    z0_overrides = {
+        "alpha": caps_alpha,
+        "tau": caps_tau,
+        "gamma": caps_gamma,
+        "sigma": caps_sigma,
+    }
+    z0_overrides = {k: v for k, v in z0_overrides.items() if v is not None}
+    if not z0_overrides:
+        return llm_args_user
+
+    merged_llm_args = dict(llm_args_user or {})
+    caps_params = dict(merged_llm_args.get("caps_params") or {})
+    z0 = dict(caps_params.get("z0") or {})
+    z0.update(z0_overrides)
+    caps_params["z0"] = z0
+    merged_llm_args["caps_params"] = caps_params
+    return merged_llm_args
 
 
 def _normalize_non_cooperative(value: object) -> list[int]:
@@ -80,7 +114,7 @@ def _normalize_non_cooperative(value: object) -> list[int]:
         else:
             raise ValueError(f"Invalid non_cooperative value: {item}")
 
-    allowed = {0, 1, 2, 3, 4}
+    allowed = {0, 1, 2, 3, 4, PAPER_MIX_MODE}
     normalized = [x for x in normalized if x in allowed]
     # Remove duplicates while preserving order
     seen = set()
@@ -89,7 +123,49 @@ def _normalize_non_cooperative(value: object) -> list[int]:
         normalized = [0]
     if 0 in normalized and len(normalized) > 1:
         normalized = [x for x in normalized if x != 0]
+    if PAPER_MIX_MODE in normalized and len(normalized) > 1:
+        raise ValueError("paper_mix mode (5) must be used alone")
     return normalized
+
+
+def _format_non_cooperative_modes(non_cooperative: list[int]) -> str:
+    normalized = _normalize_non_cooperative(non_cooperative)
+    if normalized == [PAPER_MIX_MODE]:
+        return "paper_mix"
+    return "-".join(str(x) for x in normalized)
+
+
+def _resolve_non_cooperative_for_episode(
+    non_cooperative: list[int],
+    seed: Optional[int],
+    episode_key: Optional[str] = None,
+) -> list[int]:
+    normalized = _normalize_non_cooperative(non_cooperative)
+    if normalized != [PAPER_MIX_MODE]:
+        return normalized
+
+    rng_seed = f"paper_mix::{seed}::{episode_key or ''}"
+    rng = random.Random(rng_seed)
+    resolved: list[int] = []
+    if rng.random() < 0.5:
+        resolved.append(1)
+    resolved.append(rng.choice([2, 3, 4]))
+    return resolved
+
+
+def _augment_task_with_non_cooperative(task: Task, tools: list[Tool], non_cooperative: list[int]) -> Task:
+    normalized = _normalize_non_cooperative(non_cooperative)
+    if 1 not in normalized:
+        return task
+
+    new_task = task.model_copy(deep=True)
+    instructions = new_task.user_scenario.instructions
+    instructions = augment_with_unavailable_service(
+        user_instructions=instructions,
+        agent_tools=tools,
+    )
+    new_task.user_scenario.instructions = instructions
+    return new_task
 
 
 def get_options() -> RegistryInfo:
@@ -170,7 +246,7 @@ def make_run_name(config: RunConfig) -> str:
 
     non_cooperative = _normalize_non_cooperative(config.non_cooperative)
     if any(mode > 0 for mode in non_cooperative):
-        modes_str = "-".join(str(x) for x in non_cooperative)
+        modes_str = _format_non_cooperative_modes(non_cooperative)
         user_name = f"{user_name}_non_cooperative_{modes_str}"
 
     return f"{get_now()}_{config.domain}_{agent_name}_{user_name}"
@@ -219,6 +295,13 @@ def run_domain(config: RunConfig) -> Results:
     if save_to is None:
         save_to = make_run_name(config)
     save_to = DATA_DIR / "simulations" / f"{save_to}.json"
+    llm_args_user = _apply_caps_z0_overrides(
+        config.llm_args_user,
+        caps_alpha=config.caps_alpha,
+        caps_tau=config.caps_tau,
+        caps_gamma=config.caps_gamma,
+        caps_sigma=config.caps_sigma,
+    )
     simulation_results = run_tasks(
         domain=config.domain,
         tasks=tasks,
@@ -227,7 +310,7 @@ def run_domain(config: RunConfig) -> Results:
         llm_agent=config.llm_agent,
         llm_args_agent=config.llm_args_agent,
         llm_user=config.llm_user,
-        llm_args_user=config.llm_args_user,
+        llm_args_user=llm_args_user,
         num_trials=num_trials,
         max_steps=config.max_steps,
         max_errors=config.max_errors,
@@ -288,7 +371,7 @@ def run_tasks(
         seed (int): The seed to use for the simulation.
         log_level (str): The log level to use.
         enforce_communication_protocol (bool): Whether to enforce communication protocol rules.
-        non_cooperative (int): The non-cooperative mode. 0: None, 1: Unavailable Service, 2: Tangential.
+        non_cooperative (int): The non-cooperative mode. 0: None, 1: Unavailable Service, 2: Tangential, 3: Impatience, 4: Incomplete Utterances, 5: paper_mix.
     Returns:
         The simulation results and the annotations (if llm_review is True).
     """
@@ -485,8 +568,42 @@ def run_tasks(
                 ConsoleDisplay.display_simulation(simulation, show_details=False)
             _save(simulation)
         except Exception as e:
-            logger.error(f"Error running task {task.id}, trial {trial}: {e}")
-            raise e
+            logger.exception(f"Error running task {task.id}, trial {trial}: {e}")
+            end_time = get_now()
+            error_text = str(e)
+            termination_reason = (
+                TerminationReason.USER_ERROR
+                if "user" in error_text.lower()
+                else TerminationReason.AGENT_ERROR
+            )
+            simulation = SimulationRun(
+                id=f"failed_{task.id}_{trial}_{seed}",
+                task_id=task.id,
+                start_time=end_time,
+                end_time=end_time,
+                duration=0.0,
+                termination_reason=termination_reason,
+                agent_cost=0.0,
+                user_cost=0.0,
+                reward_info=RewardInfo(
+                    reward=0.0,
+                    info={
+                        "error": error_text,
+                        "progress": progress_str,
+                    },
+                ),
+                messages=[],
+                trial=trial,
+                seed=seed,
+                non_cooperative_resolved=_resolve_non_cooperative_for_episode(
+                    non_cooperative,
+                    seed,
+                    episode_key=str(task.id),
+                ),
+            )
+            if console_display:
+                ConsoleDisplay.display_simulation(simulation, show_details=False)
+            _save(simulation)
         return simulation
 
     args = []
@@ -502,11 +619,16 @@ def run_tasks(
             progress_str = f"{i}/{len(tasks)} (trial {trial + 1}/{num_trials})"
             args.append((task, trial, seeds[trial], progress_str))
 
+    if len(args) == 0:
+        ConsoleDisplay.console.print(
+            "\n[bold yellow]No pending simulations to run.[/bold yellow]"
+        )
+        return simulation_results
     with ThreadPoolExecutor(max_workers=max_concurrency) as executor:
         res = list(executor.map(_run, *zip(*args)))
         simulation_results.simulations.extend(res)
     ConsoleDisplay.console.print(
-        "\n✨ [bold green]Successfully completed all simulations![/bold green]\n"
+        "\n? [bold green]Successfully completed all simulations![/bold green]\n"
         "To review the simulations, run: [bold blue]tau2 view[/bold blue]"
     )
     return simulation_results
@@ -550,7 +672,17 @@ def run_task(
          The simulation run.
     """
 
-    non_cooperative = _normalize_non_cooperative(non_cooperative)
+    requested_non_cooperative = _normalize_non_cooperative(non_cooperative)
+    resolved_non_cooperative = _resolve_non_cooperative_for_episode(
+        requested_non_cooperative,
+        seed,
+        episode_key=str(task.id),
+    )
+    if requested_non_cooperative == [PAPER_MIX_MODE]:
+        logger.info(
+            f"Resolved paper_mix for task {task.id}, trial seed {seed}: {resolved_non_cooperative}"
+        )
+    non_cooperative = resolved_non_cooperative
     if max_steps <= 0:
         raise ValueError("Max steps must be greater than 0")
     if max_errors <= 0:
@@ -563,8 +695,12 @@ def run_task(
     environment = environment_constructor()
     AgentConstructor = registry.get_agent_constructor(agent)
 
-    # Note: Task augmentation is now handled in run_tasks, so we don't need to do it here.
-    # The 'task' object passed to this function should already have the modified instructions.
+    # Standard non-cooperative task augmentation is handled in run_tasks.
+    # paper_mix may still sample unavailable-service per episode, so we resolve that here.
+    task_for_sim = task
+    if requested_non_cooperative == [PAPER_MIX_MODE] and 1 in resolved_non_cooperative:
+        environment_for_tools = environment_constructor()
+        task_for_sim = _augment_task_with_non_cooperative(task, environment_for_tools.get_tools(), resolved_non_cooperative)
 
     solo_mode = False
     if issubclass(AgentConstructor, LLMAgent):
@@ -587,7 +723,7 @@ def run_task(
             domain_policy=environment.get_policy(),
             llm=llm_agent,
             llm_args=llm_args_agent,
-            task=task,
+            task=task_for_sim,
         )
     elif issubclass(AgentConstructor, LLMSoloAgent):
         solo_mode = True
@@ -598,7 +734,7 @@ def run_task(
             domain_policy=environment.get_policy(),
             llm=llm_agent,
             llm_args=llm_args_agent,
-            task=task,
+            task=task_for_sim,
         )
     elif issubclass(AgentConstructor, LLMAAAgent):
         agent = AgentConstructor(
@@ -606,7 +742,7 @@ def run_task(
             domain_policy=environment.get_policy(),
             llm=llm_agent,
             llm_args=llm_args_agent,
-            task=task,
+            task=task_for_sim,
         )
     elif issubclass(AgentConstructor, GymAgent):
         agent = AgentConstructor(
@@ -622,7 +758,7 @@ def run_task(
     except Exception:
         user_tools = None
 
-        UserConstructor = registry.get_user_constructor(user)
+    UserConstructor = registry.get_user_constructor(user)
     if issubclass(UserConstructor, DummyUser):
         assert isinstance(
             agent, LLMSoloAgent
@@ -630,7 +766,7 @@ def run_task(
     elif issubclass(UserConstructor, UserSimulatorStateTracker):
         user = UserConstructor(
             tools=user_tools,
-            instructions=str(task.user_scenario),
+            instructions=str(task_for_sim.user_scenario),
             user_llm=llm_user,
             user_llm_args=llm_args_user,
             state_llm=llm_user,
@@ -641,8 +777,8 @@ def run_task(
         or issubclass(UserConstructor, PromptStackUserSimulatorV2):
         user = UserConstructor(
             tools=user_tools,
-            instructions=str(task.user_scenario),
-            user_goal_state=task.user_scenario.user_goal_state,
+            instructions=str(task_for_sim.user_scenario),
+            user_goal_state=task_for_sim.user_scenario.user_goal_state,
             user_llm=llm_user,
             user_llm_args=llm_args_user,
             non_cooperative_type=non_cooperative, # Pass non_cooperative type
@@ -653,8 +789,8 @@ def run_task(
         or issubclass(UserConstructor, PromptStackUserSimulatorToolV2):
         user = UserConstructor(
             tools=user_tools,
-            instructions=str(task.user_scenario),
-            user_goal_state=task.user_scenario.user_goal_state_v1,
+            instructions=str(task_for_sim.user_scenario),
+            user_goal_state=task_for_sim.user_scenario.user_goal_state_v1,
             user_llm=llm_user,
             user_llm_args=llm_args_user,
             non_cooperative_type=non_cooperative, # Pass non_cooperative type
@@ -662,7 +798,7 @@ def run_task(
     else:       
         user = UserConstructor(
             tools=user_tools,
-            instructions=str(task.user_scenario),
+            instructions=str(task_for_sim.user_scenario),
             llm=llm_user,
             llm_args=llm_args_user,
             non_cooperative_type=non_cooperative, # Pass non_cooperative type
@@ -673,7 +809,7 @@ def run_task(
         agent=agent,
         user=user,
         environment=environment,
-        task=task,
+        task=task_for_sim,
         max_steps=max_steps,
         max_errors=max_errors,
         seed=seed,
@@ -684,13 +820,14 @@ def run_task(
 
     reward_info = evaluate_simulation(
         domain=domain,
-        task=task,
+        task=task_for_sim,
         simulation=simulation,
         evaluation_type=evaluation_type,
         solo_mode=solo_mode,
     )
 
     simulation.reward_info = reward_info
+    simulation.non_cooperative_resolved = resolved_non_cooperative
 
     logger.info(
         f"FINISHED SIMULATION: Domain: {domain}, Task: {task.id}, Agent: {agent.__class__.__name__}, User: {user.__class__.__name__}. Reward: {reward_info.reward}"
@@ -738,3 +875,4 @@ def get_info(
         environment_info=environment_info,
         seed=seed,
     )
+

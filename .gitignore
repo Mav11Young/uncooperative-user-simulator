@@ -4,6 +4,8 @@
 *.log
 *.csv
 *.bak
+*.bak_*
+*.broken_backup
 *.jsonl
 .DS_Store
 tmp.*
@@ -21,6 +23,7 @@ data/exp/
 data/datasets/
 data/models/
 data/analyses/
+data/pred_results/
 data/tau2/results/
 src/experiments/model_serving/vllm_serving/.*
 data_synthesis/retail/data/
@@ -31,7 +34,16 @@ user_simulator/evaluation/docs/
 data_synthesis/retail/debug_data/
 data/tau2/domains/retail_synthetic_v0/
 slurm/
+slurm-*.out
 .ruff_cache
+
+# External datasets (download via script instead)
+wildchat_1m_train/
+lmsys_chat_1m_train/
+persona-hub/
+
+# Leaderboard submission trajectories (too large)
+web/leaderboard/public/submissions/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

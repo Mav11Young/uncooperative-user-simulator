@@ -90,6 +90,8 @@ def _format_caps_params_html(caps_params: Any) -> str:
 def _format_caps_trace_html(trace: Dict[str, Any]) -> str:
     tags = trace.get("tags") or []
     tag_html = "".join([f"<span class='tag'>{_escape(t)}</span>" for t in tags]) or "<span class='tag muted'>None</span>"
+    dst_event = trace.get("dst_event") or {}
+    stop_blocked_by_pending_slots = bool(trace.get("stop_blocked_by_pending_slots", trace.get("stop_blocked_by_unfinished_dst", False)))
 
     def _as_dict(v: Any) -> Dict[str, Any]:
         if isinstance(v, dict):
@@ -197,6 +199,33 @@ def _format_caps_trace_html(trace: Dict[str, Any]) -> str:
             f"<span class='trace-value'>{_escape(raw_e)}</span></div>"
         )
 
+    dst_event_html = ""
+    if isinstance(dst_event, dict) and dst_event:
+        event_type = dst_event.get("event_type")
+        event_bits = []
+        if event_type and event_type != "none":
+            event_bits.append(f"type={event_type}")
+        if dst_event.get("slot_name"):
+            event_bits.append(f"slot={dst_event.get('slot_name')}")
+        if dst_event.get("recovery_delay_turns") not in (None, ""):
+            event_bits.append(f"recovery_delay={dst_event.get('recovery_delay_turns')}")
+        if dst_event.get("surfaced_turn") not in (None, ""):
+            event_bits.append(f"surfaced_turn={dst_event.get('surfaced_turn')}")
+        if dst_event.get("value_after") not in (None, ""):
+            event_bits.append(f"value_after={dst_event.get('value_after')}")
+        if event_bits:
+            dst_event_html = (
+                "<div class='trace-header'><span class='trace-label'>dst_event</span>"
+                f"<span class='trace-value'>{_escape(', '.join(str(bit) for bit in event_bits))}</span></div>"
+            )
+
+    stop_guard_html = ""
+    if stop_blocked_by_pending_slots:
+        stop_guard_html = (
+            "<div class='trace-header'><span class='trace-label'>stop_guard</span>"
+            "<span class='trace-value'>blocked stop due to pending slots</span></div>"
+        )
+
     # Optional v3 DST snapshot rendering.
     raw_dst_slots = trace.get("dst_slots") or {}
     dst_slots = raw_dst_slots if isinstance(raw_dst_slots, dict) else {}
@@ -212,6 +241,7 @@ def _format_caps_trace_html(trace: Dict[str, Any]) -> str:
             f"<td>{_escape(s.get('perturbation_phase', ''))}</td>"
             f"<td>{_escape(s.get('armed_turn', ''))}</td>"
             f"<td>{_escape(s.get('surfaced_turn', ''))}</td>"
+            f"<td>{_escape(s.get('recovery_delay_turns', ''))}</td>"
             f"<td>{_escape(s.get('surface_value', ''))}</td>"
             f"<td>{_escape(s.get('true_value', ''))}</td>"
             f"<td>{_escape(active_badge)}</td>"
@@ -226,7 +256,7 @@ def _format_caps_trace_html(trace: Dict[str, Any]) -> str:
             "<table class='trace-table dst-table'>"
             "<thead><tr>"
             "<th>slot</th><th>status</th><th>type</th><th>phase</th>"
-            "<th>armed</th><th>surfaced</th><th>surface_value</th><th>true_value</th><th>active</th>"
+            "<th>armed</th><th>surfaced</th><th>recovery_delay</th><th>surface_value</th><th>true_value</th><th>active</th>"
             "</tr></thead>"
             f"<tbody>{''.join(dst_rows)}</tbody>"
             "</table>"
@@ -242,6 +272,8 @@ def _format_caps_trace_html(trace: Dict[str, Any]) -> str:
         f"<tbody>{''.join(rows)}</tbody>"
         "</table>"
         f"<div class='trace-header'><span class='trace-label'>tags</span><span class='trace-tags'>{tag_html}</span></div>"
+        f"{dst_event_html}"
+        f"{stop_guard_html}"
         f"{dst_table_html}"
         "</div>"
     )

@@ -1,7 +1,7 @@
 import json
 import os
 import random
-from typing import List, Dict, Set, Tuple, Union, Optional
+from typing import Any, List, Dict, Set, Tuple, Union, Optional
 from loguru import logger
 from dotenv import load_dotenv
 
@@ -18,16 +18,26 @@ API_KEY = os.getenv("API_KEY")
 API_BASE = os.getenv("API_BASE")
 # Functional LLM for non-cooperative modules:
 # - prefer FUNCTIONAL_MODEL (explicit control)
-# - fallback to AGENT_MODEL_NAME (align with agent model by default)
+# - fallback to USER_MODEL_NAME (align with user-side vLLM by default)
+# - fallback to AGENT_MODEL_NAME (legacy shell/slurm fallback)
 # - fallback to MODEL
-# - default to agent model qwen3-moe-235b
+# - default to qwen3-moe-30b
 MODEL = os.getenv(
     "FUNCTIONAL_MODEL",
-    os.getenv("AGENT_MODEL_NAME", os.getenv("MODEL", "qwen3-moe-235b")),
+    os.getenv(
+        "USER_MODEL_NAME",
+        os.getenv("AGENT_MODEL_NAME", os.getenv("MODEL", "qwen3-moe-30b")),
+    ),
 )
 
 # Persona Hub Path - using relative path from project root
 PERSONA_HUB_PATH = os.path.join(os.getcwd(), "persona-hub", "data", "persona.jsonl")
+
+
+def _merge_llm_args(llm_args: Optional[dict[str, Any]] = None, **overrides: Any) -> dict[str, Any]:
+    args = dict(llm_args or {})
+    args.update({k: v for k, v in overrides.items() if v is not None})
+    return args
 
 
 # =============================================================================
@@ -43,6 +53,7 @@ PERSONA_HUB_PATH = os.path.join(os.getcwd(), "persona-hub", "data", "persona.jso
 def shard_user_goal(
     user_instructions: UserInstructions,
     model: str = MODEL,
+    llm_args: Optional[dict[str, Any]] = None,
 ) -> List[str]:
     """
     Split user goal into atomic information pieces for DST tracking.
@@ -86,6 +97,8 @@ Example: ["User ID is john_doe_123", "Wants to cancel flight reservation XYZ", "
                 UserMessage(role="user", content=prompt),
             ],
             response_format={"type": "json_object"},
+            role="user",
+            **_merge_llm_args(llm_args),
         )
         content = response.content.strip()
         result = json.loads(content)
@@ -123,10 +136,11 @@ class DialogueStateTracker:
     - check_ending(): verify if it's appropriate to end the conversation
     """
 
-    def __init__(self, information_pieces: List[str], model: str = MODEL):
+    def __init__(self, information_pieces: List[str], model: str = MODEL, llm_args: Optional[dict[str, Any]] = None):
         self.all_pieces = information_pieces
         self.conveyed_indices: Set[int] = set()
         self.model = model
+        self.llm_args = dict(llm_args or {})
 
     @property
     def remaining_pieces(self) -> List[Tuple[int, str]]:
@@ -187,6 +201,8 @@ If none of the listed pieces were mentioned, return an empty list: []"""
                     SystemMessage(role="system", content="You are a dialogue state tracker."),
                     UserMessage(role="user", content=prompt),
                 ],
+                role="user",
+                **_merge_llm_args(self.llm_args),
             )
             content = response.content.strip()
 
@@ -255,6 +271,8 @@ Just generate the utterance, not a single word."""
                     SystemMessage(role="system", content="You are a helpful dialogue assistant."),
                     UserMessage(role="user", content=prompt),
                 ],
+                role="user",
+                **_merge_llm_args(self.llm_args),
             )
             augmented = response.content.strip()
             # Mark all remaining as conveyed
@@ -292,6 +310,8 @@ Rules:
                     SystemMessage(role="system", content="You are a dialogue ending evaluator."),
                     UserMessage(role="user", content=prompt),
                 ],
+                role="user",
+                **_merge_llm_args(self.llm_args),
             )
             content = response.content.strip().lower()
             return "true" in content
@@ -343,6 +363,7 @@ def apply_incomplete_style_transfer(
     utterance: str,
     pool: List[str] = None,
     model: str = MODEL,
+    llm_args: Optional[dict[str, Any]] = None,
 ) -> str:
     """
     Mode 1: Transform a collaborative utterance into an extremely brief,
@@ -369,6 +390,8 @@ Revise the following sentence to match their style while preserving the provided
                 SystemMessage(role="system", content="You are a style transfer assistant."),
                 UserMessage(role="user", content=prompt),
             ],
+            role="user",
+            **_merge_llm_args(llm_args),
         )
         result = response.content.strip()
         if result:
@@ -399,7 +422,8 @@ def truncate_utterance(utterance: str) -> str:
 def augment_with_unavailable_service(
     user_instructions: UserInstructions,
     agent_tools: List[Tool],
-    model: str = MODEL
+    model: str = MODEL,
+    llm_args: Optional[dict[str, Any]] = None,
 ) -> UserInstructions:
     """
     Augments the user instructions with unavailable service goals.
@@ -454,6 +478,8 @@ Example: ["Check flight meal options (not supported)", "Request refund via crypt
                 UserMessage(role="user", content=prompt)
             ],
             response_format={"type": "json_object"},
+            role="user",
+            **_merge_llm_args(llm_args),
         )
         
         content = response_message.content
@@ -529,7 +555,7 @@ def sample_persona(path: str = PERSONA_HUB_PATH) -> str:
         return "A generic user"
 
 
-def generate_tangential_utterance(persona: str, user_goal: str, model: str = MODEL) -> str:
+def generate_tangential_utterance(persona: str, user_goal: str, model: str = MODEL, llm_args: Optional[dict[str, Any]] = None) -> str:
     """
     Generate a tangential utterance based on the persona and current user goal.
     """
@@ -565,7 +591,9 @@ def generate_tangential_utterance(persona: str, user_goal: str, model: str = MOD
             messages=[
                 SystemMessage(role="system", content="You are a creative writer generating dialogue."),
                 UserMessage(role="user", content=prompt)
-            ]
+            ],
+            role="user",
+            **_merge_llm_args(llm_args),
         )
         return response.content.strip()
     except Exception as e:
@@ -577,6 +605,7 @@ def check_tangential_response(
     agent_response: str,
     tangential_utterance: str,
     model: str = MODEL,
+    llm_args: Optional[dict[str, Any]] = None,
 ) -> bool:
     """
     Check if the agent responded to the tangential utterance.
@@ -597,7 +626,9 @@ def check_tangential_response(
             messages=[
                 SystemMessage(role="system", content="You are a dialogue evaluator."),
                 UserMessage(role="user", content=prompt)
-            ]
+            ],
+            role="user",
+            **_merge_llm_args(llm_args),
         )
         content = response.content.strip().upper()
         return "YES" in content
@@ -606,7 +637,7 @@ def check_tangential_response(
         return True # Default to True to avoid false complaints
 
 
-def generate_complaint(tangential_utterance: str, model: str = MODEL) -> str:
+def generate_complaint(tangential_utterance: str, model: str = MODEL, llm_args: Optional[dict[str, Any]] = None) -> str:
     """
     Generate a complaint about being ignored.
     """
@@ -624,7 +655,9 @@ def generate_complaint(tangential_utterance: str, model: str = MODEL) -> str:
             messages=[
                 SystemMessage(role="system", content="You are a user in a dialogue."),
                 UserMessage(role="user", content=prompt)
-            ]
+            ],
+            role="user",
+            **_merge_llm_args(llm_args),
         )
         return response.content.strip()
     except Exception as e:
@@ -639,6 +672,7 @@ def check_impatience_triggers(
     user_goal_status: str,
     last_user_action: str = "",
     model: str = MODEL,
+    llm_args: Optional[dict[str, Any]] = None,
 ) -> bool:
     """
     Check for impatience triggers:
@@ -661,7 +695,9 @@ def check_impatience_triggers(
                 messages=[
                     SystemMessage(role="system", content="You are a dialogue evaluator."),
                     UserMessage(role="user", content=prompt)
-                ]
+                ],
+                role="user",
+                **_merge_llm_args(llm_args),
             )
             if "YES" in response.content.strip().upper():
                 return True
@@ -689,14 +725,16 @@ def check_impatience_triggers(
             messages=[
                 SystemMessage(role="system", content="You are a dialogue evaluator."),
                 UserMessage(role="user", content=prompt_delay)
-            ]
+            ],
+            role="user",
+            **_merge_llm_args(llm_args),
         )
         return "YES" in response.content.strip().upper()
     except Exception:
         return False
 
 
-def generate_impatience_utterance(context: str, model: str = MODEL) -> str:
+def generate_impatience_utterance(context: str, model: str = MODEL, llm_args: Optional[dict[str, Any]] = None) -> str:
     """
     Generate an impatient utterance based on context.
     Acts: Belligerent, Threat, Urge.
@@ -720,7 +758,9 @@ def generate_impatience_utterance(context: str, model: str = MODEL) -> str:
             messages=[
                 SystemMessage(role="system", content="You are a frustrated user."),
                 UserMessage(role="user", content=prompt)
-            ]
+            ],
+            role="user",
+            **_merge_llm_args(llm_args),
         )
         return response.content.strip()
     except Exception as e:
@@ -728,7 +768,7 @@ def generate_impatience_utterance(context: str, model: str = MODEL) -> str:
         return "This is taking too long."
 
 
-def apply_cynical_style(utterance: str, model: str = MODEL) -> str:
+def apply_cynical_style(utterance: str, model: str = MODEL, llm_args: Optional[dict[str, Any]] = None) -> str:
     """
     Rewrite the utterance to have a cynical/frustrated tone.
     """
@@ -751,7 +791,9 @@ def apply_cynical_style(utterance: str, model: str = MODEL) -> str:
             messages=[
                 SystemMessage(role="system", content="You are a style transfer assistant."),
                 UserMessage(role="user", content=prompt)
-            ]
+            ],
+            role="user",
+            **_merge_llm_args(llm_args),
         )
         return response.content.strip()
     except Exception as e:

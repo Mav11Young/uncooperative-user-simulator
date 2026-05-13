@@ -29,6 +29,9 @@ USER_HOST="${USER_HOST:-127.0.0.1}"
 USER_PORT="${USER_PORT:-8007}"
 USER_GPUS="${USER_GPUS:-0,1}"
 
+# Unify all user-side helper / functional LLM calls onto the same user model service unless explicitly overridden.
+export FUNCTIONAL_MODEL="${FUNCTIONAL_MODEL:-${USER_MODEL_NAME}}"
+
 # 全局 PID 记录
 USER_VLLM_PID=""
 

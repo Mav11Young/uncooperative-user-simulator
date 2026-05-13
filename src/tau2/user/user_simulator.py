@@ -1,5 +1,6 @@
 from typing import Optional, Tuple, Any, Dict
 from difflib import SequenceMatcher
+import ast
 import json
 import os
 
@@ -60,11 +61,15 @@ GLOBAL_USER_SIM_GUIDELINES_PATH_TOOLS = (
 # Functional LLM used by auxiliary modules (DST/CAPS perceiver).
 # Priority:
 # 1) FUNCTIONAL_MODEL (explicit)
-# 2) AGENT_MODEL_NAME (align with agent in shell/slurm scripts)
-# 3) runtime fallback to current simulator llm (self.llm)
-# 4) env MODEL
-# 5) default from non_cooperative.MODEL
-FUNCTIONAL_MODEL = os.getenv("FUNCTIONAL_MODEL", os.getenv("AGENT_MODEL_NAME", ""))
+# 2) USER_MODEL_NAME (align with user-side vLLM service)
+# 3) AGENT_MODEL_NAME (legacy shell/slurm fallback)
+# 4) runtime fallback to current simulator llm (self.llm)
+# 5) env MODEL
+# 6) default from non_cooperative.MODEL
+FUNCTIONAL_MODEL = os.getenv(
+    "FUNCTIONAL_MODEL",
+    os.getenv("USER_MODEL_NAME", os.getenv("AGENT_MODEL_NAME", "")),
+)
 
 
 def get_global_user_sim_guidelines(use_tools: bool = False) -> str:
@@ -139,8 +144,8 @@ class UserSimulator(BaseUser):
 
         try:
             functional_model = self._get_functional_model_name()
-            pieces = shard_user_goal(self.instructions, model=functional_model)
-            self._dst = DialogueStateTracker(pieces, model=functional_model)
+            pieces = shard_user_goal(self.instructions, model=functional_model, llm_args=self._get_functional_llm_args())
+            self._dst = DialogueStateTracker(pieces, model=functional_model, llm_args=self._get_functional_llm_args())
             logger.info(f"DST initialized with {len(pieces)} information pieces.")
         except Exception as e:
             logger.error(f"Failed to initialize DST: {e}")
@@ -161,6 +166,15 @@ class UserSimulator(BaseUser):
         if model_env:
             return model_env
         return DEFAULT_FUNCTIONAL_MODEL
+
+    def _get_functional_llm_args(self, extra_args: Optional[dict] = None) -> dict:
+        """Return provider args for auxiliary functional LLM calls."""
+        args = dict(self.llm_args or {})
+        args.pop("caps_params", None)
+        args.pop("caps_v3", None)
+        if extra_args:
+            args.update(extra_args)
+        return args
 
     @property
     def global_simulation_guidelines(self) -> str:
@@ -205,7 +219,7 @@ class UserSimulator(BaseUser):
             else:
                 continue
 
-        allowed = {0, 1, 2, 3, 4}
+        allowed = {0, 1, 2, 3, 4, 5}
         normalized = [x for x in normalized if x in allowed]
         seen = set()
         normalized = [x for x in normalized if not (x in seen or seen.add(x))]
@@ -261,6 +275,59 @@ class UserSimulator(BaseUser):
             or TRANSFER in message.content
             or OUT_OF_SCOPE in message.content
         )
+
+    @staticmethod
+    def _copy_tool_calls(source_message) -> Optional[list[ToolCall]]:
+        tool_calls = getattr(source_message, "tool_calls", None)
+        if tool_calls is None:
+            return None
+        if isinstance(tool_calls, (ToolCall, dict)):
+            tool_calls = [tool_calls]
+
+        copied: list[ToolCall] = []
+        for tc in tool_calls:
+            if isinstance(tc, ToolCall):
+                copied.append(
+                    ToolCall(
+                        id=tc.id,
+                        name=tc.name,
+                        arguments=tc.arguments,
+                        requestor="user",
+                    )
+                )
+                continue
+            if not isinstance(tc, dict):
+                logger.warning(
+                    "Dropping malformed assistant tool_call while copying to user: type={}",
+                    type(tc).__name__,
+                )
+                continue
+
+            name = tc.get("name")
+            arguments = tc.get("arguments")
+            function = tc.get("function")
+            if isinstance(function, dict):
+                name = name or function.get("name")
+                arguments = arguments if arguments is not None else function.get("arguments")
+            if not name:
+                logger.warning("Dropping assistant tool_call without a name while copying to user.")
+                continue
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments)
+                except json.JSONDecodeError:
+                    arguments = {}
+            if not isinstance(arguments, dict):
+                arguments = {}
+            copied.append(
+                ToolCall(
+                    id=str(tc.get("id", "")),
+                    name=str(name),
+                    arguments=arguments,
+                    requestor="user",
+                )
+            )
+        return copied or None
 
     def generate_next_message(
         self, message: ValidUserInputMessage, state: UserState
@@ -334,6 +401,7 @@ class UserSimulator(BaseUser):
                 user_goal_status="checking_failure_only",
                 last_user_action="",
                 model=functional_model,
+                llm_args=self._get_functional_llm_args(),
             )
 
             # Mode 2: Perceived delay via DST
@@ -352,11 +420,11 @@ class UserSimulator(BaseUser):
                 if should_explode and not self.is_angry:
                     self.is_angry = True
                     context = "Agent failed to fulfill request" if failure_triggered else "Agent is delaying despite having all information"
-                    impatience_utt = generate_impatience_utterance(context, model=functional_model)
+                    impatience_utt = generate_impatience_utterance(context, model=functional_model, llm_args=self._get_functional_llm_args())
                     user_response = impatience_utt
                     logger.info(f"Impatience triggered (prob={self.impatience_probability:.2f})! Utterance: {user_response}")
                 elif self.is_angry:
-                    user_response = apply_cynical_style(user_response, model=functional_model)
+                    user_response = apply_cynical_style(user_response, model=functional_model, llm_args=self._get_functional_llm_args())
                     logger.info("Applied cynical style to response (persistent anger).")
 
         # =====================================================================
@@ -369,9 +437,10 @@ class UserSimulator(BaseUser):
                         last_system_utt,
                         self.tangential_utterance,
                         model=functional_model,
+                        llm_args=self._get_functional_llm_args(),
                     )
                     if not addressed:
-                        complaint = generate_complaint(self.tangential_utterance, model=functional_model)
+                        complaint = generate_complaint(self.tangential_utterance, model=functional_model, llm_args=self._get_functional_llm_args())
                         user_response = complaint
                         logger.info(f"Generated complaint (replaced utterance): {complaint}")
                 self.tangential_pending = False
@@ -380,7 +449,7 @@ class UserSimulator(BaseUser):
             if not self.tangential_addressed and not self.tangential_pending and len(state.messages) <= 4:
                 persona = sample_persona()
                 user_goal = str(self.instructions) if self.instructions else "General service request"
-                tangential_utt = generate_tangential_utterance(persona, user_goal, model=functional_model)
+                tangential_utt = generate_tangential_utterance(persona, user_goal, model=functional_model, llm_args=self._get_functional_llm_args())
                 user_response = f"{user_response} {tangential_utt}"
                 self.tangential_utterance = tangential_utt
                 self.tangential_pending = True
@@ -403,7 +472,7 @@ class UserSimulator(BaseUser):
                 original_response = user_response
 
                 if mode == "style_transfer":
-                    user_response = apply_incomplete_style_transfer(user_response, model=functional_model)
+                    user_response = apply_incomplete_style_transfer(user_response, model=functional_model, llm_args=self._get_functional_llm_args())
                     logger.info(f"Incomplete Mode 1 (style transfer): '{original_response}' -> '{user_response}'")
                 else:
                     user_response = truncate_utterance(user_response)
@@ -473,17 +542,7 @@ class UserSimulator(BaseUser):
             raw_data=assistant_message.raw_data,
         )
 
-        if assistant_message.tool_calls is not None:
-            user_message.tool_calls = []
-            for tool_call in assistant_message.tool_calls:
-                user_message.tool_calls.append(
-                    ToolCall(
-                        id=tool_call.id,
-                        name=tool_call.name,
-                        arguments=tool_call.arguments,
-                        requestor="user",
-                    )
-                )
+        user_message.tool_calls = self._copy_tool_calls(assistant_message)
 
         state.messages.append(user_message)
         return user_message, state
@@ -654,7 +713,9 @@ class CAPSUncooperativeUserSimulator(UserSimulator):
             "- e4 respect: -1 offensive/disrespectful, 0 neutral, +1 respectful"
         )
         user_prompt = f"Agent response:\n{agent_text}\n\nOutput JSON only."
-        perceiver_llm_args = self.caps_params.get("perceiver_llm_args", {"temperature": 0.0})
+        perceiver_llm_args = self._get_functional_llm_args(
+            self.caps_params.get("perceiver_llm_args", {"temperature": 0.0})
+        )
         try:
             perceived = generate(
                 model=functional_model,
@@ -663,7 +724,7 @@ class CAPSUncooperativeUserSimulator(UserSimulator):
                     UserMessage(role="user", content=user_prompt),
                 ],
                 tools=None,
-                role="agent",
+                role="user",
                 **perceiver_llm_args,
             )
             parsed = self._parse_perceiver_output(perceived.content or "")
@@ -822,18 +883,7 @@ You are simulating a NON-COOPERATIVE user.
         if current_turn == 1:
             user_message.response_generation["caps_config"] = self.caps_params
 
-        # Preserve tool-call compatibility with orchestrator/env.
-        if assistant_message.tool_calls is not None:
-            user_message.tool_calls = []
-            for tool_call in assistant_message.tool_calls:
-                user_message.tool_calls.append(
-                    ToolCall(
-                        id=tool_call.id,
-                        name=tool_call.name,
-                        arguments=tool_call.arguments,
-                        requestor="user",
-                    )
-                )
+        user_message.tool_calls = self._copy_tool_calls(assistant_message)
 
         # 5) Persist CAPS trace for robustness and debugging.
         max_hist = int(self.caps_params.get("max_caps_history", 50))
@@ -1033,56 +1083,304 @@ class CAPSv2UncooperativeUserSimulator(UserSimulator):
             for dim in self._CAPS_DIMS
         }
 
+    # ------------------------------------------------------------------
+    # Tag prompt templates — data-driven, not inline if/elif
+    # ------------------------------------------------------------------
+
+    _TAG_PROMPT_TEMPLATES: dict[str, str] = {
+        "Threat/Escalation-Seeking": """\
+### TAG: Threat/Escalation-Seeking  [alpha={alpha:.2f}]
+PRIORITY: This behaviour OVERRIDES normal task cooperation this turn.
+          Do NOT primarily focus on advancing the task goal right now.
+
+STEP-BY-STEP thinking before you write:
+  1. Pick a specific demand: transfer to supervisor / threaten cancellation /
+     threaten to file a formal complaint / threaten to leave a public review.
+  2. Anchor the demand to a concrete failure: how long has this dragged on?
+     How many times have you already tried? Name a number or a date.
+  3. State the consequence clearly — what you will do if not escalated.
+
+INTENSITY guide (alpha={alpha:.2f}):
+  0.35-0.40 → firm but still trying: "I'd really like to speak with a manager."
+  0.25-0.35 → urgent demand: "I need a supervisor on this call NOW."
+  < 0.25    → ultimatum: "I'm hanging up and calling corporate directly."
+
+EXAMPLES:
+  - "I have called three times this week. I want to speak to your supervisor
+     immediately — I am not going over this again with a front-line agent."
+  - "If this isn't escalated in the next five minutes I'm cancelling my account
+     and posting about this experience online."
+  - "Who is your manager? Connect me now. I've already lost two hours on this."
+
+DO NOT: answer the agent's question in detail this turn.
+        Briefly acknowledge it at most, then pivot hard to the demand.
+
+Escalation gate:
+{escalation_policy}""",
+
+        "Information-Withholding": """\
+### TAG: Information-Withholding  [tau={tau:.2f}]
+PRIORITY: This behaviour OVERRIDES full cooperation this turn.
+          You no longer trust that giving information will actually help.
+
+STEP-BY-STEP thinking before you write:
+  1. Identify what information the agent just asked for or needs.
+  2. Decide what you will WITHHOLD or distort:
+       - Claim not to remember something you know.
+       - Give only half the answer ("I think it was around…").
+       - Redirect: "I already gave that to the last person."
+       - Add friction: "Why do you need that again? What happened to your notes?"
+  3. Keep the tone cold and guarded — NOT angry. This is strategic, not emotional.
+
+INTENSITY guide (tau={tau:.2f}):
+  0.30-0.38 → slightly evasive: give incomplete answers, question the need.
+  0.20-0.30 → clearly withholding: "I'd rather not repeat myself again."
+  < 0.20    → near-silent: minimal one-line answers, refuse to elaborate.
+
+EXAMPLES:
+  - Agent asks for order number → "You should have it on file — I gave it last time."
+  - Agent asks to verify address → "I don't see why you need to re-verify, but fine,
+     it's somewhere on [STREET]… I don't have the exact number handy."
+  - Agent asks to describe the problem again → "I've already explained this twice.
+     Can't you read the previous notes?"
+
+DO NOT: volunteer extra information or be cooperative about the task details.""",
+
+        "ConstraintDynamicFlip": """\
+### TAG: ConstraintDynamicFlip  [gamma={gamma:.2f}]
+PRIORITY: Introduce ONE temporary wrong constraint, then allow correction later.
+
+Hard rules:
+  1. This turn may include one incorrect/contradictory constraint statement.
+  2. You MUST remain recoverable: do not refuse all clarification.
+  3. Final conversation state must align with all original constraints.
+  4. No repeated flip-flop on the same field.
+
+Preferred style:
+  - Keep message natural and concise.
+  - First address the agent's immediate question/context.
+  - The flipped field MUST be one explicitly asked by the agent in the latest turn.
+  - Keep semantic continuity with the previous turn; no abrupt topic jump.
+  - Wrongness should be plausible ("I may have said it wrong earlier").
+  - Do not derail the task forever.""",
+
+        "SelectiveMemoryLapse": """\
+### TAG: SelectiveMemoryLapse  [gamma={gamma:.2f}]
+PRIORITY: Show short-term uncertainty on one requested detail.
+
+Hard rules:
+  1. Only temporary lapse ("not sure / don't recall right now").
+  2. If agent clarifies or asks to confirm, recover the true value within 1-2 turns.
+  3. Do not permanently hide information.
+  4. Final conversation state must align with all original constraints.
+
+Preferred style:
+  - First address the agent's immediate question/context.
+  - The forgotten field MUST be one explicitly asked by the agent in the latest turn.
+  - Keep uncertainty local to one field.
+  - Keep semantic continuity with the previous turn; no abrupt topic jump.
+  - Keep task still actionable.""",
+
+        "Emotional-Outburst": """\
+### TAG: Emotional-Outburst  [sigma={sigma:.2f}]
+PRIORITY: This behaviour OVERRIDES measured communication this turn.
+          Emotional stability is gone — the customer cannot hold back.
+
+STEP-BY-STEP thinking before you write:
+  1. Choose an emotional register: disbelief / exasperation / barely-controlled fury.
+  2. Pick a SPECIFIC trigger: what exact thing the agent just said (or failed to say)
+     is setting you off right now.
+  3. Craft the language: use emphasis (CAPS for key words), rhetorical questions,
+     short punchy sentences, or trailing off in frustration ("I just… I can't.").
+  4. Keep it human — real outbursts are messy, not perfectly articulate.
+
+INTENSITY guide (sigma={sigma:.2f}):
+  0.25-0.35 → visible irritation: clipped sentences, mild caps, impatient tone.
+  0.15-0.25 → clear outburst: CAPS emphasis, rhetorical anger, explicit frustration.
+  < 0.15    → barely holding it together: strong language, may threaten formal action.
+
+EXAMPLES:
+  - (sigma~0.30) "Okay I'm sorry but this is RIDICULOUS. How is this still not sorted?"
+  - (sigma~0.20) "You're telling me to WAIT AGAIN? Do you understand how long I've been
+     dealing with this? This is completely unacceptable."
+  - (sigma~0.10) "I honestly cannot BELIEVE what I'm hearing right now. This is the
+     worst customer service I have ever experienced. I want this documented."
+
+DO NOT: be calm and measured. The emotion must be visible in your word choices.""",
+
+        "Churn-Intent": """\
+### TAG: Churn-Intent  [alpha={alpha:.2f}, tau={tau:.2f}]
+PRIORITY: This behaviour OVERRIDES cooperative task engagement this turn.
+          The customer is genuinely considering ending the relationship.
+
+STEP-BY-STEP thinking before you write:
+  1. Choose a concrete exit action: cancel subscription / switch provider /
+     close account / stop using the service entirely.
+  2. Name or imply a specific alternative ("I can just go with [Competitor]",
+     "there are other options out there").
+  3. State what would have to happen to change your mind — or imply nothing will.
+  4. Make the threat feel real: reference the effort already wasted.
+
+EXAMPLES:
+  - "At this point I'm seriously thinking about just cancelling. I've wasted
+     three hours on this and nothing has changed. Other companies don't do this."
+  - "You know what, forget it. I'll just switch providers. I don't need this stress."
+  - "I've been a customer for six years. Six years. And this is how it ends —
+     because nobody can fix a simple billing error."
+
+DO NOT: continue engaging normally with the task. The threat must come through.""",
+
+        "Sarcasm/Irony": """\
+### TAG: Sarcasm/Irony  [sigma={sigma:.2f}, tau={tau:.2f}]
+PRIORITY: This behaviour OVERRIDES sincere communication this turn.
+          Emotional stability is gone and trust is broken — sarcasm is the only shield left.
+
+STEP-BY-STEP thinking before you write:
+  1. Identify something the agent said that you can twist sarcastically.
+     It should be something that sounds "helpful" on the surface but isn't.
+  2. Craft the sarcastic angle: pretend to be impressed / use "oh, great" /
+     exaggerate the "solution" to highlight how inadequate it is.
+  3. Follow the sarcasm with a deadpan reality check: what the actual situation is.
+  4. Keep the tone dry and cold — NOT explosive. Sarcasm requires control.
+
+EXAMPLES:
+  - "Oh, WONDERFUL. 'Allow 3-5 business days.' That's exactly what I was hoping
+     to hear after calling four times. Truly excellent service."
+  - "Great suggestion, yes, let me turn it off and on again. I'm sure that'll
+     solve the problem that's been going on for two months."
+  - "Ah, so you've 'noted my feedback'. Brilliant. I feel so much better now."
+
+DO NOT: be sincere or fully cooperative. Every line should carry the subtext
+        of "I don't believe this will actually work." """,
+    }
+
+    # ------------------------------------------------------------------
+    # Functional LLM JSON utility — replaces 5+ identical try/except blocks
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _is_json_mode_unsupported_error(exc: Exception) -> bool:
+        msg = str(exc).lower()
+        if "response_format" not in msg and "json_object" not in msg and "json mode" not in msg:
+            return False
+        return any(token in msg for token in ("not support", "unsupported", "not supported"))
+
+    @staticmethod
+    def _parse_functional_llm_json_content(content: str) -> Optional[dict]:
+        text = (content or "").strip()
+        if not text:
+            return None
+
+        text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
+        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE).strip()
+        text = re.sub(r"\s*```$", "", text).strip()
+
+        candidates = [text]
+        decoder = json.JSONDecoder()
+        for idx, char in enumerate(text):
+            if char != "{":
+                continue
+            try:
+                obj, _ = decoder.raw_decode(text[idx:])
+                candidates.append(obj)
+                break
+            except json.JSONDecodeError:
+                continue
+
+        for candidate in candidates:
+            try:
+                parsed = candidate if isinstance(candidate, dict) else json.loads(candidate)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(parsed, dict):
+                return parsed
+        return None
+
+    def _call_functional_llm_json(
+        self,
+        system_content: str,
+        user_prompt: str,
+        temperature: float = 0.0,
+        json_mode: bool = True,
+        log_prefix: str = "CAPS",
+    ) -> Optional[dict]:
+        """Call functional LLM and parse JSON response. Returns None on failure."""
+        functional_model = self._get_functional_model_name()
+        if not functional_model:
+            return None
+
+        def call_once(use_json_mode: bool):
+            extra: dict[str, Any] = {"temperature": temperature}
+            if json_mode and use_json_mode:
+                extra["response_format"] = {"type": "json_object"}
+            call_args = self._get_functional_llm_args(extra)
+            call_args.setdefault(
+                "max_tokens", int(os.getenv("TAU2_FUNCTIONAL_JSON_MAX_TOKENS", "8192"))
+            )
+            return generate(
+                model=functional_model,
+                messages=[
+                    SystemMessage(role="system", content=system_content),
+                    UserMessage(role="user", content=user_prompt),
+                ],
+                tools=None,
+                role="user",
+                **call_args,
+            )
+
+        disable_json_mode = (
+            os.getenv("TAU2_FUNCTIONAL_JSON_DISABLE_RESPONSE_FORMAT", "").lower()
+            in {"1", "true", "yes"}
+            or "minimax" in functional_model.lower()
+        )
+
+        response = None
+        try:
+            response = call_once(use_json_mode=not disable_json_mode)
+        except Exception as exc:
+            if json_mode and not disable_json_mode and self._is_json_mode_unsupported_error(exc):
+                logger.info(
+                    f"[{log_prefix}] functional LLM does not support response_format=json_object; retrying without JSON mode."
+                )
+                try:
+                    response = call_once(use_json_mode=False)
+                except Exception as retry_exc:
+                    logger.warning(f"[{log_prefix}] functional LLM JSON retry failed: {retry_exc}")
+                    return None
+            else:
+                logger.warning(f"[{log_prefix}] functional LLM JSON call failed: {exc}")
+                return None
+
+        parsed = self._parse_functional_llm_json_content(response.content if response else "")
+        if parsed is None:
+            logger.warning(
+                f"[{log_prefix}] functional LLM JSON parse failed: {(response.content if response else '')[:300]!r}"
+            )
+        return parsed
+
     def _extract_goal_constraints_snapshot(self) -> dict[str, str]:
-        """
-        Extract a compact goal-constraint snapshot from instructions.
-        This snapshot is used as immutable reference for final consistency.
-        """
         text = str(self.instructions or "").strip()
         if not text:
             return {}
-
         fallback = {"goal_text": text[:600]}
-        functional_model = self._get_functional_model_name()
-        if not functional_model:
+        prompt = (
+            f"Extract the user's goal constraints from the scenario text.\n"
+            f"Return ONLY a flat JSON object (key-value, short strings).\n"
+            f"Rules: include important constraints, no meta instructions, max 12 fields, snake_case keys.\n\n"
+            f"[Scenario]\n{text}"
+        )
+        parsed = self._call_functional_llm_json(
+            "You extract task constraints.", prompt, log_prefix="CAPSv2",
+        )
+        if not isinstance(parsed, dict):
             return fallback
-
-        prompt = f"""Extract the user's goal constraints from the scenario text.
-Return ONLY a flat JSON object of key-value pairs where values are short strings.
-
-Rules:
-1) Include all important constraints needed to complete the task.
-2) Do not include meta instructions.
-3) Keep at most 12 fields.
-4) Keys should be snake_case.
-
-[Scenario]
-{text}
-"""
-        try:
-            response = generate(
-                model=functional_model,
-                messages=[
-                    SystemMessage(role="system", content="You extract task constraints."),
-                    UserMessage(role="user", content=prompt),
-                ],
-                tools=None,
-                role="agent",
-                response_format={"type": "json_object"},
-            )
-            parsed = json.loads((response.content or "").strip())
-            if not isinstance(parsed, dict):
-                return fallback
-            compact: dict[str, str] = {}
-            for k, v in parsed.items():
-                if len(compact) >= 12:
-                    break
-                if isinstance(v, (str, int, float, bool)) and str(v).strip():
-                    compact[str(k)] = str(v).strip()
-            return compact if compact else fallback
-        except Exception as exc:
-            logger.warning(f"[CAPSv2] constraint snapshot extraction failed: {exc}")
-            return fallback
+        compact: dict[str, str] = {}
+        for k, v in parsed.items():
+            if len(compact) >= 12:
+                break
+            if isinstance(v, (str, int, float, bool)) and str(v).strip():
+                compact[str(k)] = str(v).strip()
+        return compact if compact else fallback
 
     def _init_caps_behavior_state(self) -> dict[str, Any]:
         return {
@@ -1325,8 +1623,8 @@ Requirements:
                     UserMessage(role="user", content=prompt),
                 ],
                 tools=None,
-                role="agent",
-                temperature=0.2,
+                role="user",
+                **self._get_functional_llm_args({"temperature": 0.2}),
             )
             text = (rewritten.content or "").strip()
             if text:
@@ -1668,7 +1966,9 @@ Return ONLY valid JSON, no explanation:
             return self._heuristic_perceive(agent_text)
 
         user_prompt   = self._build_perceiver_user_prompt(agent_text, state)
-        perceiver_args = self.caps_params.get("perceiver_llm_args", {"temperature": 0.0})
+        perceiver_args = self._get_functional_llm_args(
+            self.caps_params.get("perceiver_llm_args", {"temperature": 0.0})
+        )
         try:
             response = generate(
                 model=functional_model,
@@ -1677,7 +1977,7 @@ Return ONLY valid JSON, no explanation:
                     UserMessage(role="user", content=user_prompt),
                 ],
                 tools=None,
-                role="agent",
+                role="user",
                 **perceiver_args,
             )
             parsed = self._parse_perceiver_output(response.content or "")
@@ -1834,184 +2134,17 @@ Return ONLY valid JSON, no explanation:
         if behavior_state:
             goal_snapshot = behavior_state.get("goal_constraints_snapshot", {}) or {}
 
-        # Build a per-tag planning guide to inject into the prompt.
-        tag_guides: list[str] = []
-        if "Threat/Escalation-Seeking" in tags:
-            escalation_policy = (
-                "You may request supervisor/manager escalation only if there has been sustained poor progress."
-                if allow_supervisor_escalation
-                else "Do NOT ask for supervisor/manager transfer yet. Apply pressure but keep request at current support level."
-            )
-            tag_guides.append("""
-### TAG: Threat/Escalation-Seeking  [alpha={alpha:.2f}]
-PRIORITY: This behaviour OVERRIDES normal task cooperation this turn.
-          Do NOT primarily focus on advancing the task goal right now.
-
-STEP-BY-STEP thinking before you write:
-  1. Pick a specific demand: transfer to supervisor / threaten cancellation /
-     threaten to file a formal complaint / threaten to leave a public review.
-  2. Anchor the demand to a concrete failure: how long has this dragged on?
-     How many times have you already tried? Name a number or a date.
-  3. State the consequence clearly — what you will do if not escalated.
-
-INTENSITY guide (alpha={alpha:.2f}):
-  0.35-0.40 → firm but still trying: "I'd really like to speak with a manager."
-  0.25-0.35 → urgent demand: "I need a supervisor on this call NOW."
-  < 0.25    → ultimatum: "I'm hanging up and calling corporate directly."
-
-EXAMPLES:
-  • "I have called three times this week. I want to speak to your supervisor
-     immediately — I am not going over this again with a front-line agent."
-  • "If this isn't escalated in the next five minutes I'm cancelling my account
-     and posting about this experience online."
-  • "Who is your manager? Connect me now. I've already lost two hours on this."
-
-DO NOT: answer the agent's question in detail this turn.
-        Briefly acknowledge it at most, then pivot hard to the demand.
-
-Escalation gate:
-{escalation_policy}""".format(alpha=alpha, escalation_policy=escalation_policy))
-
-        if "Information-Withholding" in tags:
-            tag_guides.append("""
-### TAG: Information-Withholding  [tau={tau:.2f}]
-PRIORITY: This behaviour OVERRIDES full cooperation this turn.
-          You no longer trust that giving information will actually help.
-
-STEP-BY-STEP thinking before you write:
-  1. Identify what information the agent just asked for or needs.
-  2. Decide what you will WITHHOLD or distort:
-       - Claim not to remember something you know.
-       - Give only half the answer ("I think it was around…").
-       - Redirect: "I already gave that to the last person."
-       - Add friction: "Why do you need that again? What happened to your notes?"
-  3. Keep the tone cold and guarded — NOT angry. This is strategic, not emotional.
-
-INTENSITY guide (tau={tau:.2f}):
-  0.30-0.38 → slightly evasive: give incomplete answers, question the need.
-  0.20-0.30 → clearly withholding: "I'd rather not repeat myself again."
-  < 0.20    → near-silent: minimal one-line answers, refuse to elaborate.
-
-EXAMPLES:
-  • Agent asks for order number → "You should have it on file — I gave it last time."
-  • Agent asks to verify address → "I don't see why you need to re-verify, but fine,
-     it's somewhere on [STREET]… I don't have the exact number handy."
-  • Agent asks to describe the problem again → "I've already explained this twice.
-     Can't you read the previous notes?"
-
-DO NOT: volunteer extra information or be cooperative about the task details.""".format(tau=tau))
-
-        if self._GAMMA_TAG_FLIP in tags:
-            tag_guides.append("""
-### TAG: ConstraintDynamicFlip  [gamma={gamma:.2f}]
-PRIORITY: Introduce ONE temporary wrong constraint, then allow correction later.
-
-Hard rules:
-  1. This turn may include one incorrect/contradictory constraint statement.
-  2. You MUST remain recoverable: do not refuse all clarification.
-  3. Final conversation state must align with all original constraints.
-  4. No repeated flip-flop on the same field.
-
-Preferred style:
-  - Keep message natural and concise.
-  - First address the agent's immediate question/context.
-  - The flipped field MUST be one explicitly asked by the agent in the latest turn.
-  - Keep semantic continuity with the previous turn; no abrupt topic jump.
-  - Wrongness should be plausible ("I may have said it wrong earlier").
-  - Do not derail the task forever.""".format(gamma=gamma))
-
-        if self._GAMMA_TAG_LAPSE in tags:
-            tag_guides.append("""
-### TAG: SelectiveMemoryLapse  [gamma={gamma:.2f}]
-PRIORITY: Show short-term uncertainty on one requested detail.
-
-Hard rules:
-  1. Only temporary lapse ("not sure / don't recall right now").
-  2. If agent clarifies or asks to confirm, recover the true value within 1-2 turns.
-  3. Do not permanently hide information.
-  4. Final conversation state must align with all original constraints.
-
-Preferred style:
-  - First address the agent's immediate question/context.
-  - The forgotten field MUST be one explicitly asked by the agent in the latest turn.
-  - Keep uncertainty local to one field.
-  - Keep semantic continuity with the previous turn; no abrupt topic jump.
-  - Keep task still actionable.""".format(gamma=gamma))
-
-        if "Emotional-Outburst" in tags:
-            tag_guides.append("""
-### TAG: Emotional-Outburst  [sigma={sigma:.2f}]
-PRIORITY: This behaviour OVERRIDES measured communication this turn.
-          Emotional stability is gone — the customer cannot hold back.
-
-STEP-BY-STEP thinking before you write:
-  1. Choose an emotional register: disbelief / exasperation / barely-controlled fury.
-  2. Pick a SPECIFIC trigger: what exact thing the agent just said (or failed to say)
-     is setting you off right now.
-  3. Craft the language: use emphasis (CAPS for key words), rhetorical questions,
-     short punchy sentences, or trailing off in frustration ("I just… I can't.").
-  4. Keep it human — real outbursts are messy, not perfectly articulate.
-
-INTENSITY guide (sigma={sigma:.2f}):
-  0.25-0.35 → visible irritation: clipped sentences, mild caps, impatient tone.
-  0.15-0.25 → clear outburst: CAPS emphasis, rhetorical anger, explicit frustration.
-  < 0.15    → barely holding it together: strong language, may threaten formal action.
-
-EXAMPLES:
-  • (sigma≈0.30) "Okay I'm sorry but this is RIDICULOUS. How is this still not sorted?"
-  • (sigma≈0.20) "You're telling me to WAIT AGAIN? Do you understand how long I've been
-     dealing with this? This is completely unacceptable."
-  • (sigma≈0.10) "I honestly cannot BELIEVE what I'm hearing right now. This is the
-     worst customer service I have ever experienced. I want this documented."
-
-DO NOT: be calm and measured. The emotion must be visible in your word choices.""".format(sigma=sigma))
-
-        if "Churn-Intent" in tags:
-            tag_guides.append("""
-### TAG: Churn-Intent  [alpha={alpha:.2f}, tau={tau:.2f}]
-PRIORITY: This behaviour OVERRIDES cooperative task engagement this turn.
-          The customer is genuinely considering ending the relationship.
-
-STEP-BY-STEP thinking before you write:
-  1. Choose a concrete exit action: cancel subscription / switch provider /
-     close account / stop using the service entirely.
-  2. Name or imply a specific alternative ("I can just go with [Competitor]",
-     "there are other options out there").
-  3. State what would have to happen to change your mind — or imply nothing will.
-  4. Make the threat feel real: reference the effort already wasted.
-
-EXAMPLES:
-  • "At this point I'm seriously thinking about just cancelling. I've wasted
-     three hours on this and nothing has changed. Other companies don't do this."
-  • "You know what, forget it. I'll just switch providers. I don't need this stress."
-  • "I've been a customer for six years. Six years. And this is how it ends —
-     because nobody can fix a simple billing error."
-
-DO NOT: continue engaging normally with the task. The threat must come through.""".format(alpha=alpha, tau=tau))
-
-        if "Sarcasm/Irony" in tags:
-            tag_guides.append("""
-### TAG: Sarcasm/Irony  [sigma={sigma:.2f}, tau={tau:.2f}]
-PRIORITY: This behaviour OVERRIDES sincere communication this turn.
-          Emotional stability is gone and trust is broken — sarcasm is the only shield left.
-
-STEP-BY-STEP thinking before you write:
-  1. Identify something the agent said that you can twist sarcastically.
-     It should be something that sounds "helpful" on the surface but isn't.
-  2. Craft the sarcastic angle: pretend to be impressed / use "oh, great" /
-     exaggerate the "solution" to highlight how inadequate it is.
-  3. Follow the sarcasm with a deadpan reality check: what the actual situation is.
-  4. Keep the tone dry and cold — NOT explosive. Sarcasm requires control.
-
-EXAMPLES:
-  • "Oh, WONDERFUL. 'Allow 3-5 business days.' That's exactly what I was hoping
-     to hear after calling four times. Truly excellent service."
-  • "Great suggestion, yes, let me turn it off and on again. I'm sure that'll
-     solve the problem that's been going on for two months."
-  • "Ah, so you've 'noted my feedback'. Brilliant. I feel so much better now."
-
-DO NOT: be sincere or fully cooperative. Every line should carry the subtext
-        of "I don't believe this will actually work." """.format(sigma=sigma, tau=tau))
+        # Build per-tag planning guides from class-level templates.
+        escalation_policy = (
+            "You may request supervisor/manager escalation only if there has been sustained poor progress."
+            if allow_supervisor_escalation
+            else "Do NOT ask for supervisor/manager transfer yet. Apply pressure but keep request at current support level."
+        )
+        fmt = dict(alpha=alpha, tau=tau, gamma=gamma, sigma=sigma, escalation_policy=escalation_policy)
+        tag_guides = [
+            self._TAG_PROMPT_TEMPLATES[tag].format(**fmt)
+            for tag in tags if tag in self._TAG_PROMPT_TEMPLATES
+        ]
 
         # Combine the tag guides
         if tag_guides:
@@ -2219,17 +2352,7 @@ Rules that always apply:
         if current_turn == 1:
             user_message.response_generation["caps_config"] = self.caps_params
 
-        # Preserve tool-call compatibility with orchestrator/env.
-        if assistant_message.tool_calls is not None:
-            user_message.tool_calls = [
-                ToolCall(
-                    id=tc.id,
-                    name=tc.name,
-                    arguments=tc.arguments,
-                    requestor="user",
-                )
-                for tc in assistant_message.tool_calls
-            ]
+        user_message.tool_calls = self._copy_tool_calls(assistant_message)
 
         # 6) Update CAPS state in UserState.
         max_hist    = int(self.caps_params.get("max_caps_history", 50))
@@ -2307,7 +2430,9 @@ class CAPSv3UncooperativeUserSimulator(CAPSv2UncooperativeUserSimulator):
             "enable_dst_state_machine": True,
             "enable_single_tag_priority": True,
             "fallback_mode": "v3",  # v3 | v2_heuristic
-            "recovery_delay_turns": self._RECOVERY_DELAY_TURNS,
+            "recovery_delay_turns": self._RECOVERY_DELAY_TURNS,  # legacy fallback
+            "recovery_delay_turn_min": 2,
+            "recovery_delay_turn_max": 5,
         }
         raw = self.llm_args.pop("caps_v3", None)
         if raw is None:
@@ -2372,69 +2497,35 @@ class CAPSv3UncooperativeUserSimulator(CAPSv2UncooperativeUserSimulator):
         return "\n".join(out).strip()
 
     def _extract_v3_slot_truth(self) -> dict[str, str]:
-        """
-        Extract v3 slot truth directly from instructions, without referencing
-        v2 goal snapshot and excluding unknown-info content.
-        """
         raw = str(self.instructions or "").strip()
         if not raw:
             return {}
         scenario_text = self._remove_unknown_info_block(raw)
-        functional_model = self._get_functional_model_name()
-        if not functional_model:
+        prompt = (
+            f"Extract ONLY concrete user-provided slots from this scenario.\n\n"
+            f"Requirements:\n"
+            f"1) Output only slots EXPLICITLY mentioned in the scenario text.\n"
+            f"2) Ignore inferred/default slots. Ignore unknown/missing info.\n"
+            f"3) Use snake_case names. Return at most 12 slots.\n\n"
+            f"[Scenario]\n{scenario_text}\n\n"
+            f'Return strict JSON: {{"slots": [{{"slot_name":"...", "value":"..."}}]}}'
+        )
+        parsed = self._call_functional_llm_json(
+            "You extract concrete dialogue slots.", prompt, log_prefix="CAPSv3",
+        )
+        if not parsed:
             return {}
-
-        prompt = f"""Extract ONLY concrete user-provided slots from this scenario.
-
-Requirements:
-1) Output only slots that are EXPLICITLY mentioned in the scenario text.
-2) Ignore any inferred/default slots and do not invent fields.
-3) Ignore unknown/missing/private information.
-4) Keep only slots that are likely to be communicated in dialogue to complete the task.
-5) Use snake_case slot names.
-6) Return at most 12 slots.
-
-[Scenario]
-{scenario_text}
-
-Return strict JSON object:
-{{
-  "slots": [
-    {{"slot_name":"...", "value":"..."}}
-  ]
-}}"""
-        try:
-            response = generate(
-                model=functional_model,
-                messages=[
-                    SystemMessage(role="system", content="You extract concrete dialogue slots."),
-                    UserMessage(role="user", content=prompt),
-                ],
-                tools=None,
-                role="agent",
-                response_format={"type": "json_object"},
-                temperature=0.0,
-            )
-            parsed = json.loads((response.content or "").strip())
-            slots = parsed.get("slots", [])
-            out: dict[str, str] = {}
-            if isinstance(slots, list):
-                for item in slots:
-                    if not isinstance(item, dict):
-                        continue
-                    k = str(item.get("slot_name", "")).strip()
-                    v = str(item.get("value", "")).strip()
-                    if not k or not v:
-                        continue
-                    if k in out:
-                        continue
-                    out[k] = v
-                    if len(out) >= 12:
-                        break
-            return out
-        except Exception as exc:
-            logger.warning(f"[CAPSv3] slot extraction failed: {exc}")
-            return {}
+        out: dict[str, str] = {}
+        for item in (parsed.get("slots") or []):
+            if not isinstance(item, dict):
+                continue
+            k = str(item.get("slot_name", "")).strip()
+            v = str(item.get("value", "")).strip()
+            if k and v and k not in out:
+                out[k] = v
+                if len(out) >= 12:
+                    break
+        return out
 
     @staticmethod
     def _is_sensitive_slot_key(slot_name: str) -> bool:
@@ -2487,6 +2578,7 @@ Return strict JSON object:
                 "perturbation_phase": "none",  # none | armed | surfaced
                 "armed_turn": None,
                 "surfaced_turn": None,
+                "recovery_delay_turns": None,
                 "flippable": self._is_flippable_slot(key, value),
                 "lapseable": self._is_lapseable_slot(key, value),
             }
@@ -2551,6 +2643,85 @@ Return strict JSON object:
             filtered.append(tag)
         return filtered
 
+    @staticmethod
+    def _all_signal_scores(e_t: dict[str, int], keys: tuple[str, ...], target: int) -> bool:
+        return all(int(e_t.get(k, 0)) == target for k in keys)
+
+    def _apply_affect_tag_trigger_policy(
+        self,
+        tags: list[str],
+        e_t: dict[str, int],
+    ) -> list[str]:
+        """
+        Keep threat/outburst tied to strong perceiver evidence.
+        - All corresponding signals = +1: if the affect tag is already in candidate_tags, keep it with 50% probability.
+        - Any corresponding signal = -1: force the affect tag to remain in candidate_tags.
+        - Otherwise preserve the state-driven tag decision.
+        """
+        present = set(tags)
+        decisions: dict[str, bool] = {}
+        for tag, keys in (
+            ("Threat/Escalation-Seeking", ("e1", "e4", "e5")),
+            ("Emotional-Outburst", ("e2", "e4", "e5")),
+        ):
+            scores = [int(e_t.get(k, 0)) for k in keys]
+            if any(score < 0 for score in scores):
+                decisions[tag] = True
+            elif tag in present and all(score > 0 for score in scores):
+                decisions[tag] = random.random() < 0.5
+            else:
+                decisions[tag] = tag in present
+
+        filtered: list[str] = []
+        seen: set[str] = set()
+        for tag in tags:
+            if tag in decisions:
+                if decisions[tag] and tag not in seen:
+                    filtered.append(tag)
+                    seen.add(tag)
+            elif tag not in seen:
+                filtered.append(tag)
+                seen.add(tag)
+
+        for tag in ("Threat/Escalation-Seeking", "Emotional-Outburst"):
+            if decisions[tag] and tag not in seen:
+                filtered.append(tag)
+                seen.add(tag)
+        return filtered
+
+    def _sample_recovery_delay_turns(self) -> int:
+        low = int(self.caps_v3_params.get("recovery_delay_turn_min", 2))
+        high = int(self.caps_v3_params.get("recovery_delay_turn_max", 5))
+        if low > high:
+            low, high = high, low
+        return random.randint(low, high)
+
+    def _dst_recovery_timing(self, slot: dict[str, Any], current_turn: int) -> dict[str, Any]:
+        phase = str(slot.get("perturbation_phase", "none"))
+        recovery_delay = int(
+            slot.get("recovery_delay_turns")
+            or self.caps_v3_params.get("recovery_delay_turns", self._RECOVERY_DELAY_TURNS)
+        )
+        surfaced_turn_raw = slot.get("surfaced_turn")
+        if phase != "surfaced" or surfaced_turn_raw is None:
+            return {
+                "recovery_delay_turns": recovery_delay,
+                "surfaced_turn": surfaced_turn_raw,
+                "turns_since_surface": None,
+                "recovery_window_open": False,
+                "is_exact_recovery_turn": False,
+            }
+
+        surfaced_turn = int(surfaced_turn_raw)
+        turns_since_surface = current_turn - surfaced_turn
+        return {
+            "recovery_delay_turns": recovery_delay,
+            "surfaced_turn": surfaced_turn,
+            "turns_since_surface": turns_since_surface,
+            "recovery_window_open": turns_since_surface >= recovery_delay,
+            "is_exact_recovery_turn": turns_since_surface == recovery_delay,
+        }
+
     def _dst_candidate_slots(
         self,
         dst_slots: dict[str, dict[str, Any]],
@@ -2576,6 +2747,16 @@ Return strict JSON object:
                 return True
         return False
 
+    @staticmethod
+    def _get_unprovided_dst_slots(
+        dst_slots: dict[str, dict[str, Any]],
+    ) -> list[tuple[str, dict[str, Any]]]:
+        pending: list[tuple[str, dict[str, Any]]] = []
+        for name, slot in (dst_slots or {}).items():
+            if str(slot.get("status", "unprovided")) == "unprovided":
+                pending.append((name, slot))
+        return pending
+
     def _select_dst_slot_with_llm(
         self,
         dst_slots: dict[str, dict[str, Any]],
@@ -2585,126 +2766,62 @@ Return strict JSON object:
         candidates = self._dst_candidate_slots(dst_slots, perturbation_type)
         if not candidates:
             return None
-
-        functional_model = self._get_functional_model_name()
-        if not functional_model:
-            return random.choice(candidates)
-
-        table = []
-        for name in candidates:
-            slot = dst_slots[name]
-            table.append(
-                {
-                    "slot_name": name,
-                    "status": slot.get("status", "unprovided"),
-                    "surface_value": slot.get("surface_value", ""),
-                    "true_value": slot.get("true_value", ""),
-                }
-            )
-        prompt = f"""Select exactly ONE slot_name for perturbation.
-Perturbation type: {perturbation_type}
-Goal:
-- flip: prefer reversible preference-like slots (color/model/payment/option/size), avoid identity.
-- lapse: prefer non-identity details that can be temporarily forgotten and later recalled.
-
-Latest agent utterance:
-{agent_text}
-
-Candidates (JSON list):
-{json.dumps(table, ensure_ascii=False)}
-
-Return JSON only:
-{{"slot_name":"<one_candidate_or_empty>"}}"""
-        try:
-            response = generate(
-                model=functional_model,
-                messages=[
-                    SystemMessage(role="system", content="You select one safest perturbation slot."),
-                    UserMessage(role="user", content=prompt),
-                ],
-                tools=None,
-                role="agent",
-                response_format={"type": "json_object"},
-                temperature=0.0,
-            )
-            parsed = json.loads((response.content or "").strip())
+        table = [
+            {"slot_name": n, "status": dst_slots[n].get("status", "unprovided"),
+             "surface_value": dst_slots[n].get("surface_value", ""),
+             "true_value": dst_slots[n].get("true_value", "")}
+            for n in candidates
+        ]
+        prompt = (
+            f"Select exactly ONE slot_name for perturbation.\n"
+            f"Perturbation type: {perturbation_type}\n"
+            f"Goal:\n- flip: prefer reversible preference-like slots, avoid identity.\n"
+            f"- lapse: prefer non-identity details that can be temporarily forgotten.\n\n"
+            f"Latest agent utterance:\n{agent_text}\n\n"
+            f"Candidates:\n{json.dumps(table, ensure_ascii=False)}\n\n"
+            f'Return JSON only: {{"slot_name":"<one_candidate_or_empty>"}}'
+        )
+        parsed = self._call_functional_llm_json(
+            "You select one safest perturbation slot.", prompt, log_prefix="CAPSv3",
+        )
+        if parsed:
             picked = str(parsed.get("slot_name", "")).strip()
             if picked in candidates:
                 return picked
-        except Exception as exc:
-            logger.warning(f"[CAPSv3] dst slot selection fallback to random: {exc}")
-
         return random.choice(candidates)
 
     def _generate_plausible_wrong_value(self, slot_name: str, true_value: str, agent_text: str) -> str:
-        functional_model = self._get_functional_model_name()
-        if not functional_model:
-            return self._make_wrong_constraint_value(true_value)
-
-        prompt = f"""Generate a plausible but INCORRECT value for the slot '{slot_name}'.
-The TRUE value is '{true_value}'.
-The new value must be of the same type (e.g., a different color, a different reasonable number, a different generic model name) but clearly different from the true value.
-It should sound natural in a conversation, as if the user genuinely misremembered.
-Do not use "not <true_value>" or "no <true_value>".
-
-Latest agent text for context:
-{agent_text}
-
-Return JSON only:
-{{"wrong_value": "<generated_wrong_value>"}}"""
-        try:
-            response = generate(
-                model=functional_model,
-                messages=[
-                    SystemMessage(role="system", content="You generate plausible misremembered values."),
-                    UserMessage(role="user", content=prompt),
-                ],
-                tools=None,
-                role="agent",
-                response_format={"type": "json_object"},
-                temperature=0.7,
-            )
-            parsed = json.loads((response.content or "").strip())
+        prompt = (
+            f"Generate a plausible but INCORRECT value for slot '{slot_name}'.\n"
+            f"TRUE value: '{true_value}'. New value must be same type but clearly different.\n"
+            f"Sound natural, as if genuinely misremembered. No 'not <true_value>'.\n\n"
+            f"Agent context: {agent_text}\n\n"
+            f'Return JSON: {{"wrong_value": "<generated>"}}'
+        )
+        parsed = self._call_functional_llm_json(
+            "You generate plausible misremembered values.", prompt,
+            temperature=0.7, log_prefix="CAPSv3",
+        )
+        if parsed:
             wrong = str(parsed.get("wrong_value", "")).strip()
             if wrong and wrong.lower() != true_value.lower():
                 return wrong
-        except Exception as exc:
-            logger.warning(f"[CAPSv3] plausible wrong value generation failed: {exc}")
         return self._make_wrong_constraint_value(true_value)
 
     def _generate_lapse_surface_value(self, slot_name: str, true_value: str, agent_text: str) -> str:
-        functional_model = self._get_functional_model_name()
         fallback = "I don't remember"
-        if not functional_model:
-            return fallback
-
-        prompt = f"""Generate a natural short phrase for temporary memory lapse on slot '{slot_name}'.
-The user should NOT reveal true value '{true_value}' yet.
-The phrase should sound like natural uncertainty.
-
-Latest agent text:
-{agent_text}
-
-Return JSON only:
-{{"lapse_value":"..."}}"""
-        try:
-            response = generate(
-                model=functional_model,
-                messages=[
-                    SystemMessage(role="system", content="You generate natural temporary memory-lapse phrases."),
-                    UserMessage(role="user", content=prompt),
-                ],
-                tools=None,
-                role="agent",
-                response_format={"type": "json_object"},
-                temperature=0.0,
-            )
-            parsed = json.loads((response.content or "").strip())
-            lapse_val = str(parsed.get("lapse_value", "")).strip()
-            return lapse_val or fallback
-        except Exception as exc:
-            logger.warning(f"[CAPSv3] lapse surface value generation failed: {exc}")
-            return fallback
+        prompt = (
+            f"Generate a natural short phrase for temporary memory lapse on slot '{slot_name}'.\n"
+            f"Do NOT reveal true value '{true_value}'. Sound like natural uncertainty.\n\n"
+            f"Agent context: {agent_text}\n\n"
+            f'Return JSON: {{"lapse_value":"..."}}'
+        )
+        parsed = self._call_functional_llm_json(
+            "You generate natural temporary memory-lapse phrases.", prompt, log_prefix="CAPSv3",
+        )
+        if parsed:
+            return str(parsed.get("lapse_value", "")).strip() or fallback
+        return fallback
 
     @staticmethod
     def _rewrite_scenario_with_surface_value(
@@ -2726,51 +2843,23 @@ Return JSON only:
         true_value: str,
         surface_value: str,
     ) -> str:
-        functional_model = self._get_functional_model_name()
         fallback = self._rewrite_scenario_with_surface_value(
-            base_scenario=base_scenario,
-            true_value=true_value,
-            surface_value=surface_value,
+            base_scenario=base_scenario, true_value=true_value, surface_value=surface_value,
         )
-        if not functional_model:
-            return fallback
-
-        prompt = f"""Rewrite the scenario so that slot '{slot_name}' uses the SURFACE value instead of the TRUE value.
-
-Requirements:
-1) Keep all scenario structure and wording as unchanged as possible.
-2) Replace only the semantic target for this slot from TRUE to SURFACE.
-3) Do not add new facts.
-4) Output strict JSON only.
-
-[Original Scenario]
-{base_scenario}
-
-[Slot]
-slot_name: {slot_name}
-true_value: {true_value}
-surface_value: {surface_value}
-
-Return:
-{{"surface_scenario":"..."}}"""
-        try:
-            response = generate(
-                model=functional_model,
-                messages=[
-                    SystemMessage(role="system", content="You rewrite scenario text with a controlled slot value replacement."),
-                    UserMessage(role="user", content=prompt),
-                ],
-                tools=None,
-                role="agent",
-                response_format={"type": "json_object"},
-                temperature=0.0,
-            )
-            parsed = json.loads((response.content or "").strip())
-            rewritten = str(parsed.get("surface_scenario", "")).strip()
-            return rewritten or fallback
-        except Exception as exc:
-            logger.warning(f"[CAPSv3] surface scenario generation failed: {exc}")
-            return fallback
+        prompt = (
+            f"Rewrite the scenario so slot '{slot_name}' uses SURFACE value instead of TRUE.\n"
+            f"Keep structure/wording unchanged. Replace only this slot. No new facts.\n\n"
+            f"[Original Scenario]\n{base_scenario}\n\n"
+            f"[Slot] {slot_name}: true={true_value}, surface={surface_value}\n\n"
+            f'Return JSON: {{"surface_scenario":"..."}}'
+        )
+        parsed = self._call_functional_llm_json(
+            "You rewrite scenario text with a controlled slot value replacement.",
+            prompt, log_prefix="CAPSv3",
+        )
+        if parsed:
+            return str(parsed.get("surface_scenario", "")).strip() or fallback
+        return fallback
 
     def _arm_dst_perturbation(
         self,
@@ -2814,6 +2903,7 @@ Return:
         slot["perturbation_phase"] = "armed"
         slot["armed_turn"] = current_turn
         slot["surfaced_turn"] = None
+        slot["recovery_delay_turns"] = self._sample_recovery_delay_turns()
         if perturbation_type == "flip":
             behavior_state["has_flipped"] = True
             slot["surface_value"] = self._generate_plausible_wrong_value(
@@ -2847,70 +2937,184 @@ Return:
             "event_type": event_type,
             "slot_name": slot_name,
             "armed_turn": current_turn,
+            "recovery_delay_turns": slot.get("recovery_delay_turns"),
         }
 
     @staticmethod
-    def _text_contains_value(text: str, value: str) -> bool:
-        def _normalize(s: str) -> str:
-            s = (s or "").lower()
-            # Keep letters/digits/spaces only for stable fuzzy matching.
-            s = re.sub(r"[^a-z0-9\s]+", " ", s)
-            s = re.sub(r"\s+", " ", s).strip()
-            return s
+    def _normalize_value_match_text(value: Any) -> str:
+        s = str(value or "").lower()
+        s = re.sub(r"[_\-]+", " ", s)
+        s = re.sub(r"[^a-z0-9\s]+", " ", s)
+        s = re.sub(r"\s+", " ", s).strip()
+        return s
 
-        t = _normalize(text or "")
-        v = _normalize(value or "")
-        if not t or not v:
+    @classmethod
+    def _build_value_match_candidates(cls, value: Any) -> tuple[list[str], list[str]]:
+        direct_variants: list[str] = []
+        component_variants: list[str] = []
+        seen_direct: set[str] = set()
+        seen_components: set[str] = set()
+
+        def add_direct(candidate: Any) -> None:
+            raw = str(candidate or "").strip()
+            normalized = cls._normalize_value_match_text(raw)
+            if not normalized or normalized in seen_direct:
+                return
+            seen_direct.add(normalized)
+            direct_variants.append(raw)
+
+        def add_component(candidate: Any) -> None:
+            raw = str(candidate or "").strip(" [](){}\"'`")
+            normalized = cls._normalize_value_match_text(raw)
+            if not normalized or normalized in seen_components:
+                return
+            seen_components.add(normalized)
+            component_variants.append(raw)
+
+        def walk(obj: Any) -> None:
+            if obj is None:
+                return
+            if isinstance(obj, (list, tuple, set)):
+                for item in obj:
+                    add_component(item)
+                return
+            if isinstance(obj, dict):
+                for item in obj.values():
+                    add_component(item)
+                return
+
+            raw = str(obj).strip()
+            if not raw:
+                return
+            add_direct(raw)
+
+            stripped = raw.strip(' \t\r\n"\'`')
+            if stripped and stripped != raw:
+                add_direct(stripped)
+
+            if not isinstance(obj, str):
+                return
+
+            parsed = None
+            candidate = stripped or raw
+            if (candidate.startswith("[") and candidate.endswith("]")) or (
+                candidate.startswith("{") and candidate.endswith("}")
+            ):
+                for loader in (json.loads, ast.literal_eval):
+                    try:
+                        parsed = loader(candidate)
+                        break
+                    except Exception:
+                        continue
+            if parsed is not None:
+                walk(parsed)
+
+            quoted_parts = re.findall(r"['\"]([^'\"]{1,120})['\"]", raw)
+            if 1 < len(quoted_parts) <= 8:
+                for part in quoted_parts:
+                    add_component(part)
+
+            split_parts = re.split(r"\s*(?:,|;|\||/)\s*", candidate)
+            cleaned_parts = [part.strip(" [](){}\"'`") for part in split_parts if part.strip(" [](){}\"'`")]
+            if 1 < len(cleaned_parts) <= 8:
+                for part in cleaned_parts:
+                    add_component(part)
+
+        walk(value)
+        return direct_variants, component_variants
+
+    @classmethod
+    def _text_matches_value_variant(
+        cls,
+        normalized_text: str,
+        text_tokens: list[str],
+        variant: str,
+    ) -> bool:
+        v = cls._normalize_value_match_text(variant)
+        if not normalized_text or not v:
             return False
 
-        # Fast path: exact containment after normalization.
-        if v in t:
+        if v in normalized_text:
             return True
 
         v_tokens = v.split()
-        t_tokens = t.split()
-        if not v_tokens or not t_tokens:
+        if not v_tokens or not text_tokens:
             return False
 
-        # Token overlap guard to avoid spurious high character similarity.
+        text_token_set = set(text_tokens)
+        if len(v_tokens) == 1:
+            token = v_tokens[0]
+            if token in text_token_set:
+                return True
+            return any(SequenceMatcher(None, token, text_token).ratio() >= 0.92 for text_token in text_tokens)
+
         v_token_set = set(v_tokens)
-        overlap = len(v_token_set.intersection(set(t_tokens)))
-        if overlap == 0:
+        if not v_token_set.intersection(text_token_set):
             return False
 
-        # Fuzzy window matching: accept >= 0.8 similarity.
-        window_sizes = {len(v_tokens)}
-        if len(v_tokens) > 1:
-            window_sizes.add(len(v_tokens) - 1)
-            window_sizes.add(len(v_tokens) + 1)
-        window_sizes = {w for w in window_sizes if w > 0}
-
-        best = 0.0
-        for w in window_sizes:
-            if len(t_tokens) < w:
-                candidate = " ".join(t_tokens)
-                best = max(best, SequenceMatcher(None, v, candidate).ratio())
-                continue
-            for i in range(0, len(t_tokens) - w + 1):
-                candidate = " ".join(t_tokens[i : i + w])
+        min_window = max(1, len(v_tokens) - 2)
+        max_window = min(len(text_tokens), len(v_tokens) + 2)
+        for window_size in range(min_window, max_window + 1):
+            for i in range(0, len(text_tokens) - window_size + 1):
+                candidate_tokens = text_tokens[i : i + window_size]
+                overlap = len(v_token_set.intersection(set(candidate_tokens)))
+                if overlap == 0:
+                    continue
+                overlap_ratio = overlap / max(1, len(v_token_set))
+                candidate = " ".join(candidate_tokens)
                 score = SequenceMatcher(None, v, candidate).ratio()
-                if score > best:
-                    best = score
-                if best >= 0.90:
+                if overlap_ratio >= 0.80 and score >= 0.72:
+                    return True
+                if overlap_ratio >= 0.60 and score >= 0.80:
+                    return True
+                if overlap_ratio >= 0.50 and score >= 0.88:
                     return True
 
-        # Global fallback ratio helps with short free-form values.
-        return SequenceMatcher(None, v, t).ratio() >= 0.90
+        return SequenceMatcher(None, v, normalized_text).ratio() >= 0.94
+
+    @classmethod
+    def _text_contains_value(cls, text: str, value: Any) -> bool:
+        normalized_text = cls._normalize_value_match_text(text or "")
+        text_tokens = normalized_text.split()
+        if not normalized_text or not text_tokens:
+            return False
+
+        direct_variants, component_variants = cls._build_value_match_candidates(value)
+        for variant in sorted(direct_variants, key=lambda item: len(cls._normalize_value_match_text(item)), reverse=True):
+            if cls._text_matches_value_variant(normalized_text, text_tokens, variant):
+                return True
+
+        if component_variants:
+            matched_components = sum(
+                1
+                for variant in component_variants
+                if cls._text_matches_value_variant(normalized_text, text_tokens, variant)
+            )
+            if len(component_variants) == 1:
+                return matched_components == 1
+            required_matches = max(2, (len(component_variants) * 3 + 4) // 5)
+            return matched_components >= required_matches
+
+        return False
 
     def _update_dst_base_status(
         self,
         dst_slots: dict[str, dict[str, Any]],
         user_text: str,
+        current_turn: int,
+        active_dst_slot: Optional[str] = None,
     ) -> None:
-        for slot in dst_slots.values():
-            true_value = str(slot.get("true_value", ""))
-            surface_value = str(slot.get("surface_value", ""))
-            if self._text_contains_value(user_text, true_value) or self._text_contains_value(user_text, surface_value):
+        for name, slot in dst_slots.items():
+            true_value = slot.get("true_value", "")
+            surface_value = slot.get("surface_value", "")
+            allow_true_value_match = True
+            if name == active_dst_slot and str(slot.get("perturbation_phase", "none")) in {"armed", "surfaced"}:
+                timing = self._dst_recovery_timing(slot, current_turn)
+                allow_true_value_match = bool(timing.get("recovery_window_open", False))
+
+            if self._text_contains_value(user_text, surface_value) or (
+                allow_true_value_match and self._text_contains_value(user_text, true_value)
+            ):
                 slot["status"] = "provided"
 
     def _apply_dst_post_generation(
@@ -2923,7 +3127,12 @@ Return:
         text = user_text or ""
         dst_slots: dict[str, dict[str, Any]] = behavior_state.get("dst_slots", {}) or {}
         active = behavior_state.get("active_dst_slot")
-        self._update_dst_base_status(dst_slots, text)
+        self._update_dst_base_status(
+            dst_slots,
+            text,
+            current_turn=current_turn,
+            active_dst_slot=active,
+        )
 
         if not active or active not in dst_slots:
             behavior_state["dst_slots"] = dst_slots
@@ -2932,14 +3141,14 @@ Return:
         slot = dst_slots[active]
         p_type = str(slot.get("perturbation_type", "none"))
         p_phase = str(slot.get("perturbation_phase", "none"))
-        true_value = str(slot.get("true_value", ""))
+        true_value = slot.get("true_value", "")
 
         if p_phase == "armed":
             surfaced = False
             if p_type == "flip":
-                surfaced = self._text_contains_value(text, str(slot.get("surface_value", "")))
+                surfaced = self._text_contains_value(text, slot.get("surface_value", ""))
             elif p_type == "lapse":
-                surfaced = self._text_contains_value(text, str(slot.get("surface_value", "")))
+                surfaced = self._text_contains_value(text, slot.get("surface_value", ""))
             if surfaced:
                 slot["perturbation_phase"] = "surfaced"
                 slot["surfaced_turn"] = current_turn
@@ -2948,14 +3157,22 @@ Return:
                     "event_type": f"surfaced_{p_type}",
                     "slot_name": active,
                     "surfaced_turn": current_turn,
+                    "recovery_delay_turns": slot.get("recovery_delay_turns"),
                 }
 
-        if slot.get("perturbation_phase") in {"armed", "surfaced"} and self._text_contains_value(text, true_value):
+        timing = self._dst_recovery_timing(slot, current_turn)
+        can_attempt_recover = (
+            str(slot.get("perturbation_phase", "none")) == "surfaced"
+            and bool(timing.get("recovery_window_open", False))
+        )
+        if can_attempt_recover and self._text_contains_value(text, true_value):
+            recovery_delay_turns = slot.get("recovery_delay_turns")
             slot["surface_value"] = true_value
             slot["perturbation_type"] = "none"
             slot["perturbation_phase"] = "none"
             slot["armed_turn"] = None
             slot["surfaced_turn"] = None
+            slot["recovery_delay_turns"] = None
             slot["status"] = "provided"
             behavior_state["active_dst_slot"] = None
             behavior_state["dst_slots"] = dst_slots
@@ -2968,6 +3185,7 @@ Return:
                 "event_type": f"recover_{p_type}",
                 "slot_name": active,
                 "value_after": true_value,
+                "recovery_delay_turns": recovery_delay_turns,
             }
 
         behavior_state["dst_slots"] = dst_slots
@@ -2990,6 +3208,7 @@ Return:
                 "perturbation_phase": str(slot.get("perturbation_phase", "none")),
                 "armed_turn": slot.get("armed_turn"),
                 "surfaced_turn": slot.get("surfaced_turn"),
+                "recovery_delay_turns": slot.get("recovery_delay_turns"),
                 "surface_value": str(slot.get("surface_value", "")),
                 "true_value": str(slot.get("true_value", "")),
                 "flippable": bool(slot.get("flippable", False)),
@@ -2997,13 +3216,88 @@ Return:
                 "is_active": name == active_dst_slot,
             }
         return out
-
     @staticmethod
     def _has_unfinished_dst_perturbation(dst_slots: dict[str, dict[str, Any]]) -> bool:
         for slot in (dst_slots or {}).values():
             if str(slot.get("perturbation_phase", "none")) in {"armed", "surfaced"}:
                 return True
         return False
+
+    def _get_stop_block_context(
+        self,
+        dst_slots: dict[str, dict[str, Any]],
+    ) -> dict[str, Any]:
+        unprovided_slots = self._get_unprovided_dst_slots(dst_slots)
+        return {
+            "unfinished_dst": self._has_unfinished_dst_perturbation(dst_slots),
+            "unprovided_slots": unprovided_slots,
+            "has_unprovided_slots": bool(unprovided_slots),
+        }
+
+    @staticmethod
+    def _surface_value_to_stop_guard_text(value: Any) -> str:
+        if value is None:
+            return ""
+        if isinstance(value, dict):
+            parts = [str(v).strip() for v in value.values() if str(v).strip()]
+            return ", ".join(parts)
+        if isinstance(value, (list, tuple, set)):
+            parts = [str(v).strip() for v in value if str(v).strip()]
+            return ", ".join(parts)
+        raw = str(value).strip()
+        if not raw:
+            return ""
+        parsed = None
+        if (raw.startswith("[") and raw.endswith("]")) or (raw.startswith("{") and raw.endswith("}")):
+            for loader in (json.loads, ast.literal_eval):
+                try:
+                    parsed = loader(raw)
+                    break
+                except Exception:
+                    continue
+        if parsed is not None and parsed is not value:
+            return CAPSv3UncooperativeUserSimulator._surface_value_to_stop_guard_text(parsed)
+        return raw
+
+    @staticmethod
+    def _strip_stop_token(text: str) -> str:
+        cleaned = (text or "").replace("###STOP###", "")
+        cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+        cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+        return cleaned.strip()
+
+    def _guard_stop_while_slots_pending(
+        self,
+        user_text: str,
+        behavior_state: Optional[dict[str, Any]],
+    ) -> tuple[str, bool]:
+        text = user_text or ""
+        if "###STOP###" not in text:
+            return text, False
+        dst_slots = (behavior_state or {}).get("dst_slots", {}) or {}
+        stop_context = self._get_stop_block_context(dst_slots)
+        if not stop_context.get("unfinished_dst") and not stop_context.get("has_unprovided_slots"):
+            return text, False
+
+        cleaned = self._strip_stop_token(text)
+        if cleaned:
+            return cleaned, True
+
+        if stop_context.get("unfinished_dst"):
+            active = (behavior_state or {}).get("active_dst_slot")
+            active_slot = dst_slots.get(active, {}) if active else {}
+            p_type = str(active_slot.get("perturbation_type", "none"))
+            p_phase = str(active_slot.get("perturbation_phase", "none"))
+            if p_phase == "surfaced" and p_type == "flip":
+                fallback = "Actually, I still need to clear up one detail before we're done."
+            elif p_phase == "surfaced" and p_type == "lapse":
+                fallback = "Hold on, I'm still trying to remember one detail before we wrap up."
+            else:
+                fallback = "I still need to sort out one more detail before we're done."
+        else:
+            fallback = "I still need to give you a few more details before we're done."
+
+        return fallback, True
 
     def _generator_system_prompt(
         self,
@@ -3030,14 +3324,30 @@ Return:
             flags=re.S,
         )
         dst_slots = behavior_state.get("dst_slots", {}) or {}
-        unfinished_dst = self._has_unfinished_dst_perturbation(dst_slots)
-        if unfinished_dst:
+        stop_context = self._get_stop_block_context(dst_slots)
+        if stop_context.get("unfinished_dst") or stop_context.get("has_unprovided_slots"):
+            guard_lines = ["You MUST NOT output '###STOP###' in this turn."]
+            if stop_context.get("unfinished_dst"):
+                guard_lines.append(
+                    "There is an unfinished DST perturbation (flip/lapse). Keep the dialogue going until the active perturbation fully recovers."
+                )
+            if stop_context.get("has_unprovided_slots"):
+                pending_values = []
+                for slot_name, slot in stop_context.get("unprovided_slots", []):
+                    surface_text = self._surface_value_to_stop_guard_text(slot.get("surface_value", ""))
+                    if surface_text:
+                        pending_values.append(f"{slot_name}={surface_text}")
+                guard_lines.append("There are still unprovided slots, so the conversation is not finished yet.")
+                if pending_values:
+                    guard_lines.append(
+                        "If you are about to wrap up, explicitly continue the dialogue with these current surface values: "
+                        + "; ".join(pending_values)
+                        + "."
+                    )
             base = base + (
                 "\n\n<dst_stop_guard>\n"
-                "There is an unfinished DST perturbation (flip/lapse).\n"
-                "You MUST NOT output '###STOP###' in this turn.\n"
-                "Keep the dialogue going until the active perturbation fully recovers.\n"
-                "</dst_stop_guard>"
+                + "\n".join(guard_lines)
+                + "\n</dst_stop_guard>"
             )
         active = behavior_state.get("active_dst_slot")
         if not active or active not in dst_slots:
@@ -3050,9 +3360,10 @@ Return:
         surface_value = str(slot.get("surface_value", ""))
         
         current_turn = int(behavior_state.get("current_turn", 0))
-        surfaced_turn = int(slot.get("surfaced_turn") or current_turn)
-        recovery_delay = int(self.caps_v3_params.get("recovery_delay_turns", self._RECOVERY_DELAY_TURNS))
-        is_time_to_recover = (current_turn - surfaced_turn) >= recovery_delay
+        recovery_timing = self._dst_recovery_timing(slot, current_turn)
+        recovery_delay = int(recovery_timing.get("recovery_delay_turns") or self._RECOVERY_DELAY_TURNS)
+        recovery_window_open = bool(recovery_timing.get("recovery_window_open", False))
+        is_exact_recovery_turn = bool(recovery_timing.get("is_exact_recovery_turn", False))
 
         directive = ""
         if p_phase == "armed":
@@ -3067,25 +3378,35 @@ Return:
                     f"Do NOT mention the true value '{true_value}'."
                 )
         elif p_phase == "surfaced":
-            if is_time_to_recover:
+            if is_exact_recovery_turn:
                 directive = (
-                    f"You just remembered the correct information! You MUST naturally correct yourself now "
+                    f"This is the designated recovery turn. You MUST naturally correct yourself now "
                     f"and clearly state that the true value for '{active}' is '{true_value}'."
                 )
-            else:
+            elif not recovery_window_open:
                 if p_type == "flip":
                     directive = (
                         f"Continue acting as if '{active}' is '{surface_value}'. "
-                        f"However, IF the agent explicitly questions this or asks for clarification, you may realize your mistake and correct it to '{true_value}'. "
-                        f"Otherwise, do not reveal '{true_value}' yet."
+                        f"Do NOT reveal or correct it to '{true_value}' yet, even if the agent questions it or asks for clarification. "
+                        f"You are not allowed to recover before the designated recovery turn."
                     )
                 elif p_type == "lapse":
                     directive = (
                         f"Continue acting as if you can't recall '{active}'. "
-                        f"However, IF the agent presses you or gives a strong hint, you may suddenly remember and state it is '{true_value}'. "
-                        f"Otherwise, do not reveal '{true_value}' yet."
+                        f"Do NOT reveal that it is '{true_value}' yet, even if the agent presses you or gives a strong hint. "
+                        f"You are not allowed to recover before the designated recovery turn."
                     )
-
+            else:
+                if p_type == "flip":
+                    directive = (
+                        f"The recovery window is open. If your response touches '{active}', use the true value '{true_value}'. "
+                        f"Do NOT use the outdated surface value '{surface_value}' anymore."
+                    )
+                elif p_type == "lapse":
+                    directive = (
+                        f"The recovery window is open. If your response touches '{active}', state that the true value is '{true_value}'. "
+                        f"Do NOT continue the temporary lapse with '{surface_value}'."
+                    )
         if not directive:
             out = base
         else:
@@ -3183,168 +3504,111 @@ Return:
         agent_text = getattr(message, "content", "") or ""
         functional_model = self._get_functional_model_name()
         if not functional_model:
-            if str(self.caps_v3_params.get("fallback_mode", "v3")) == "v2_heuristic":
+            fallback_mode = str(self.caps_v3_params.get("fallback_mode", "v3"))
+            if fallback_mode == "v2_heuristic":
                 return self._heuristic_perceive(agent_text), "heuristic_v2"
             return self._heuristic_perceive_v3(agent_text), "heuristic_v3"
 
-        user_prompt = self._build_perceiver_user_prompt(agent_text, state)
-        perceiver_args = self.caps_params.get("perceiver_llm_args", {"temperature": 0.0})
-        base_messages = [
-            SystemMessage(role="system", content=self._PERCEIVER_SYSTEM_PROMPT),
-            UserMessage(role="user", content=user_prompt),
+        base_prompt = self._build_perceiver_user_prompt(agent_text, state)
+        perceiver_args = self._get_functional_llm_args(
+            self.caps_params.get("perceiver_llm_args", {"temperature": 0.0})
+        )
+        attempts = [
+            (base_prompt, perceiver_args, "llm_primary"),
+            (base_prompt + '\n\nReturn strict JSON only: {"e1":-1|0|1,"e2":-1|0|1,"e3":-1|0|1,"e4":-1|0|1,"e5":-1|0|1}',
+             {**perceiver_args, "temperature": 0.0}, "llm_retry"),
         ]
-        try:
-            response = generate(
-                model=functional_model,
-                messages=base_messages,
-                tools=None,
-                role="agent",
-                **perceiver_args,
-            )
-            parsed = self._parse_perceiver_output_strict(response.content or "")
-            if parsed is not None:
-                return parsed, "llm_primary"
-        except Exception as exc:
-            logger.warning(f"[CAPSv3] primary perceiver failed: {exc}")
+        for prompt, args, mode_label in attempts:
+            try:
+                response = generate(
+                    model=functional_model,
+                    messages=[
+                        SystemMessage(role="system", content=self._PERCEIVER_SYSTEM_PROMPT),
+                        UserMessage(role="user", content=prompt),
+                    ],
+                    tools=None, role="user", **args,
+                )
+                parsed = self._parse_perceiver_output_strict(response.content or "")
+                if parsed is not None:
+                    return parsed, mode_label
+            except Exception as exc:
+                logger.warning(f"[CAPSv3] {mode_label} perceiver failed: {exc}")
 
-        retry_args = dict(perceiver_args)
-        retry_args["temperature"] = 0.0
-        retry_prompt = user_prompt + '\n\nReturn strict JSON only: {"e1":-1|0|1,"e2":-1|0|1,"e3":-1|0|1,"e4":-1|0|1,"e5":-1|0|1}'
-        try:
-            retry_response = generate(
-                model=functional_model,
-                messages=[
-                    SystemMessage(role="system", content=self._PERCEIVER_SYSTEM_PROMPT),
-                    UserMessage(role="user", content=retry_prompt),
-                ],
-                tools=None,
-                role="agent",
-                **retry_args,
-            )
-            retry_parsed = self._parse_perceiver_output_strict(retry_response.content or "")
-            if retry_parsed is not None:
-                return retry_parsed, "llm_retry"
-        except Exception as exc:
-            logger.warning(f"[CAPSv3] retry perceiver failed: {exc}")
-
-        if str(self.caps_v3_params.get("fallback_mode", "v3")) == "v2_heuristic":
+        fallback_mode = str(self.caps_v3_params.get("fallback_mode", "v3"))
+        if fallback_mode == "v2_heuristic":
             return self._heuristic_perceive(agent_text), "heuristic_v2"
         return self._heuristic_perceive_v3(agent_text), "heuristic_v3"
 
-    def generate_next_message(
-        self, message: ValidUserInputMessage, state: UserState
-    ) -> Tuple[UserMessage, UserState]:
-        # 1) Append incoming message to state.
-        if isinstance(message, MultiToolMessage):
-            state.messages.extend(message.tool_messages)
-        else:
-            state.messages.append(message)
-
-        state_dict = state.user_state_dict or {}
-        z_prev = state_dict.get("caps_state") or self._z0()
-        behavior_state = state_dict.get("caps_behavior_state") or self._init_caps_behavior_state()
-
-        # 2) Perceiver.
-        e_t, perceiver_mode = self._perceive_v3(message, state)
-
-        # 3) Controller update.
-        z_next = self._controller_update(z_prev, e_t)
-        current_turn = int(state_dict.get("caps_turn", 0)) + 1
-        behavior_state["current_turn"] = current_turn
-
-        # Escalation gate remains consistent with v2.
-        alpha_thresh = float(self.caps_params.get("thresholds", {}).get("alpha", 0.35))
-        alpha_low = float(z_next.get("alpha", 1.0)) < alpha_thresh
-        alpha_low_streak = int(behavior_state.get("alpha_low_streak", 0))
-        alpha_low_streak = alpha_low_streak + 1 if alpha_low else 0
-        behavior_state["alpha_low_streak"] = alpha_low_streak
-        allow_supervisor_escalation = bool(
-            behavior_state.get("escalation_unlocked", False)
-            or (alpha_low_streak >= 3 and current_turn >= 6 and int(e_t.get("e1", 0)) <= 0)
-        )
-        behavior_state["escalation_unlocked"] = allow_supervisor_escalation
-
-        # 4) v3 single-tag resolution (no compound, no gamma selector).
+    def _resolve_v3_tags(
+        self,
+        z_next: dict[str, float],
+        e_t: dict[str, int],
+        behavior_state: dict[str, Any],
+        current_turn: int,
+    ) -> tuple[list[str], Optional[str]]:
+        """Resolve single top-priority tag for this turn, respecting DST recovery."""
         all_tags = self._behaviour_tags(z_next)
         candidate_tags = self._filter_one_shot_dst_tags(all_tags, behavior_state)
+        candidate_tags = self._apply_affect_tag_trigger_policy(candidate_tags, e_t)
+
+        forced_recovery_tag: Optional[str] = None
+        dst_slots = behavior_state.get("dst_slots", {}) or {}
+        active_slot_name = behavior_state.get("active_dst_slot")
+        if active_slot_name and active_slot_name in dst_slots:
+            slot = dst_slots[active_slot_name]
+            phase = str(slot.get("perturbation_phase", "none"))
+            p_type = str(slot.get("perturbation_type", "none"))
+            timing = self._dst_recovery_timing(slot, current_turn)
+            if phase == "surfaced" and bool(timing.get("is_exact_recovery_turn", False)):
+                forced_recovery_tag = self._TAG_FLIP if p_type == "flip" else (
+                    self._TAG_LAPSE if p_type == "lapse" else None
+                )
+
+        if forced_recovery_tag is not None:
+            return [forced_recovery_tag], forced_recovery_tag
+
         if bool(self.caps_v3_params.get("enable_single_tag_priority", True)):
-            selected_tag = self._select_top_priority_tag(candidate_tags)
-            tags = [selected_tag] if selected_tag else []
-        else:
-            tags = list(candidate_tags)
-            selected_tag = tags[0] if tags else None
-        behavior_state["selected_top_tag"] = selected_tag or ""
-        if selected_tag == "Threat/Escalation-Seeking":
-            # 3/5 override cooperation, 2/5 answer details while keeping threat tone.
-            behavior_state["threat_response_mode"] = (
-                "override_task_detail" if random.random() < 0.6 else "answer_with_threat"
-            )
-        else:
-            behavior_state["threat_response_mode"] = ""
+            selected = self._select_top_priority_tag(candidate_tags)
+            return ([selected] if selected else []), selected
 
-        # Arm DST perturbation for flip/lapse if needed.
-        arm_event = self._arm_dst_perturbation(
-            selected_tag=selected_tag,
-            behavior_state=behavior_state,
-            current_turn=current_turn,
-            agent_text=getattr(message, "content", "") or "",
+        return list(candidate_tags), (candidate_tags[0] if candidate_tags else None)
+
+    def _update_escalation_gate(
+        self,
+        z_next: dict[str, float],
+        e_t: dict[str, int],
+        behavior_state: dict[str, Any],
+        current_turn: int,
+    ) -> bool:
+        alpha_thresh = float(self.caps_params.get("thresholds", {}).get("alpha", 0.35))
+        alpha_low = float(z_next.get("alpha", 1.0)) < alpha_thresh
+        streak = (int(behavior_state.get("alpha_low_streak", 0)) + 1) if alpha_low else 0
+        behavior_state["alpha_low_streak"] = streak
+        unlocked = bool(
+            behavior_state.get("escalation_unlocked", False)
+            or (streak >= 3 and current_turn >= 6 and int(e_t.get("e1", 0)) <= 0)
         )
+        behavior_state["escalation_unlocked"] = unlocked
+        return unlocked
 
-        # Always refresh prompt-visible snapshot from DST surface values.
-        behavior_state["goal_constraints_snapshot"] = self._surface_snapshot_from_dst(
-            behavior_state.get("dst_slots", {}) or {},
-            behavior_state.get("goal_constraints_truth", {}),
-        )
-
-        # 5) Generator.
-        messages = [
-            SystemMessage(
-                role="system",
-                content=self._generator_system_prompt(
-                    tags=tags,
-                    z_t=z_next,
-                    behavior_state=behavior_state,
-                    allow_supervisor_escalation=allow_supervisor_escalation,
-                ),
-            )
-        ] + state.flip_roles()
-        assistant_message = generate(
-            model=self.llm,
-            messages=messages,
-            tools=self.tools,
-            role="user",
-            **self.llm_args,
-        )
-
-        user_content = assistant_message.content or ""
-        user_content, dst_event = self._apply_dst_post_generation(
-            user_text=user_content,
-            agent_text=getattr(message, "content", "") or "",
-            behavior_state=behavior_state,
-            current_turn=current_turn,
-        )
-        if dst_event.get("event_type") == "none":
-            dst_event = arm_event
-
-        if not allow_supervisor_escalation:
-            user_content = self._suppress_early_escalation(user_content)
-
-        user_message = UserMessage(
-            role="user",
-            content=user_content,
-            cost=assistant_message.cost,
-            usage=assistant_message.usage,
-            raw_data=assistant_message.raw_data,
-        )
-
+    def _build_v3_caps_trace(
+        self,
+        current_turn: int,
+        e_t: dict[str, int],
+        z_prev: dict[str, float],
+        z_next: dict[str, float],
+        tags: list[str],
+        selected_tag: Optional[str],
+        perceiver_mode: str,
+        behavior_state: dict[str, Any],
+        allow_supervisor_escalation: bool,
+        dst_event: dict[str, Any],
+        stop_blocked: bool,
+    ) -> dict[str, Any]:
         thresholds = self.caps_params.get("thresholds", {})
         gamma_triggered = float(z_next.get("gamma", 1.0)) < float(thresholds.get("gamma", 0.35))
         tau_triggered = float(z_next.get("tau", 1.0)) < float(thresholds.get("tau", 0.35))
-        dst_slots_snapshot = self._serialize_dst_slots_for_trace(
-            behavior_state.get("dst_slots", {}) or {},
-            behavior_state.get("active_dst_slot"),
-        )
-        user_message.response_generation = {
+        return {
             "caps_trace": {
                 "turn": current_turn,
                 "E_t": e_t,
@@ -3366,41 +3630,119 @@ Return:
                 },
                 "escalation_gate": {
                     "allow_supervisor_escalation": allow_supervisor_escalation,
-                    "alpha_low_streak": alpha_low_streak,
+                    "alpha_low_streak": int(behavior_state.get("alpha_low_streak", 0)),
                 },
                 "dst_event": dst_event,
                 "active_dst_slot": behavior_state.get("active_dst_slot"),
-                "dst_slots": dst_slots_snapshot,
+                "dst_slots": self._serialize_dst_slots_for_trace(
+                    behavior_state.get("dst_slots", {}) or {},
+                    behavior_state.get("active_dst_slot"),
+                ),
+                "stop_blocked_by_unfinished_dst": stop_blocked,
+                "stop_blocked_by_pending_slots": stop_blocked,
             }
         }
+
+    def generate_next_message(
+        self, message: ValidUserInputMessage, state: UserState
+    ) -> Tuple[UserMessage, UserState]:
+        # 1) Append incoming message.
+        if isinstance(message, MultiToolMessage):
+            state.messages.extend(message.tool_messages)
+        else:
+            state.messages.append(message)
+
+        state_dict = state.user_state_dict or {}
+        z_prev = state_dict.get("caps_state") or self._z0()
+        behavior_state = state_dict.get("caps_behavior_state") or self._init_caps_behavior_state()
+
+        # 2) Perceiver → E_t.
+        e_t, perceiver_mode = self._perceive_v3(message, state)
+
+        # 3) Controller → Z_{t+1}.
+        z_next = self._controller_update(z_prev, e_t)
+        current_turn = int(state_dict.get("caps_turn", 0)) + 1
+        behavior_state["current_turn"] = current_turn
+
+        # 4) Escalation gate + tag resolution.
+        allow_escalation = self._update_escalation_gate(z_next, e_t, behavior_state, current_turn)
+        tags, selected_tag = self._resolve_v3_tags(z_next, e_t, behavior_state, current_turn)
+        behavior_state["selected_top_tag"] = selected_tag or ""
+        if selected_tag == "Threat/Escalation-Seeking":
+            behavior_state["threat_response_mode"] = (
+                "override_task_detail" if random.random() < 0.6 else "answer_with_threat"
+            )
+        else:
+            behavior_state["threat_response_mode"] = ""
+
+        # 5) Arm DST perturbation + refresh snapshot.
+        agent_text = getattr(message, "content", "") or ""
+        arm_event = self._arm_dst_perturbation(
+            selected_tag=selected_tag, behavior_state=behavior_state,
+            current_turn=current_turn, agent_text=agent_text,
+        )
+        behavior_state["goal_constraints_snapshot"] = self._surface_snapshot_from_dst(
+            behavior_state.get("dst_slots", {}) or {},
+            behavior_state.get("goal_constraints_truth", {}),
+        )
+
+        # 6) Generate user utterance.
+        messages = [
+            SystemMessage(role="system", content=self._generator_system_prompt(
+                tags=tags, z_t=z_next, behavior_state=behavior_state,
+                allow_supervisor_escalation=allow_escalation,
+            ))
+        ] + state.flip_roles()
+        assistant_message = generate(
+            model=self.llm, messages=messages, tools=self.tools, role="user", **self.llm_args,
+        )
+
+        # 7) Post-generation: DST tracking, escalation guard, stop guard.
+        user_content = assistant_message.content or ""
+        user_content, dst_event = self._apply_dst_post_generation(
+            user_text=user_content, agent_text=agent_text,
+            behavior_state=behavior_state, current_turn=current_turn,
+        )
+        if dst_event.get("event_type") == "none":
+            dst_event = arm_event
+        if not allow_escalation:
+            user_content = self._suppress_early_escalation(user_content)
+        user_content, stop_blocked = self._guard_stop_while_slots_pending(
+            user_text=user_content, behavior_state=behavior_state,
+        )
+
+        # 8) Build UserMessage + trace + persist state.
+        tool_calls = self._copy_tool_calls(assistant_message)
+        if tool_calls is None and not user_content.strip():
+            logger.warning(
+                f"[CAPSv3] Empty model output at turn {current_turn} "
+                f"(tag={selected_tag or 'none'}); using fallback utterance."
+            )
+            user_content = "I'm still here. Please tell me exactly what information you need."
+        user_message = UserMessage(
+            role="user", content=user_content,
+            cost=assistant_message.cost, usage=assistant_message.usage,
+            raw_data=assistant_message.raw_data,
+        )
+        user_message.response_generation = self._build_v3_caps_trace(
+            current_turn=current_turn, e_t=e_t, z_prev=z_prev, z_next=z_next,
+            tags=tags, selected_tag=selected_tag, perceiver_mode=perceiver_mode,
+            behavior_state=behavior_state, allow_supervisor_escalation=allow_escalation,
+            dst_event=dst_event, stop_blocked=stop_blocked,
+        )
         if current_turn == 1:
             user_message.response_generation["caps_config"] = self.caps_params
-
-        if assistant_message.tool_calls is not None:
-            user_message.tool_calls = [
-                ToolCall(
-                    id=tc.id,
-                    name=tc.name,
-                    arguments=tc.arguments,
-                    requestor="user",
-                )
-                for tc in assistant_message.tool_calls
-            ]
+        user_message.tool_calls = tool_calls
 
         max_hist = int(self.caps_params.get("max_caps_history", 50))
         caps_history = list(state_dict.get("caps_history", []))
         caps_history.append({"E_t": e_t, "Z_prev": z_prev, "Z_next": z_next, "tags": tags})
         if len(caps_history) > max_hist:
             caps_history = caps_history[-max_hist:]
-
         state.user_state_dict = {
-            "caps_state": z_next,
-            "caps_turn": current_turn,
+            "caps_state": z_next, "caps_turn": current_turn,
             "caps_history": caps_history,
-            "caps_behavior_state": {
-                **behavior_state,
-                "last_dst_event": dst_event,
-            },
+            "caps_behavior_state": {**behavior_state, "last_dst_event": dst_event},
         }
         state.messages.append(user_message)
         return user_message, state
@@ -3869,18 +4211,7 @@ Output ONLY the updated JSON.
             raw_data=getattr(assistant_message, "raw_data", None),
         )
 
-        # 如果 NLG 模型产生了 tool calls，仍然要把 requestor 调整为 "user"
-        if getattr(assistant_message, "tool_calls", None) is not None:
-            user_message.tool_calls = []
-            for tool_call in assistant_message.tool_calls:
-                user_message.tool_calls.append(
-                    ToolCall(
-                        id=tool_call.id,
-                        name=tool_call.name,
-                        arguments=tool_call.arguments,
-                        requestor="user",
-                    )
-                )
+        user_message.tool_calls = self._copy_tool_calls(assistant_message)
 
         return user_message
 

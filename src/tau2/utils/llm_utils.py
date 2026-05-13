@@ -1,5 +1,7 @@
 import json
 import re
+import time
+from copy import deepcopy
 from typing import Any, Optional
 
 import litellm
@@ -70,6 +72,57 @@ else:
 
 
 ALLOW_SONNET_THINKING = False
+
+
+_THINK_BLOCK_RE = re.compile(r"\s*<think\b[^>]*>.*?</think>\s*", re.DOTALL | re.IGNORECASE)
+_UNCLOSED_THINK_BLOCK_RE = re.compile(r"\s*<think\b[^>]*>.*\Z", re.DOTALL | re.IGNORECASE)
+
+
+def _strip_thinking_content(content: Any) -> Any:
+    if not isinstance(content, str) or "<think" not in content.lower():
+        return content
+    stripped = _THINK_BLOCK_RE.sub("", content).lstrip("\n")
+    stripped = _UNCLOSED_THINK_BLOCK_RE.sub("", stripped).lstrip("\n")
+    return stripped
+
+
+def _copy_message_with_content(message: Message, content: Any) -> Message:
+    if content == getattr(message, "content", None):
+        return message
+    if hasattr(message, "model_copy"):
+        return message.model_copy(update={"content": content})
+    return message.copy(update={"content": content})
+
+
+def _strip_thinking_from_messages(messages: list[Message]) -> list[Message]:
+    out: list[Message] = []
+    stripped_count = 0
+    stripped_chars = 0
+    for message in messages:
+        if isinstance(message, AssistantMessage):
+            original = getattr(message, "content", None)
+            content = _strip_thinking_content(original)
+            if content != original:
+                stripped_count += 1
+                if isinstance(original, str) and isinstance(content, str):
+                    stripped_chars += len(original) - len(content)
+                message = _copy_message_with_content(message, content)
+        out.append(message)
+    if stripped_count:
+        logger.warning(
+            "Stripped Qwen-style <think> blocks from {} assistant history messages ({} chars removed) before LLM call.",
+            stripped_count,
+            stripped_chars,
+        )
+    return out
+
+
+def _strip_thinking_from_raw_data(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _strip_thinking_from_raw_data(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_strip_thinking_from_raw_data(item) for item in value]
+    return _strip_thinking_content(value)
 
 if not ALLOW_SONNET_THINKING:
     logger.warning("Sonnet thinking is disabled")
@@ -170,7 +223,7 @@ def to_litellm_messages(messages: list[Message]) -> list[dict]:
             litellm_messages.append(
                 {
                     "role": "assistant",
-                    "content": message.content,
+                    "content": _strip_thinking_content(message.content),
                     "tool_calls": tool_calls,
                 }
             )
@@ -185,6 +238,174 @@ def to_litellm_messages(messages: list[Message]) -> list[dict]:
         elif isinstance(message, SystemMessage):
             litellm_messages.append({"role": "system", "content": message.content})
     return litellm_messages
+
+
+def _estimate_text_tokens(text: Optional[str]) -> int:
+    if not text:
+        return 0
+    # Conservative enough for Qwen/OpenAI-compatible serving without pulling a
+    # tokenizer into this hot path.
+    return max(1, len(str(text)) // 3)
+
+
+def _estimate_message_tokens(message: Message) -> int:
+    total = 4 + _estimate_text_tokens(getattr(message, "content", None))
+    if isinstance(message, AssistantMessage) and message.tool_calls:
+        for tool_call in message.tool_calls:
+            total += _estimate_text_tokens(tool_call.name)
+            total += _estimate_text_tokens(json.dumps(tool_call.arguments, ensure_ascii=False))
+    return total
+
+
+def _estimate_history_tokens(messages: list[Message]) -> int:
+    return sum(_estimate_message_tokens(message) for message in messages)
+
+
+def _truncate_text_middle(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    if limit <= 64:
+        return text[:limit]
+    keep = max(16, (limit - 32) // 2)
+    return text[:keep] + "\n...[trimmed]...\n" + text[-keep:]
+
+
+def _truncate_message_for_context(
+    message: Message,
+    *,
+    max_content_chars: int,
+    max_tool_chars: int,
+) -> Message:
+    cloned = deepcopy(message)
+    content = getattr(cloned, "content", None)
+    if isinstance(content, str):
+        limit = max_tool_chars if isinstance(cloned, ToolMessage) else max_content_chars
+        cloned.content = _truncate_text_middle(content, limit)
+    return cloned
+
+
+def _segment_messages_for_context_trim(
+    messages: list[Message],
+) -> tuple[list[Message], list[list[Message]]]:
+    prefix: list[Message] = []
+    rest: list[Message] = []
+    seen_non_system = False
+    for message in messages:
+        if isinstance(message, SystemMessage) and not seen_non_system:
+            prefix.append(message)
+        else:
+            seen_non_system = True
+            rest.append(message)
+
+    segments: list[list[Message]] = []
+    current: list[Message] = []
+    for message in rest:
+        if isinstance(message, UserMessage) and current:
+            segments.append(current)
+            current = [message]
+        else:
+            current.append(message)
+    if current:
+        segments.append(current)
+    return prefix, segments
+
+
+def _trim_messages_to_context_budget(
+    messages: list[Message],
+    *,
+    max_input_tokens: int,
+    max_content_chars: int,
+    max_tool_chars: int,
+) -> tuple[list[Message], dict[str, int | bool]]:
+    original_tokens = _estimate_history_tokens(messages)
+    if max_input_tokens <= 0:
+        return messages, {
+            "trimmed": False,
+            "estimated_tokens_before": original_tokens,
+            "estimated_tokens_after": original_tokens,
+            "dropped_segments": 0,
+        }
+
+    prefix, segments = _segment_messages_for_context_trim(messages)
+    prefix_tokens = _estimate_history_tokens(prefix)
+    kept_reversed: list[list[Message]] = []
+    running_tokens = prefix_tokens
+    dropped_segments = 0
+
+    for segment in reversed(segments):
+        trimmed_segment = [
+            _truncate_message_for_context(
+                message,
+                max_content_chars=max_content_chars,
+                max_tool_chars=max_tool_chars,
+            )
+            for message in segment
+        ]
+        segment_tokens = _estimate_history_tokens(trimmed_segment)
+        if running_tokens + segment_tokens <= max_input_tokens or not kept_reversed:
+            kept_reversed.append(trimmed_segment)
+            running_tokens += segment_tokens
+        else:
+            dropped_segments += 1
+
+    trimmed_messages = prefix + [
+        message for segment in reversed(kept_reversed) for message in segment
+    ]
+    trimmed_tokens = _estimate_history_tokens(trimmed_messages)
+    return trimmed_messages, {
+        "trimmed": trimmed_messages != messages,
+        "estimated_tokens_before": original_tokens,
+        "estimated_tokens_after": trimmed_tokens,
+        "dropped_segments": dropped_segments,
+    }
+
+
+def _extract_context_window(error_text: str) -> Optional[tuple[int, int]]:
+    match = re.search(
+        r"maximum context length is\s+(\d+)\s+tokens.*requested\s+(\d+)\s+tokens",
+        error_text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def _parse_provider_fallbacks(value: Any) -> list[dict[str, Any]]:
+    if value in (None, "", []):
+        return []
+    if isinstance(value, str):
+        value = json.loads(value)
+    if isinstance(value, dict):
+        value = [value]
+    if not isinstance(value, list):
+        raise TypeError(
+            "tau2_provider_fallbacks must be a dict, list of dicts, or JSON string"
+        )
+    providers: list[dict[str, Any]] = []
+    for item in value:
+        if not isinstance(item, dict):
+            raise TypeError("Each tau2_provider_fallbacks entry must be a dict")
+        providers.append(dict(item))
+    return providers
+
+
+def _provider_call_config(
+    *,
+    base_model: str,
+    base_kwargs: dict[str, Any],
+    provider: dict[str, Any],
+    index: int,
+) -> tuple[str, dict[str, Any], str]:
+    provider = dict(provider)
+    name = str(provider.pop("name", "") or f"fallback_{index}")
+    call_model = str(provider.pop("model", base_model))
+    if "base_url" in provider and "api_base" not in provider:
+        provider["api_base"] = provider.pop("base_url")
+
+    call_kwargs = dict(base_kwargs)
+    call_kwargs.update(provider)
+    return call_model, call_kwargs, name
 
 
 def generate(
@@ -207,6 +428,20 @@ def generate(
 
     Returns: A tuple containing the message and the cost.
     """
+    tau2_max_input_tokens = kwargs.pop("tau2_max_input_tokens", None)
+    tau2_trim_content_chars = int(kwargs.pop("tau2_trim_content_chars", 8000))
+    tau2_trim_tool_chars = int(kwargs.pop("tau2_trim_tool_chars", 4000))
+    tau2_context_retry_margin = int(kwargs.pop("tau2_context_retry_margin", 4096))
+    tau2_provider_fallbacks = _parse_provider_fallbacks(
+        kwargs.pop("tau2_provider_fallbacks", None)
+    )
+    tau2_provider_fallback_sleep_seconds = float(
+        kwargs.pop("tau2_provider_fallback_sleep_seconds", 0.5)
+    )
+    messages = _strip_thinking_from_messages(messages)
+    kwargs.pop("tau2_empty_response_retries", None)
+    kwargs.pop("tau2_empty_response_retry_sleep_seconds", None)
+
     # Check if this is a local vLLM model
     if is_local_model(model):
         return _generate_with_vllm(
@@ -224,18 +459,111 @@ def generate(
 
     if model.startswith("claude") and not ALLOW_SONNET_THINKING:
         kwargs["thinking"] = {"type": "disabled"}
-    litellm_messages = to_litellm_messages(messages)
+    effective_messages = messages
+    if tau2_max_input_tokens is not None:
+        effective_messages, trim_stats = _trim_messages_to_context_budget(
+            messages,
+            max_input_tokens=int(tau2_max_input_tokens),
+            max_content_chars=tau2_trim_content_chars,
+            max_tool_chars=tau2_trim_tool_chars,
+        )
+        if trim_stats["trimmed"]:
+            logger.warning(
+                "Trimmed prompt history for %s: est_tokens %s -> %s "
+                "(dropped_segments=%s, budget=%s)",
+                model,
+                trim_stats["estimated_tokens_before"],
+                trim_stats["estimated_tokens_after"],
+                trim_stats["dropped_segments"],
+                tau2_max_input_tokens,
+            )
+    litellm_messages = to_litellm_messages(effective_messages)
     tools = [tool.openai_schema for tool in tools] if tools else None
     if tools and tool_choice is None:
         tool_choice = "auto"
+
+    providers = [{"name": "primary"}] + tau2_provider_fallbacks
+
+    def call_completion_with_provider_fallback(
+        litellm_messages_for_call: list[dict],
+    ) -> ModelResponse:
+        last_error: Exception | None = None
+        for provider_index, provider in enumerate(providers):
+            call_model, call_kwargs, provider_name = _provider_call_config(
+                base_model=model,
+                base_kwargs=kwargs,
+                provider=provider,
+                index=provider_index,
+            )
+            try:
+                response = completion(
+                    model=call_model,
+                    messages=litellm_messages_for_call,
+                    tools=tools,
+                    tool_choice=tool_choice,
+                    **call_kwargs,
+                )
+                if provider_index > 0:
+                    logger.warning(
+                        "LLM provider fallback succeeded for {} with provider={} model={}",
+                        model,
+                        provider_name,
+                        call_model,
+                    )
+                return response
+            except Exception as exc:
+                if _extract_context_window(str(exc)) is not None:
+                    raise
+                last_error = exc
+                if provider_index == len(providers) - 1:
+                    raise
+                next_provider = providers[provider_index + 1]
+                next_name = str(
+                    next_provider.get("name") or f"fallback_{provider_index + 1}"
+                )
+                logger.warning(
+                    "LLM provider failed for {} provider={} model={}; switching to {}. error={}: {}",
+                    model,
+                    provider_name,
+                    call_model,
+                    next_name,
+                    type(exc).__name__,
+                    exc,
+                )
+                if tau2_provider_fallback_sleep_seconds > 0:
+                    time.sleep(tau2_provider_fallback_sleep_seconds)
+
+        assert last_error is not None
+        raise last_error
+
     try:
-        response = completion(
-            model=model,
-            messages=litellm_messages,
-            tools=tools,
-            tool_choice=tool_choice,
-            **kwargs,
-        )
+        try:
+            response = call_completion_with_provider_fallback(litellm_messages)
+        except Exception as first_exc:
+            context_window = _extract_context_window(str(first_exc))
+            if context_window is None or tau2_max_input_tokens is None:
+                raise
+            retry_budget = max(1024, context_window[0] - tau2_context_retry_margin)
+            retry_messages, retry_stats = _trim_messages_to_context_budget(
+                messages,
+                max_input_tokens=retry_budget,
+                max_content_chars=max(512, tau2_trim_content_chars // 2),
+                max_tool_chars=max(512, tau2_trim_tool_chars // 2),
+            )
+            logger.warning(
+                "Retrying %s after context overflow: requested=%s limit=%s "
+                "retry_budget=%s est_tokens %s -> %s dropped_segments=%s",
+                model,
+                context_window[1],
+                context_window[0],
+                retry_budget,
+                retry_stats["estimated_tokens_before"],
+                retry_stats["estimated_tokens_after"],
+                retry_stats["dropped_segments"],
+            )
+            response = call_completion_with_provider_fallback(
+                to_litellm_messages(retry_messages)
+            )
     except Exception as e:
         logger.error(e)
         raise e
@@ -252,7 +580,7 @@ def generate(
     assert response.message.role == "assistant", (
         "The response should be an assistant message"
     )
-    content = response.message.content
+    content = _strip_thinking_content(response.message.content)
     tool_calls = response.message.tool_calls or []
     tool_calls = [
         ToolCall(
@@ -270,7 +598,7 @@ def generate(
         tool_calls=tool_calls,
         cost=cost,
         usage=usage,
-        raw_data=response.to_dict(),
+        raw_data=_strip_thinking_from_raw_data(response.to_dict()),
     )
     return message
 
@@ -525,7 +853,7 @@ def _generate_with_vllm(
         "The response should be an assistant message"
     )
     
-    content = message_data.get("content")
+    content = _strip_thinking_content(message_data.get("content"))
     tool_calls = None
     original_content = content  # Keep original for raw_data
     
@@ -608,7 +936,7 @@ def _generate_with_vllm(
     # ----------------------------------------------------------------------
     # 5. Prepare raw_data
     # ----------------------------------------------------------------------
-    raw_data = dict(choice_data)
+    raw_data = _strip_thinking_from_raw_data(dict(choice_data))
 
     # ----------------------------------------------------------------------
     # 6. Construct Message
