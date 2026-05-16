@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 
 from tau2.data_model.tasks import Task
 from typing import Optional
@@ -57,7 +57,7 @@ if __name__ == "__main__":
         for size in user_sizes:
             data_for_all_tasks = {}
             
-            results_file = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/simulations/Base-{domain}-{split}/trial_5_llm_agent_{agent_llm}_{user_simulator}_qwen-2.5-{size}_temperature0.2.json"
+            results_file = f"./data/simulations/Base-{domain}-{split}/trial_5_llm_agent_{agent_llm}_{user_simulator}_qwen-2.5-{size}_temperature0.2.json"
             result = Results.load(Path(results_file))
             result_df = result.to_df()
             
@@ -85,7 +85,7 @@ if __name__ == "__main__":
                     "conversation_history": text_history
                 }
 
-            output_path = f"/public/home/sjtu_zhenghang/workspace/UserSimulator/data/eval_user_simulator/v2/agent_{agent_llm}-{user_simulator}_{size}/{domain}-{split}/test.jsonl"
+            output_path = f"./UserSimulator/data/eval_user_simulator/v2/agent_{agent_llm}-{user_simulator}_{size}/{domain}-{split}/test.jsonl"
             data_for_all_tasks = dict(sorted(data_for_all_tasks.items(), key=lambda item: int(item[0].split('_')[-1])))
             target_datas = list(data_for_all_tasks.values())
             os.makedirs(os.path.dirname(output_path), exist_ok=True)

@@ -329,7 +329,7 @@ def main():
     parser.add_argument(
         "--db_path",
         type=str,
-        default="/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail/db.json",
+        default="./data/tau2/domains/retail/db.json",
         help="数据库路径"
     )
     parser.add_argument(

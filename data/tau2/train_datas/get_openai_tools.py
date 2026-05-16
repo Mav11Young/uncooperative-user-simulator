@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 from data.tau2.train_datas.utils import Task, Action
 import json
 

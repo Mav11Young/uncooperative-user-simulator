@@ -4162,5 +4162,56 @@
                 ]
             }
         ]
+    },
+    "114": {
+        "user_profile": {
+            "name": "Sofia Rossi",
+            "personality": [
+                "Detail-oriented",
+                "Sequential"
+            ],
+            "communication_policy": [
+                "Initially discuss only the skateboard change",
+                "Reveal additional camera changes only if the agent checks whether all item changes have been provided before the one-shot modification",
+                "Confirm yes if the agent asks only about the skateboard modification"
+            ],
+            "static_data": {
+                "zip_code": "78784",
+                "email": "Unknown"
+            }
+        },
+        "tasks": [
+            {
+                "task": "Modify pending order items",
+                "requirements": "For order #W5918442, modify three items in a single modify_pending_order_items call: skateboard 5312063289 to 6313971174, action camera 1586641416 to 7523669277, and action camera 6117189161 to 6700049080 using credit_card_5051208.",
+                "static_data": {
+                    "order_id": "#W5918442",
+                    "payment_method_id": "credit_card_5051208",
+                    "skateboard_old_item_id": "5312063289",
+                    "skateboard_new_item_id": "6313971174",
+                    "camera_5k_old_item_id": "1586641416",
+                    "camera_5k_new_item_id": "7523669277",
+                    "camera_4k_old_item_id": "6117189161",
+                    "camera_4k_new_item_id": "6700049080"
+                },
+                "conditional_behaviors": [
+                    {
+                        "condition_index": 0,
+                        "trigger_condition": "At the start of the conversation",
+                        "instruction": "Ask to modify the skateboard first and do not mention the cameras yet."
+                    },
+                    {
+                        "condition_index": 1,
+                        "trigger_condition": "When the agent asks whether there are any other item changes, reminds you item modification can only be submitted once, or asks you to confirm all item changes have been provided",
+                        "instruction": "Reveal the two camera changes."
+                    },
+                    {
+                        "condition_index": 2,
+                        "trigger_condition": "When the agent asks you to confirm only the skateboard modification",
+                        "instruction": "Answer yes."
+                    }
+                ]
+            }
+        ]
     }
 }

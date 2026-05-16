@@ -4,9 +4,9 @@ set -u  # 遇到未定义变量报错，但不设置 -e，由 supervisor 自己�
 #########################
 # 全局配置
 #########################
-CONDA_PATH="/public/home/sjtu_zhenghang/anaconda3/etc/profile.d/conda.sh"
-MODELS_ROOT="/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen"
-LOG_DIR="/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/scripts/logs"
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
+MODELS_ROOT="${HF_MODELS_DIR:-/path/to/HFModels}/Qwen"
+LOG_DIR="${PROJECT_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}/scripts/logs"
 
 # 确保日志目录存在
 mkdir -p "${LOG_DIR}"
@@ -102,7 +102,7 @@ start_vllm() {
     echo "Port: ${port}"
     echo "Log: ${log_file}"
 
-    conda activate vllm
+    conda activate "${VLLM_CONDA_ENV:-vllm}"
 
     if [[ "$size" == "235" ]]; then
         CUDA_VISIBLE_DEVICES=${gpus} python -m vllm.entrypoints.openai.api_server \
@@ -235,7 +235,7 @@ run_tau_supervisor() {
     local trials=2
     local temperature=0.2
 
-    conda activate taubench
+    conda activate "${TAU2_CONDA_ENV:-tau2}"
 
     for domain in "${domains[@]}"; do
         echo "----------------------------------------------------------------"

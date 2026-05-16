@@ -3,7 +3,7 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-CONDA_PATH="/public/home/sjtu_yangzixu/anaconda3/etc/profile.d/conda.sh"
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
 GET_MODEL_PATH_SCRIPT="${PROJECT_ROOT}/scripts/scripts/get_model_path.sh"
 LOG_DIR="${PROJECT_ROOT}/scripts/logs"
 mkdir -p "${LOG_DIR}"
@@ -142,7 +142,7 @@ start_user_vllm() {
   local model_name="$1"
   local gpus="$2"
   local port="$3"
-  conda activate vllm
+  conda activate "${VLLM_CONDA_ENV:-vllm}"
   kill_local_service_on_port "${port}"
   echo "Launching user vLLM: model=${model_name} gpus=${gpus} port=${port}" | tee -a "${MASTER_LOG}"
   bash "${PROJECT_ROOT}/scripts/scripts/launch_vllm.sh" "${gpus}" "${model_name}" "${port}" &
@@ -186,7 +186,7 @@ run_tau_case() {
   local sim_path="${DATA_ROOT}/simulations/${run_name}.json"
 
   echo "[RUN] ${label} -> ${run_name}" | tee -a "${MASTER_LOG}"
-  conda activate tau2_tzy
+  conda activate "${TAU2_CONDA_ENV:-tau2}"
   export VLLM_API_BASE_AGENT="http://${AGENT_HOST}:${AGENT_PORT}/v1"
   export VLLM_API_BASE_USER="http://${USER_HOST}:${USER_PORT}/v1"
   export FUNCTIONAL_MODEL="${FUNCTIONAL_MODEL}"
@@ -238,7 +238,7 @@ run_eval_case() {
   local result_dir="${PROJECT_ROOT}/user_simulator/evaluation/results/v4/${run_stem}"
 
   echo "[EVAL] ${label} -> ${sim_path}" | tee -a "${MASTER_LOG}"
-  conda activate tau2_tzy
+  conda activate "${TAU2_CONDA_ENV:-tau2}"
   export VLLM_API_BASE_AGENT="http://${AGENT_HOST}:${AGENT_PORT}/v1"
 
   if [[ ! -f "${sim_path}" ]]; then

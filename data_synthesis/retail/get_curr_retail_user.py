@@ -1,8 +1,8 @@
 import json
 from tau2.domains.retail.data_model import RetailDB
 
-curr_retail_task_file = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail/tasks.json"
-db_file = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail/db.json"
+curr_retail_task_file = "./data/tau2/domains/retail/tasks.json"
+db_file = "./data/tau2/domains/retail/db.json"
 curr_retail_tasks = json.load(open(curr_retail_task_file, 'r', encoding='utf-8'))
 db = RetailDB.load(db_file)
 

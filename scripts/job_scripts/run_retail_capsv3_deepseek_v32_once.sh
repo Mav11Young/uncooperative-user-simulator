@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-CONDA_PATH="/public/home/sjtu_yangzixu/anaconda3/etc/profile.d/conda.sh"
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
 
 DOMAIN="${DOMAIN:-retail}"
 TASK_SPLIT_NAME="${TASK_SPLIT_NAME:-base}"
@@ -37,7 +37,7 @@ echo -e "phase\tlabel\tstatus\tdetail" > "${SUMMARY_TSV}"
 echo "[]" > "${SUMMARY_JSON}"
 
 source "${CONDA_PATH}"
-conda activate tau2_tzy
+conda activate "${TAU2_CONDA_ENV:-tau2}"
 export PYTHONPATH="${PROJECT_ROOT}:${PYTHONPATH:-}"
 
 if [[ -z "${OPENAI_API_KEY:-}" ]]; then

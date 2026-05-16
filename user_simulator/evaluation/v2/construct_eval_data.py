@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 
 from tau2.data_model.tasks import Task
 from typing import Optional
@@ -59,7 +59,7 @@ if __name__ == "__main__":
             # 使用列表存储所有数据，支持同一task_id的多个trial
             all_data_items = []
             
-            results_file = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/simulations/Base-{domain}/trial_{trail}_llm_agent_{agent_llm}_{user_simulator}_{user_llm}_temperature0.2.json"
+            results_file = f"./data/simulations/Base-{domain}/trial_{trail}_llm_agent_{agent_llm}_{user_simulator}_{user_llm}_temperature0.2.json"
             result = Results.load(Path(results_file))
             result_df = result.to_df()
             
@@ -96,7 +96,7 @@ if __name__ == "__main__":
             # 按task_id和trial排序：先按task_id，再按trial
             all_data_items.sort(key=lambda x: (int(x['task_id']), x['trial']))
             
-            output_path = f"/public/home/sjtu_zhenghang/workspace/UserSimulator/data/eval_user_simulator/v2/Base-{domain}/trial_{trail}_llm_agent_{agent_llm}_{user_simulator}_{user_llm}_temperature0.2/test.jsonl"
+            output_path = f"./UserSimulator/data/eval_user_simulator/v2/Base-{domain}/trial_{trail}_llm_agent_{agent_llm}_{user_simulator}_{user_llm}_temperature0.2/test.jsonl"
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
             dump_json(all_data_items, output_path, line_by_line=True)
             

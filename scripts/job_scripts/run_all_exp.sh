@@ -4,9 +4,9 @@ set -u  # 遇到未定义变量报错，但不设置 -e，由 supervisor 自己�
 #########################
 # 全局配置
 #########################
-CONDA_PATH="/public/home/sjtu_zhenghang/anaconda3/etc/profile.d/conda.sh"
-MODELS_ROOT="/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen"
-LOG_DIR="/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/scripts/logs"
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
+MODELS_ROOT="${HF_MODELS_DIR:-/path/to/HFModels}/Qwen"
+LOG_DIR="${PROJECT_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}/scripts/logs"
 
 # 确保日志目录存在
 mkdir -p "${LOG_DIR}"
@@ -72,43 +72,43 @@ get_model_path() {
     local model_name="$1"
     case "$model_name" in
         "qwen-2.5-72b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-72B-Instruct"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-72B-Instruct"
             ;;
         "qwen-2.5-32b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-32B-Instruct"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-32B-Instruct"
             ;;
         "qwen-2.5-14b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-14B-Instruct"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-14B-Instruct"
             ;;
         "qwen-2.5-7b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-7B-Instruct"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-7B-Instruct"
             ;;
         "qwen-2.5-3b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-3B-Instruct"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-3B-Instruct"
             ;;
         "qwen-2.5-1.5b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-1.5B-Instruct"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-1.5B-Instruct"
             ;;
         "qwen-2.5-0.5b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-0.5B-Instruct"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-0.5B-Instruct"
             ;;
         "qwen3-4b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-4B"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen3-4B"
             ;;
         "qwen3-8b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-8B"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen3-8B"
             ;;
         "qwen3-14b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-14B"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen3-14B"
             ;;
         "qwen3-32b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-32B"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen3-32B"
             ;;
         "qwen3-moe-30b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-30B-A3B-Instruct-2507"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen3-30B-A3B-Instruct-2507"
             ;;
         "qwen3-moe-235b")
-            echo "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen3-235B-A22B-Instruct-2507"
+            echo "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen3-235B-A22B-Instruct-2507"
             ;;
         *)
             echo "Error: Unknown model name: ${model_name}" >&2
@@ -163,7 +163,7 @@ start_vllm() {
     echo "Port: ${port}"
     echo "Log: ${log_file}"
 
-    conda activate vllm
+    conda activate "${VLLM_CONDA_ENV:-vllm}"
 
     if is_large_model "$model_name"; then
         # 235B 模型使用特殊配置
@@ -297,7 +297,7 @@ run_tau_supervisor() {
     local trials=2
     local temperature=0.2
 
-    conda activate taubench
+    conda activate "${TAU2_CONDA_ENV:-tau2}"
 
     for domain in "${domains[@]}"; do
         echo "----------------------------------------------------------------"

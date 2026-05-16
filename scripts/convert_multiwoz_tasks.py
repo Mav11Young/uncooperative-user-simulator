@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import Dict, Any, List
 
 # Paths
-MULTIWOZ_DATA_PATH = Path("/public/home/sjtu_yangzixu/tzy_workspace/MultiWOZ2.4/data/MULTIWOZ2.4/data.json")
-OUTPUT_PATH = Path("/public/home/sjtu_yangzixu/tzy_workspace/tau2-bench/data/tau2/domains/multiwoz/tasks.json")
+MULTIWOZ_DATA_PATH = Path(os.environ.get("MULTIWOZ_DATA_PATH", "MultiWOZ2.4/data/MULTIWOZ2.4/data.json"))
+OUTPUT_PATH = Path(os.environ.get("MULTIWOZ_OUTPUT_PATH", "data/tau2/domains/multiwoz/tasks.json"))
 
 def format_goal_message(goal: Dict[str, Any]) -> str:
     """Format the goal message into a natural language instruction."""

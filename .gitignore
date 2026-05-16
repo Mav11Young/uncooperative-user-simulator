@@ -37,6 +37,10 @@ slurm/
 slurm-*.out
 .ruff_cache
 
+# Debug/recovery artifacts
+recovery/
+*_failed
+
 # External datasets (download via script instead)
 wildchat_1m_train/
 lmsys_chat_1m_train/

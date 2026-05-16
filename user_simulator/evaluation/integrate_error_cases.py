@@ -19,17 +19,17 @@ from pathlib import Path
 from typing import Dict, List, Any, Optional
 
 # 添加项目路径
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 
 from user_simulator.evaluation.find_eval_diff_data import find_diff_cases
 
 # 默认配置路径
-DEFAULT_SIMULATION_BASE_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/simulations/Base-retail"
-DEFAULT_EVAL_BASE_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v3/GPT4.1/raw/Base-retail"
+DEFAULT_SIMULATION_BASE_DIR = "./data/simulations/Base-retail"
+DEFAULT_EVAL_BASE_DIR = "./user_simulator/evaluation/results/v3/GPT4.1/raw/Base-retail"
 
 # 默认实验配置（与find_eval_diff_data.py中的配置保持一致）
-DEFAULT_SOURCE_FILE = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v3/GPT4.1/details/Base-retail/trial_2_llm_agent_qwen3-moe-235b_user_simulator_qwen-2.5-72b_temperature0.2.xlsx"
-DEFAULT_TARGET_FILE = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v3/GPT4.1/details/Base-retail/trial_2_llm_agent_qwen3-moe-235b_prompt_stack_user_simulator_tool_v1_qwen-2.5-72b_temperature0.2.xlsx"
+DEFAULT_SOURCE_FILE = "./user_simulator/evaluation/results/v3/GPT4.1/details/Base-retail/trial_2_llm_agent_qwen3-moe-235b_user_simulator_qwen-2.5-72b_temperature0.2.xlsx"
+DEFAULT_TARGET_FILE = "./user_simulator/evaluation/results/v3/GPT4.1/details/Base-retail/trial_2_llm_agent_qwen3-moe-235b_prompt_stack_user_simulator_tool_v1_qwen-2.5-72b_temperature0.2.xlsx"
 
 
 def load_simulation_data(file_path: str) -> Dict[str, Any]:

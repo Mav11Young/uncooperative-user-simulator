@@ -8,7 +8,7 @@ from sklearn.metrics import cohen_kappa_score, accuracy_score
 
 # 1. 基准模型（GPT-4.1）的详细数据路径 (Gold Standard)
 # 也就是上一段代码生成的 details 目录
-GPT_DETAILS_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v2/GPT4.1/details"
+GPT_DETAILS_DIR = "./user_simulator/evaluation/results/v2/GPT4.1/details"
 
 # 2. 待测模型（本地模型）的详细数据路径 (Candidate Evaluator)
 # 修改为你当前需要评估的本地模型路径
@@ -16,10 +16,10 @@ CANDIDATE_NAME = "Qwen2.5-72B-Instruct"
 CANDIDATE_NAME = "Qwen3-30B-A3B-Instruct-2507"
 CANDIDATE_NAME = "Qwen3-30B-A3B-Thinking-2507"
 CANDIDATE_NAME = "Qwen3-235B-A22B-Instruct-2507"
-CANDIDATE_DETAILS_DIR = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v2/{CANDIDATE_NAME}/details"
+CANDIDATE_DETAILS_DIR = f"./user_simulator/evaluation/results/v2/{CANDIDATE_NAME}/details"
 
 # 3. 结果保存路径
-ALIGNMENT_RESULT_DIR = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v2/alignment_report"
+ALIGNMENT_RESULT_DIR = f"./user_simulator/evaluation/results/v2/alignment_report"
 
 # 4. 其他配置
 USER_SIMULATOR_PREFIX = "prompt_stack_user_simulator_v2" # 文件名前缀

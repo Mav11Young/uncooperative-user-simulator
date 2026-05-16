@@ -2,8 +2,8 @@ import os
 from data_synthesis.utils import load_json, dump_json
 import json
 
-NL_PROCESSED_DATA_PATH = "/public/home/sjtu_zhenghang/workspace/UserSimulator/pred_results/OpenAI/GPT4.1/synthetic_data_polish/retail_synthetic"
-PERSONA_GENERATED_DATA_PATH = "/public/home/sjtu_zhenghang/workspace/UserSimulator/pred_results/OpenAI/GPT4.1-mini/synthetic_data_persona/retail_synthetic"
+NL_PROCESSED_DATA_PATH = "./UserSimulator/pred_results/OpenAI/GPT4.1/synthetic_data_polish/retail_synthetic"
+PERSONA_GENERATED_DATA_PATH = "./UserSimulator/pred_results/OpenAI/GPT4.1-mini/synthetic_data_persona/retail_synthetic"
 SOURCE_DATA_PATH = 'data_synthesis/retail/data'
 target_task_file_path = 'data/tau2/domains/retail_synthetic/tasks.json'
 target_task_split_file_path = 'data/tau2/domains/retail_synthetic/split_tasks.json'

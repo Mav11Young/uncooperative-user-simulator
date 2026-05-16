@@ -40,7 +40,7 @@ def reformulate_messages(messages: list[Message]) -> list[Message]:
 #     print(f"Loaded {len(tasks)} tasks.")
 #     print(tasks[0].user_scenario)
     
-#     results_file = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/simulations/Base-retail-trial_5_llm_agent_qwen-2.5-72b_user_simulator_qwen-2.5-7b_temperature0.8.json"
+#     results_file = "./data/simulations/Base-retail-trial_5_llm_agent_qwen-2.5-72b_user_simulator_qwen-2.5-7b_temperature0.8.json"
 #     result = Results.load(Path(results_file))
 #     result_df = result.to_df()
 #     result_df["success"] = result_df.reward.apply(is_successful)
@@ -105,7 +105,7 @@ if __name__ == "__main__":
     analysis_inputs = []
     
     for size in user_sizes:
-        results_file = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/simulations/Base-{domain}-trial_5_llm_agent_qwen-2.5-72b_user_simulator_qwen-2.5-{size}_temperature0.8.json"
+        results_file = f"./data/simulations/Base-{domain}-trial_5_llm_agent_qwen-2.5-72b_user_simulator_qwen-2.5-{size}_temperature0.8.json"
         result = Results.load(Path(results_file))
         result_df = result.to_df()
         
@@ -141,7 +141,7 @@ if __name__ == "__main__":
             
             analysis_inputs.append({"input": full_prompt, "task_id": str(task_id), "user_scenario": str(user_scenario), "conversation_history": text_history})
 
-    output_path = f"/public/home/sjtu_zhenghang/workspace/UserSimulator/data/user_simulator_error_analysis/{domain}/test.jsonl"
+    output_path = f"./UserSimulator/data/user_simulator_error_analysis/{domain}/test.jsonl"
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     dump_json(analysis_inputs, output_path, line_by_line=True)
     

@@ -1,15 +1,15 @@
 import os
 import sys
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 import json
 
 from data.tau2.train_datas.utils import load_json, dump_json
 
 domains = ["retail_train", "airline", "retail"]
 domains = ["retail_synthetic"]
-extract_source_path = "/public/home/sjtu_zhenghang/workspace/UserSimulator/data/extract_user_profile"
-source_data_path = "/public/home/sjtu_zhenghang/workspace/UserSimulator/pred_results/OpenAI/GPT4.1/extract_user_profile"
-target_data_path = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains"
+extract_source_path = "./UserSimulator/data/extract_user_profile"
+source_data_path = "./UserSimulator/pred_results/OpenAI/GPT4.1/extract_user_profile"
+target_data_path = "./data/tau2/domains"
 for domain in domains:
     print(f"Processing domain: {domain}")
     extract_source_file = f"{extract_source_path}/{domain}/test.jsonl"

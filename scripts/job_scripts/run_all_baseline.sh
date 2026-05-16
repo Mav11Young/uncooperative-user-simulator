@@ -10,14 +10,15 @@ AGENT_VLLM_PID=""
 #########################
 # 加载 conda
 #########################
-source /public/home/sjtu_yangzixu/anaconda3/etc/profile.d/conda.sh
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
+source "${CONDA_PATH}"
 
 #########################
 # 模型路径 & 名称配置
 #########################
 
 # 固定的 user_simulator（32B）
-USER_MODEL_PATH="/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-32B-Instruct"
+USER_MODEL_PATH="${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-32B-Instruct"
 USER_TP_SIZE=2
 CUDA_VISIBLE_DEVICES_USER="2,3"
 USER_PORT=8001
@@ -25,10 +26,10 @@ USER_TAU_NAME="qwen-2.5-32b"   # 你在 tau2 里面给 user_simulator 起的名�
 
 # 作为 agent 轮流跑的模型
 AGENT_MODEL_PATHS=(
-  "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-72B-Instruct"
-  "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-32B-Instruct"
-  "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-14B-Instruct"
-  "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-7B-Instruct"
+  "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-72B-Instruct"
+  "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-32B-Instruct"
+  "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-14B-Instruct"
+  "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-7B-Instruct"
 )
 
 AGENT_TAU_NAMES=(
@@ -122,7 +123,7 @@ stop_vllm() {
 #########################
 start_user_vllm() {
   echo "==== 启动 user_simulator vLLM: model=${USER_MODEL_PATH}, tp=${USER_TP_SIZE}, gpus=${CUDA_VISIBLE_DEVICES_USER}, port=${USER_PORT} ===="
-  conda activate vllm
+  conda activate "${VLLM_CONDA_ENV:-vllm}"
 
   CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES_USER} \
   python -m vllm.entrypoints.openai.api_server \
@@ -146,7 +147,7 @@ start_agent_vllm() {
   local tp_size="$2"
 
   echo "==== 启动 agent vLLM: model=${model_path}, tp=${tp_size}, gpus=${CUDA_VISIBLE_DEVICES_AGENT}, port=${AGENT_PORT} ===="
-  conda activate vllm
+  conda activate "${VLLM_CONDA_ENV:-vllm}"
 
   CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES_AGENT} \
   python -m vllm.entrypoints.openai.api_server \
@@ -170,7 +171,7 @@ run_tau2_for_pair() {
   local user_tau_name="$2"
 
   echo "==== 运行 tau2: agent=${agent_tau_name}, user=${user_tau_name} ===="
-  conda activate taubench
+  conda activate "${TAU2_CONDA_ENV:-tau2}"
 
   # 这里假设你在 tau2 里能通过 llm 名称区分 base_url + model，
   # 如果还有单独的 --agent-openai-base / --user-openai-base 参数，

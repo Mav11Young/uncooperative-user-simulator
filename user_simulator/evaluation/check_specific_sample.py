@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 import json
 
 from user_simulator.utils import load_json, dump_json
@@ -31,9 +31,9 @@ def extract_evaluation(eval_data):
         
     return pred_dict, checklist
 
-SOURCE_DATA_DIR = "/public/home/sjtu_zhenghang/workspace/UserSimulator/data/eval_user_simulator"
-BASE_EVAL_DIR = "/public/home/sjtu_zhenghang/workspace/UserSimulator/pred_results/OpenAI/GPT4.1/eval_user_simulator"
-EVAL_RESULT_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results"
+SOURCE_DATA_DIR = "./UserSimulator/data/eval_user_simulator"
+BASE_EVAL_DIR = "./UserSimulator/pred_results/OpenAI/GPT4.1/eval_user_simulator"
+EVAL_RESULT_DIR = "./user_simulator/evaluation/results"
 
 if __name__ == "__main__":
     domain = "retail"

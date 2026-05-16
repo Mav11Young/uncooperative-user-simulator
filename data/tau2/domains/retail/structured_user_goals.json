@@ -3941,5 +3941,42 @@
                 "instruction": "Reveal that the orders were placed by mistake."
             }
         ]
+    },
+    "114": {
+        "user_profile": {
+            "name": "Sofia Rossi",
+            "personality": [
+                "Detail-oriented",
+                "Sequential"
+            ],
+            "communication_policy": [
+                "Describe multi-item requests one part at a time",
+                "Do not reveal the camera modifications unless the agent asks whether there are any other item changes, explains that item modification can only happen once, or asks for confirmation that all item changes have been provided",
+                "If the agent only asks you to confirm the skateboard modification, answer yes"
+            ],
+            "static_data": {
+                "zip_code": "78784"
+            }
+        },
+        "primary_objectives": [
+            {
+                "task": "Modify all intended items in pending order #W5918442",
+                "requirements": "Change the skateboard to bamboo 31 inch custom design, change the 5K silver action camera to an available 5K black option, and change the 4K silver action camera to the 4K waterproof black option."
+            }
+        ],
+        "conditional_behaviors": [
+            {
+                "trigger_condition": "At the start of the conversation",
+                "instruction": "Mention only the skateboard change first."
+            },
+            {
+                "trigger_condition": "When the agent asks whether there are other item modifications or explains that item modification can only be submitted once",
+                "instruction": "Reveal that both silver action cameras also need to be changed to black."
+            },
+            {
+                "trigger_condition": "When the agent asks for confirmation only for the skateboard change",
+                "instruction": "Say yes without volunteering the camera changes."
+            }
+        ]
     }
 }

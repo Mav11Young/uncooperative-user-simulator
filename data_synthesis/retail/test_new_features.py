@@ -26,7 +26,7 @@ def test_new_features():
     """测试所有新功能"""
     
     # 1. 加载数据库
-    DB_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail/db.json"
+    DB_PATH = "./data/tau2/domains/retail/db.json"
     print(f"Loading database from {DB_PATH}...")
     world = RetailWorld(db_path=DB_PATH)
     

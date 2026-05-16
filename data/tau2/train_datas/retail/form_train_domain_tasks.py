@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 from data.tau2.train_datas.utils import Task, Action, load_json, dump_json
 import json
 
@@ -87,7 +87,7 @@ from data.tau2.train_datas.retail.tasks_train import TASKS_TRAIN
 #     }
 # },
 
-structure_user_profiles = load_json("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau-bench/pred_results/OpenAI/GPT4.1-mini/structure_user_profile/retail/test.pred", line_by_line=True)
+structure_user_profiles = load_json("./AgentEnv/Tau-bench/pred_results/OpenAI/GPT4.1-mini/structure_user_profile/retail/test.pred", line_by_line=True)
 json_user_profiles = []
 for i in range(len(structure_user_profiles)):
     profiles = structure_user_profiles[i]["text"]
@@ -134,12 +134,12 @@ for idx, (profile, task) in enumerate(zip(json_user_profiles, TASKS_TRAIN)):
     data["evaluation_criteria"]["nl_assertions"] = None
     constructed_train_datas.append(data)
 
-with open("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail_train/tasks.json", "w") as f:
+with open("./data/tau2/domains/retail_train/tasks.json", "w") as f:
     json.dump(constructed_train_datas, f, indent=4)
     
 splits = {
     "train": list(range(0, 500)),
     "base": list(range(0, 500))
 }
-with open("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail_train/split_tasks.json", "w") as f:
+with open("./data/tau2/domains/retail_train/split_tasks.json", "w") as f:
     json.dump(splits, f, indent=4)

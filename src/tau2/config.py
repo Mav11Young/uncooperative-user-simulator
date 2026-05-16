@@ -45,14 +45,19 @@ USE_LANGFUSE = False  # If True, make sure all the env variables are set for lan
 API_PORT = 8000
 
 # VLLM - Local model configuration
-# Map model names to their local paths
+# Set HF_MODELS_DIR to the root directory containing your HuggingFace models.
+# e.g. export HF_MODELS_DIR=/path/to/HFModels
+import os as _os
+
+_HF_MODELS_DIR = _os.environ.get("HF_MODELS_DIR", "")
+
 LOCAL_MODEL_PATHS = {
-    "qwen3-4b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-4B",
-    "qwen3-8b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-8B",
-    "qwen3-14b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-14B",
-    "qwen3-32b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-32B",
-    "qwen3-moe-30b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-30B-A3B-Instruct-2507",
-    "qwen3-moe-235b": "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-235B-A22B-Instruct-2507"
+    "qwen3-4b": _os.path.join(_HF_MODELS_DIR, "Qwen", "Qwen3-4B"),
+    "qwen3-8b": _os.path.join(_HF_MODELS_DIR, "Qwen", "Qwen3-8B"),
+    "qwen3-14b": _os.path.join(_HF_MODELS_DIR, "Qwen", "Qwen3-14B"),
+    "qwen3-32b": _os.path.join(_HF_MODELS_DIR, "Qwen", "Qwen3-32B"),
+    "qwen3-moe-30b": _os.path.join(_HF_MODELS_DIR, "Qwen", "Qwen3-30B-A3B-Instruct-2507"),
+    "qwen3-moe-235b": _os.path.join(_HF_MODELS_DIR, "Qwen", "Qwen3-235B-A22B-Instruct-2507"),
 }
 
 # Map model names to the model identifier expected by vLLM server

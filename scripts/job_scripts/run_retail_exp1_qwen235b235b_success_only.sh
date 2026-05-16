@@ -3,7 +3,7 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-CONDA_PATH="/public/home/sjtu_yangzixu/anaconda3/etc/profile.d/conda.sh"
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
 GET_MODEL_PATH_SCRIPT="${PROJECT_ROOT}/scripts/scripts/get_model_path.sh"
 
 DOMAIN="${DOMAIN:-retail}"
@@ -199,7 +199,7 @@ run_tau_case() {
   local sim_path="${DATA_ROOT}/simulations/${run_name}.json"
 
   echo "[RUN] ${label} -> ${run_name}" | tee -a "${MASTER_LOG}"
-  conda activate tau2_tzy
+  conda activate "${TAU2_CONDA_ENV:-tau2}"
   export VLLM_API_BASE_AGENT="http://${AGENT_HOST}:${AGENT_PORT}/v1"
   export VLLM_API_BASE_USER="http://${USER_HOST}:${USER_PORT}/v1"
   export FUNCTIONAL_MODEL="${FUNCTIONAL_MODEL}"
@@ -336,7 +336,7 @@ PY
 }
 
 build_excel_report() {
-  conda activate tau2_tzy
+  conda activate "${TAU2_CONDA_ENV:-tau2}"
   python "${PROJECT_ROOT}/scripts/analysis/build_success_only_excel.py" \
     --summary-json "${SUMMARY_JSON}" \
     --output-xlsx "${SUMMARY_XLSX}" \

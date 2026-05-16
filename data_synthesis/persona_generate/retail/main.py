@@ -11,7 +11,7 @@ from data_synthesis.persona_generate.retail.prompt import build_persona_prompt
 from data_synthesis.utils import load_json, dump_json
 
 SOURCE_DATA_PATH = 'data_synthesis/retail/data'
-TARGET_DATA_PATH = '/public/home/sjtu_zhenghang/workspace/UserSimulator/data/synthetic_data_persona/retail_synthetic'
+TARGET_DATA_PATH = './UserSimulator/data/synthetic_data_persona/retail_synthetic'
 
 task_split = ["easy", "medium", "hard", "expert"]
 for split in task_split:

@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 import json
 import pandas as pd
 import numpy as np
@@ -48,7 +48,7 @@ DIMENSION_KEY_MAPPING = {
     }
 }
 
-SPLIT_TASKS_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail_train_new/split_tasks.json"
+SPLIT_TASKS_PATH = "./data/tau2/domains/retail_train_new/split_tasks.json"
 SPLIT_NAMES = ["easy", "medium", "hard", "expert"]
 
 
@@ -130,9 +130,9 @@ def compute_split_scores(current_model_details, task_to_split, main_keys, sub_ke
 # --- 配置区域 ---
 EVALUATOR_NAME = "GPT4.1"
 
-BASE_SOURCE_DIR = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/datas/eval_user_simulator"
-BASE_EVAL_DIR = f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/pred_results/{EVALUATOR_NAME}/eval_user_simulator"
-EVAL_RESULT_BASE_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results"
+BASE_SOURCE_DIR = f"./data/datas/eval_user_simulator"
+BASE_EVAL_DIR = f"./data/pred_results/{EVALUATOR_NAME}/eval_user_simulator"
+EVAL_RESULT_BASE_DIR = "./user_simulator/evaluation/results"
 
 if __name__ == "__main__":
     domains = ["retail_train_new-test"]

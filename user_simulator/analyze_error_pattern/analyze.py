@@ -7,8 +7,8 @@ import os
 
 if __name__ == "__main__":
     domain = "retail"
-    source_data_file = f"/public/home/sjtu_zhenghang/workspace/UserSimulator/data/user_simulator_error_analysis/{domain}/test.jsonl"
-    pred_data_file = f"/public/home/sjtu_zhenghang/workspace/UserSimulator/pred_results/OpenAI/GPT4.1/user_simulator_error_analysis/{domain}/test.pred"
+    source_data_file = f"./UserSimulator/data/user_simulator_error_analysis/{domain}/test.jsonl"
+    pred_data_file = f"./UserSimulator/pred_results/OpenAI/GPT4.1/user_simulator_error_analysis/{domain}/test.pred"
     source_datas = load_json(source_data_file, line_by_line=True)
     pred_datas = load_json(pred_data_file, line_by_line=True)
 

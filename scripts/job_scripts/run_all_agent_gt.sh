@@ -5,15 +5,16 @@ set -euo pipefail
 VLLM_PID=""   # <--- 新增：全局 PID，用于在异常退出时清理
 
 # ==== 正确加载 conda 到当前 shell ====
-source /public/home/sjtu_yangzixu/anaconda3/etc/profile.d/conda.sh
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
+source "${CONDA_PATH}"
 
 # ===== 根据你本地情况修改这些变量 =====
 
 MODEL_PATHS=(
-  #   "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-7B-Instruct"
-  # "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-14B-Instruct"
-  # "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-32B-Instruct"
-    "/public/home/sjtu_zhenghang/workspace/models/hf_models/Qwen/Qwen2.5-72B-Instruct"
+  #   "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-7B-Instruct"
+  # "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-14B-Instruct"
+  # "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-32B-Instruct"
+    "${HF_MODELS_DIR:-/path/to/HFModels}/Qwen/Qwen2.5-72B-Instruct"
 )
 
 TAU_LLM_NAMES=(
@@ -67,7 +68,7 @@ start_vllm() {
   local tp_size="$2"
 
   echo "==== 启动 vLLM: model=${model_path}, tp=${tp_size} ===="
-  conda activate vllm
+  conda activate "${VLLM_CONDA_ENV:-vllm}"
 
   CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES_GLOBAL} \
   python -m vllm.entrypoints.openai.api_server \
@@ -114,7 +115,7 @@ stop_vllm() {
 
 run_tau2_for_model() {
   local tau_llm_name="$1"
-  conda activate taubench
+  conda activate "${TAU2_CONDA_ENV:-tau2}"
 
   echo "==== 运行 tau2: model=${tau_llm_name}, domain=retail===="
   tau2 run \

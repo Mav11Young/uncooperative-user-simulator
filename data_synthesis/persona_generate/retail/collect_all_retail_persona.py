@@ -49,8 +49,8 @@ def collect_task_instructions(tasks_file: str, output_file: str) -> None:
 
 
 if __name__ == '__main__':
-    tasks_file = '/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail/tasks.json'
-    output_file = '/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data_synthesis/persona_generate/retail_task_instructions.json'
+    tasks_file = './data/tau2/domains/retail/tasks.json'
+    output_file = './data_synthesis/persona_generate/retail_task_instructions.json'
     
     collect_task_instructions(tasks_file, output_file)
 

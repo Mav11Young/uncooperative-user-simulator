@@ -103,7 +103,7 @@ if [ -z "${MODEL_PATH}" ]; then
     echo "Error: empty model path for model: ${model_name}" >&2
     exit 1
 fi
-LOG_FILE="${VLLM_LOG_FILE:-/public/home/sjtu_yangzixu/tzy_workspace/Tau2-bench/scripts/logs/vllm_${model_name}.log}"
+LOG_FILE="${VLLM_LOG_FILE:-${PROJECT_ROOT}/scripts/logs/vllm_${model_name}.log}"
 
 MAX_MODEL_LEN="${VLLM_MAX_MODEL_LEN:-${VLLM_DEFAULT_MAX_MODEL_LEN}}"
 GPU_MEMORY_UTILIZATION="${VLLM_GPU_MEMORY_UTILIZATION:-${VLLM_DEFAULT_GPU_MEMORY_UTILIZATION}}"

@@ -14,7 +14,7 @@ from sklearn.metrics import (
 # --- 配置区域 ---
 
 # 1. 基础路径配置
-BASE_RESULT_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v2"
+BASE_RESULT_DIR = "./user_simulator/evaluation/results/v2"
 GPT_DETAILS_DIR = f"{BASE_RESULT_DIR}/GPT4.1/details"
 OUTPUT_DIR = f"{BASE_RESULT_DIR}/alignment_report"
 

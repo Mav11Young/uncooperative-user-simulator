@@ -320,8 +320,9 @@ THINK_PATTERN = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 DEFAULT_THINK_LENGTH_ALPHA = 5e-4
-DEFAULT_THINK_TOKENIZER_PATH = (
-    "/public/home/sjtu_yangzixu/tzy_workspace/HFModels/Qwen/Qwen3-8B"
+DEFAULT_THINK_TOKENIZER_PATH = os.environ.get(
+    "THINK_TOKENIZER_PATH",
+    os.path.join(os.environ.get("HF_MODELS_DIR", ""), "Qwen", "Qwen3-8B"),
 )
 
 

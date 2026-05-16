@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-CONDA_PATH="/public/home/sjtu_yangzixu/anaconda3/etc/profile.d/conda.sh"
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
 
 DOMAIN="${DOMAIN:-retail}"
 AGENT_MODEL_NAME="${AGENT_MODEL_NAME:-openai/deepseek-v4-pro}"
@@ -25,7 +25,7 @@ CAPS_JSON="${PROJECT_ROOT}/data/simulations/${CAPS_RUN}.json"
 
 mkdir -p "${RESULT_DIR}"
 source "${CONDA_PATH}"
-conda activate tau2_tzy
+conda activate "${TAU2_CONDA_ENV:-tau2}"
 set -a && source "${PROJECT_ROOT}/.env" && set +a
 
 # if [[ -z "${OPENAI_API_KEY:-}" ]]; then

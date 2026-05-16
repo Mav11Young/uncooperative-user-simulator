@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 import json
 from tqdm import tqdm
 from data.tau2.train_datas.retail.structure_user_profile.structure_user_profile_prompt import prompt
@@ -33,7 +33,7 @@ def dump_json(obj, path, line_by_line=False):
             
 domains = ["retail", "airline"]
 for domain in domains:
-    text_user_profiles = load_json(f"/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/{domain}/tasks.json")
+    text_user_profiles = load_json(f"./data/tau2/domains/{domain}/tasks.json")
     text_user_profiles = [task["user_scenario"]["instructions"] for task in text_user_profiles]
     refined_user_profiles = []
     for profile in text_user_profiles:

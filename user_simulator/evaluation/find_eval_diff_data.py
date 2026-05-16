@@ -4,10 +4,10 @@ import os
 from pathlib import Path
 
 # 添加项目路径
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 
 # Raw score文件的基础目录
-RAW_SCORE_BASE_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/task_success/results/raw"
+RAW_SCORE_BASE_DIR = "./user_simulator/task_success/results/raw"
 
 
 def get_raw_score_file_path(eval_file_path: str) -> str:
@@ -279,8 +279,8 @@ def find_diff_cases(
 
 
 if __name__ == "__main__":
-    source_file = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v3/GPT4.1/details/Base-retail/trial_2_llm_agent_qwen3-moe-235b_user_simulator_qwen-2.5-72b_temperature0.2.xlsx"
-    target_file = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v3/GPT4.1/details/Base-retail/trial_2_llm_agent_qwen3-moe-235b_prompt_stack_user_simulator_tool_v1_qwen-2.5-72b_temperature0.2.xlsx"
+    source_file = "./user_simulator/evaluation/results/v3/GPT4.1/details/Base-retail/trial_2_llm_agent_qwen3-moe-235b_user_simulator_qwen-2.5-72b_temperature0.2.xlsx"
+    target_file = "./user_simulator/evaluation/results/v3/GPT4.1/details/Base-retail/trial_2_llm_agent_qwen3-moe-235b_prompt_stack_user_simulator_tool_v1_qwen-2.5-72b_temperature0.2.xlsx"
     
     if not os.path.exists(source_file):
         print(f"Error: Source file not found: {source_file}")

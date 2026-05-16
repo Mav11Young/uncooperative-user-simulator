@@ -1,6 +1,0 @@
-# uncompyle6 version 3.9.3
-# Python bytecode version base 3.10 (3439)
-# Decompiled from: Python 3.11.7 (main, Dec 15 2023, 18:12:31) [GCC 11.2.0]
-# Embedded file name: /public/home/sjtu_yangzixu/tzy_workspace/Tau2-bench/src/tau2/user/user_simulator.py
-# Compiled at: 2026-04-25 00:54:27
-# Size of source mod 2**32: 167881 bytes

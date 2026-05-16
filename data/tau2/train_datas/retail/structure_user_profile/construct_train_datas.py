@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 import json
 from tqdm import tqdm
 from data.tau2.train_datas.retail.structure_user_profile.structure_user_profile_prompt import prompt
@@ -31,7 +31,7 @@ def dump_json(obj, path, line_by_line=False):
             print(line)
             exit()
             
-text_user_profiles = load_json("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau-bench/pred_results/OpenAI/GPT4.1-mini/user_profile/retail_train/test.pred", line_by_line=True)
+text_user_profiles = load_json("./AgentEnv/Tau-bench/pred_results/OpenAI/GPT4.1-mini/user_profile/retail_train/test.pred", line_by_line=True)
 train_datas = []
 for i in range(len(text_user_profiles)):
     text = text_user_profiles[i]["text"]

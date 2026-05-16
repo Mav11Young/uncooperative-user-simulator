@@ -3,7 +3,7 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-CONDA_PATH="/public/home/sjtu_yangzixu/anaconda3/etc/profile.d/conda.sh"
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
 LOG_DIR="${PROJECT_ROOT}/scripts/logs"
 mkdir -p "${LOG_DIR}"
 
@@ -172,7 +172,7 @@ run_eval_case() {
   local result_dir="${PROJECT_ROOT}/user_simulator/evaluation/results/v4/${result_name}"
 
   echo "[EVAL] ${label} -> ${sim_path}" | tee -a "${MASTER_LOG}"
-  conda activate tau2_tzy
+  conda activate "${TAU2_CONDA_ENV:-tau2}"
   export VLLM_API_BASE_AGENT="http://${AGENT_HOST}:${AGENT_PORT}/v1"
 
   if [[ ! -f "${sim_path}" ]]; then

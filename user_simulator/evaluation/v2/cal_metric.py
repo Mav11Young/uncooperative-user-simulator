@@ -1,7 +1,7 @@
 import os
 import sys
 # 假设你的环境路径需要保留
-sys.path.append("/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench")
+sys.path.append("./AgentEnv/Tau2-bench")
 import json
 import pandas as pd
 import numpy as np
@@ -70,9 +70,9 @@ def extract_evaluation(eval_data):
 EVALUATOR_CATEGORY = "OpenAI"
 EVALUATOR_NAME = "GPT4.1"
 
-BASE_SOURCE_DIR = f"/public/home/sjtu_zhenghang/workspace/UserSimulator/data/eval_user_simulator"
-BASE_EVAL_DIR = f"/public/home/sjtu_zhenghang/workspace/UserSimulator/pred_results/{EVALUATOR_CATEGORY}/{EVALUATOR_NAME}/eval_user_simulator"
-EVAL_RESULT_BASE_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results"
+BASE_SOURCE_DIR = f"./UserSimulator/data/eval_user_simulator"
+BASE_EVAL_DIR = f"./UserSimulator/pred_results/{EVALUATOR_CATEGORY}/{EVALUATOR_NAME}/eval_user_simulator"
+EVAL_RESULT_BASE_DIR = "./user_simulator/evaluation/results"
 
 if __name__ == "__main__":
     domains = ["retail"]

@@ -86,7 +86,7 @@ def load_eval_data(file_path: str):
 
 
 # 评估结果目录（目前写死）
-EVAL_BASE_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/user_simulator/evaluation/results/v4/GPT4.1/raw"
+EVAL_BASE_DIR = "./user_simulator/evaluation/results/v4/GPT4.1/raw"
 
 # -----------------------------------------------------------------------------
 # 2. 侧边栏与主逻辑
@@ -110,7 +110,7 @@ eval_file_path = None
 
 # 如果已输入 simulation 文件路径，尝试查找对应的评估文件
 if file_path and os.path.isfile(file_path):
-    SIMULATION_BASE_DIR = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/simulations/"
+    SIMULATION_BASE_DIR = "./data/simulations/"
     assert file_path.startswith(SIMULATION_BASE_DIR)
     sim_filename = file_path.split(SIMULATION_BASE_DIR)[-1]
     

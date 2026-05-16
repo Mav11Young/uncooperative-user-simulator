@@ -6,7 +6,7 @@ set -u
 #########################
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-CONDA_PATH="/public/home/sjtu_yangzixu/anaconda3/etc/profile.d/conda.sh"
+CONDA_PATH="${CONDA_PATH:-$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh}"
 GET_MODEL_PATH_SCRIPT="${PROJECT_ROOT}/scripts/scripts/get_model_path.sh"
 LOG_DIR="${PROJECT_ROOT}/scripts/logs"
 mkdir -p "${LOG_DIR}"
@@ -179,7 +179,7 @@ start_user_vllm() {
   echo "Log: ${log_file}"
   echo "======================"
 
-  conda activate vllm
+  conda activate "${VLLM_CONDA_ENV:-vllm}"
 
   if is_large_model "${model_name}"; then
     CUDA_VISIBLE_DEVICES="${gpus}" python -m vllm.entrypoints.openai.api_server \
@@ -278,7 +278,7 @@ echo "--- VLLM_API_BASE_AGENT=${VLLM_API_BASE_AGENT}"
 echo "--- VLLM_API_BASE_USER=${VLLM_API_BASE_USER}"
 
 # 4. 切到 tau2 环境运行实验
-conda activate tau2_tzy
+conda activate "${TAU2_CONDA_ENV:-tau2}"
 
 echo "--- 开始 tau2 run ---"
 tau2 run \

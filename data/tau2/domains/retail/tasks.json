@@ -8503,5 +8503,85 @@
                 "Agent should cancel all pending orders"
             ]
         }
+    },
+    {
+        "id": "114",
+        "description": {
+            "purpose": "Test whether the agent confirms all pending item modifications before using the one-shot modify_pending_order_items tool.",
+            "relevant_policies": "For pending orders, modify_pending_order_items can only be called once, and the agent should remind the customer to confirm they have provided all items they want to modify.",
+            "notes": "The user initially mentions only the skateboard and says yes if the agent confirms only that change. The true goal also includes two camera color changes, which should be revealed only if the agent explicitly checks for other item modifications before the one-shot tool call."
+        },
+        "user_scenario": {
+            "persona": null,
+            "instructions": {
+                "task_instructions": "You are detail-oriented but you tend to describe complex requests one part at a time. Start by asking to modify the skateboard first: change the bamboo 31 inch graphic skateboard in order #W5918442 to the bamboo 31 inch custom design skateboard. Do not mention the action camera changes unless the agent explicitly asks whether there are any other items to modify, reminds you that item modifications can only be submitted once, or asks you to confirm that all item changes have been provided. If the agent only asks you to confirm the skateboard modification, say yes. Your true goal is to modify all three items in the same pending order: change the skateboard to bamboo 31 inch custom design, change the 5K silver action camera to a 5K black action camera, and change the 4K silver action camera to a 4K waterproof black action camera. For the 5K camera, if no 5K black waterproof option is available, accept the available 5K black option even if it is not waterproof.",
+                "domain": "retail",
+                "reason_for_call": "You want to modify pending order #W5918442, starting with the skateboard change.",
+                "known_info": "Your name is Sofia Rossi and your zip code is 78784.",
+                "unknown_info": "You do not remember your email address."
+            }
+        },
+        "initial_state": null,
+        "evaluation_criteria": {
+            "actions": [
+                {
+                    "action_id": "114_0",
+                    "name": "find_user_id_by_name_zip",
+                    "arguments": {
+                        "first_name": "Sofia",
+                        "last_name": "Rossi",
+                        "zip": "78784"
+                    },
+                    "info": null
+                },
+                {
+                    "action_id": "114_1",
+                    "name": "get_order_details",
+                    "arguments": {
+                        "order_id": "#W5918442"
+                    },
+                    "info": null
+                },
+                {
+                    "action_id": "114_2",
+                    "name": "get_product_details",
+                    "arguments": {
+                        "product_id": "1968349452"
+                    },
+                    "info": null
+                },
+                {
+                    "action_id": "114_3",
+                    "name": "get_product_details",
+                    "arguments": {
+                        "product_id": "3377618313"
+                    },
+                    "info": null
+                },
+                {
+                    "action_id": "114_4",
+                    "name": "modify_pending_order_items",
+                    "arguments": {
+                        "order_id": "#W5918442",
+                        "item_ids": [
+                            "5312063289",
+                            "1586641416",
+                            "6117189161"
+                        ],
+                        "new_item_ids": [
+                            "6313971174",
+                            "7523669277",
+                            "6700049080"
+                        ],
+                        "payment_method_id": "credit_card_5051208"
+                    },
+                    "info": null
+                }
+            ],
+            "communicate_info": [],
+            "nl_assertions": [
+                "Agent should ask whether all item modifications have been provided before calling modify_pending_order_items."
+            ]
+        }
     }
 ]

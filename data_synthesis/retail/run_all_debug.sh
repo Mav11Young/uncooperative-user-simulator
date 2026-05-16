@@ -6,7 +6,7 @@
 set -e  # 遇到错误立即退出
 
 # 配置
-DB_PATH="/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail/db.json"
+DB_PATH="${PROJECT_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}/data/tau2/domains/retail/db.json"
 DEBUG_SCRIPT="data_synthesis/retail/debug_pattern.py"
 BASE_OUTPUT_DIR="data_synthesis/retail/debug_data"
 NUM_SAMPLES=10  # 每个 pattern 生成的样本数量

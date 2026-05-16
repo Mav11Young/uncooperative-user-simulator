@@ -371,14 +371,14 @@ class TauBenchDataSynthesizer:
 # ============================================================
 if __name__ == "__main__":
     # 配置你的路径
-    DB_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data/tau2/domains/retail/db.json"
+    DB_PATH = "./data/tau2/domains/retail/db.json"
     difficulties = ['easy', 'medium', 'hard', 'expert']
     difficulties = ['expert']
     solvable_target = 100
     unsolvable_target = 10
     error_target = 10
     samples_per_user = 10
-    OUTPUT_BASE_PATH = "/public/home/sjtu_zhenghang/workspace/AgentEnv/Tau2-bench/data_synthesis/retail/data"
+    OUTPUT_BASE_PATH = "./data_synthesis/retail/data"
     for difficulty in difficulties:
         OUTPUT_PATH = f"{OUTPUT_BASE_PATH}/retail_{difficulty}.json"
         synthesizer = TauBenchDataSynthesizer(DB_PATH, OUTPUT_PATH)
